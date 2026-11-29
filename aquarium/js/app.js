@@ -1180,7 +1180,8 @@ window.addEventListener('keydown',event=>{
   if(homeConfirmOpen){if(event.key==='Escape'){event.preventDefault();cancelHome();}else if(event.key==='Tab')trapModalFocus(event);return;}
   if(state==='playing'&&isHospital()){
     if(hospitalUI.key(event))return;
-    if(event.code==='Space'&&event.target.closest?.('#hospital-overlay button'))return;
+    if(event.code==='KeyL'){event.preventDefault();if(!event.repeat)flash();return;}
+    if(event.code==='Space'&&event.target.closest?.('#hospital-overlay button,#flash-button'))return;
   }
   if(state==='playing'&&isPostal()){
     if(game.mapOpen||game.phase==='report'){

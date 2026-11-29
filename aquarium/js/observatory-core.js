@@ -6,7 +6,7 @@ export const OBSERVATORY=Object.freeze({
  intro:2.1,
  flashes:1,
  wideSeconds:6,
- wideRadius:.72,
+ wideRadius:1.24,
  answer:'망원경',
  hints:['멀리 있는 별을 가까이 보이게 해 주는 관측 도구예요.','그림 속 도구의 이름은 ‘망원경’이에요.'],
 });
@@ -88,7 +88,8 @@ export class ObservatoryGame extends FieldGame{
   this.runPlan=normalizeObservatoryPlan(runPlan)||chooseObservatoryPlan();
   this.chart=makeChart(this.runPlan);
   this.order=this.runPlan.slice(1+FIGURE_COUNT).map(i=>this.chart.targets[i]);
-  const start=this.chart.targets[12];
+  const start=this.chart.targets.reduce((nearest,figure)=>
+   Math.hypot(figure.x,figure.y)<Math.hypot(nearest.x,nearest.y)?figure:nearest);
   this.camera={x:start.x,y:start.y};
   this.introRemaining=OBSERVATORY.intro;
   this.recordWait=0;
@@ -112,7 +113,9 @@ export class ObservatoryGame extends FieldGame{
  get candidate(){
   const {x,y}=this.camera;
   const scale=this.worldRadius/OBSERVATORY_LENS.worldRadius;
-  const centerRadius=OBSERVATORY_LENS.aimRadius*scale,strokeRadius=OBSERVATORY_LENS.strokeRadius*scale;
+  // Wide viewing zooms out without letting the cursor pick distant figures.
+  const centerRadius=Math.min(.17,OBSERVATORY_LENS.aimRadius*scale);
+  const strokeRadius=Math.min(.052,OBSERVATORY_LENS.strokeRadius*scale);
   let centered=null,nearestCenter=centerRadius,hit=null,nearestLine=strokeRadius;
   for(const figure of this.chart.targets){
    const distance=Math.hypot(figure.x-x,figure.y-y);

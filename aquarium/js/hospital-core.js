@@ -333,7 +333,7 @@ export class HospitalGame {
   get counts() { return this.runPlan[this.room].counts; }
   get report() { return this.reports.at(-1) || null; }
   get itemKind() { return 'dogHint'; }
-  get canRevealDogs() { return this.canMove && this.flashes > 0; }
+  get canRevealDogs() { return !this.ended && this.flashes > 0 && (this.phase === 'explore' || this.phase === 'entry'); }
   get revealedDogCount() { return this.dogHintLeft > 0 && this.dogHintRound === this.room ? this.counts[0] : null; }
 
   flash() {

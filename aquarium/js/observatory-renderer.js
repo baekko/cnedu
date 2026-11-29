@@ -161,10 +161,11 @@ export class ObservatoryRenderer extends FieldRenderer{
   }
   c.globalAlpha=opacity;
   const recordedTargets=game.order.slice(0,game.banked.size);
+  const wide=worldRadius>OBSERVATORY_LENS.worldRadius*1.5;
   for(const target of game.chart.targets){
    if(Math.hypot(target.x-game.camera.x,target.y-game.camera.y)>worldRadius+target.radius+.025)continue;
    const recorded=recordedTargets.includes(target);
-   figure(c,target.lines,project,recorded?'#84d5c77e':'#82b3d75a',recorded?1.2:1.05);
+   figure(c,target.lines,project,recorded?'#84d5c77e':wide?'#82b3d779':'#82b3d75a',recorded?1.2:1.05);
    for(const [ax,ay,magnitude] of target.stars){
     const [starX,starY]=project(ax,ay);
     if(!inside(starX,starY))continue;
