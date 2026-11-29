@@ -104,12 +104,31 @@ export class ZooRenderer{
   c.restore();
  }
  draw(g,character){const c=this.c;beginScene(c);c.clearRect(0,0,390,844);if(!g)return;c.save();c.translate(0,170);c.beginPath();c.rect(0,0,390,500);c.clip();c.save();c.translate(-g.camera.x,0);
+  const active=g.active;
+  const aimHint=!g.ended&&active.fed<2&&['zebra','giraffe'].includes(active.spec.kind);
   drawZooScenery(c,this.images['world-approved'],g.camera.x,g.elapsed);
   for(let i=0;i<g.animals.length;i++){const a=g.animals[i],s=a.spec,display=animalPose(a);if(s.kind==='hippo'?display.x-display.size/2>g.camera.x+420||display.x+display.size/2<g.camera.x-30:s.start>g.camera.x+480||s.start+420<g.camera.x-100)continue;this.habitat(c,a);if(a.fed<2)this.feedSpot(c,s.start);const p=this.animal(c,a,g.elapsed);
    if(s.kind==='hippo')drawHippoWake(c,p,g.elapsed,a.waterPulses);
    // Low rail leaves the animal's face and the complete trajectory unobscured.
    for(const x of [s.start+205,s.start+395]){line(c,x,418,x,392,'#927854',5);line(c,x-1,414,x-1,393,'#c7af81',1.4);}line(c,s.start+206,400,s.start+394,400,'#c6aa7e',2);line(c,s.start+206,409,s.start+394,409,'#a78c64',1.7);
-   if(s.id===g.active.spec.id&&a.fed<2&&p.open&&a.chew===0){c.save();c.strokeStyle=a.attention>0?'#d8ad4a':'#fef4c6';c.lineWidth=1.1;c.setLineDash([3,4]);c.beginPath();c.arc(p.target.x,p.target.y,p.radius+3,0,TAU);c.stroke();c.restore();}
+   if(a===active&&a.fed<2&&a.chew===0){
+    const guide=aimHint&&g.inFeedSpot;
+    if(guide||p.open){
+     const target=guide&&p.ready&&!p.open?animalPose({...a,reach:.25}).target:p.target;
+     if(guide&&s.kind==='giraffe'&&!p.open){
+      const dx=p.target.x-target.x,dy=p.target.y-target.y,distance=Math.hypot(dx,dy);
+      if(distance>p.radius+10){
+       const fraction=(p.radius+6)/distance;
+       line(c,target.x+dx*fraction,target.y+dy*fraction,p.target.x,p.target.y,'#293f36aa',2.5);
+       line(c,target.x+dx*fraction,target.y+dy*fraction,p.target.x,p.target.y,'#fffcf2bd',1);
+      }
+     }
+     c.save();c.setLineDash(guide&&p.open?[]:[3,4]);c.beginPath();c.arc(target.x,target.y,p.radius+3,0,TAU);
+     if(guide){c.strokeStyle='#273e36b8';c.lineWidth=3.4;c.stroke();}
+     c.strokeStyle=a.attention>0?'#d8ad4a':guide?(p.ready?'#fffcf2':'#fffcf2ae'):'#fef4c6';
+     c.lineWidth=guide?(p.open?2.2:1.35):1.1;c.stroke();c.restore();
+    }
+   }
    const signX=s.start+353;line(c,signX,423,signX,407,'#8f805e',3);box(c,signX-22,405,44,16,'#fff0d0',5);c.font='bold 9px sans-serif';c.fillStyle='#68826b';c.textAlign='center';c.textBaseline='middle';c.fillText(s.name,signX,413);
    if(a.fed>=2){ellipse(c,s.start+370,467,16,10,'#e8c87966');line(c,s.start+362,467,s.start+378,467,'#8b8653',2);line(c,s.start+373,462,s.start+378,467,'#8b8653',2);line(c,s.start+373,472,s.start+378,467,'#8b8653',2);}
   }
@@ -126,7 +145,7 @@ export class ZooRenderer{
    if(g.banked.has(i+1))drawClueCard(c,x,21.5,14,17);
    else box(c,x-6,15,12,13,'#e0d9c6',3);
   }
-  const a=g.active,s=a.spec,name=s.name+(a.fed>=2?(usesCoinRewards()?' · 금화 획득':' · 단서 획득'):'');
+  const a=active,s=a.spec,name=s.name+(a.fed>=2?(usesCoinRewards()?' · 금화 획득':' · 단서 획득'):'');
   box(c,112.5,41,165,25,'#fff8ecf7',11);
   c.fillStyle='#36574a';c.font='bold 11px sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillText(name,125.5,54);
   if(a.fed<2)for(let i=0;i<2;i++){
@@ -134,8 +153,16 @@ export class ZooRenderer{
    if(i<a.fed){c.fillStyle='#fff9e6';c.font='8px sans-serif';c.textAlign='center';c.fillText('✓',242+i*16,54);}
   }
   if(a.attention>0){box(c,137,100,116,21,'#f5d886dd',10);c.fillStyle='#6b714e';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText('기다려요 '+a.attention.toFixed(1)+'초',195,111);}
-  const pose=animalPose(a);box(c,89,72,212,22,pose.open?'#e8efdbf5':'#fff5e3f5',9);c.fillStyle=pose.open?'#385d42':'#69583f';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText(pose.phase,195,84);
-  if(g.elapsed<5){box(c,65,474,260,19,'#fff6dfdb',9);c.fillStyle='#648471';c.font='bold 9px sans-serif';c.textAlign='center';c.fillText('↑↓ 각도 · 던지기를 누르다 놓아요',195,484);}
+  const pose=animalPose(a);
+  let phase=pose.phase;
+  if(aimHint&&a.chew===0&&a.attention<=0){
+   if(!g.inFeedSpot)phase='발자국 자리에서 던져요';
+   else if(pose.open)phase='입을 벌렸어요';
+   else if(!pose.ready)phase='돌아오면 입을 겨냥해요';
+   else phase=s.kind==='giraffe'?'↑로 각도를 높이고 길게 눌러요':'입의 점선 원을 겨냥해요';
+  }
+  box(c,89,72,212,22,pose.open?'#e8efdbf5':'#fff5e3f5',9);c.fillStyle=pose.open?'#385d42':'#69583f';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText(phase,195,84);
+  if(g.elapsed<5||(aimHint&&g.inFeedSpot&&a.fed===0)){box(c,65,474,260,19,'#fff6dfdb',9);c.fillStyle='#648471';c.font='bold 9px sans-serif';c.textAlign='center';c.fillText('↑↓ 각도 · 던지기를 누르다 놓아요',195,484);}
   c.restore();
  }
 }
