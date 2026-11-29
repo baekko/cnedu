@@ -852,10 +852,12 @@ function hud() {
   $('health-value').setAttribute('aria-label',`${activePlace==='aquarium'?'내구도':'체력'} ${game.health}칸`);
   $('health-value').classList.toggle('danger',game.health===1);
   [...$('health-value').children].forEach((pip,i)=>pip.classList.toggle('empty',i>=game.health));
-  const iconKind=isField()?(isPhoto()?'autoCamera':game?.itemKind||'thermostat'):isMonastery()?'shield':isDetective()?'decoy':isDessert()?'remote':isAI()?'autoChip':isZoo()?'whistle':isLiterature()?'bookmark':isDream()?'eraser':isNewspaper()?'satchel':isLanguage()?'magnet':isWriter()?'bookmark':isSpace()?'booster':isRobot()?'magnet':isTemple()?'shield':isHistory()?'run':isMuseum()?'time':'light';
-  if($('flash-button').dataset.icon!==iconKind){$('flash-button').dataset.icon=iconKind;$('flash-button').querySelector('svg').outerHTML=icon(iconKind);}
-  $('flash-value').textContent=String(game.flashes);
-  $('flash-button').setAttribute('aria-label',`${isField()?(isPhoto()?'자동 촬영':game?.itemLabel||'온도 유지'):isMonastery()?'바람막이':isDetective()?'태엽쥐':isDessert()?'오븐 리모컨':isAI()?'자동완성 칩':isZoo()?'사육사 호루라기':isLiterature()?'고쳐 쓰기 책갈피':isDream()?'꿈 지우개':isNewspaper()?'취재 가방':isLanguage()?'글자 자석':isWriter()?'마법 책갈피':isSpace()?'부스터':isRobot()?'자석 공구':isTemple()?'아테나의 가호':isHistory()?'속도업':isMuseum()?'시간 정지':'빛 발사'}, ${game.flashes}회 남음`);
+  if(!isObservatory()){
+   const iconKind=isField()?(isPhoto()?'autoCamera':game?.itemKind||'thermostat'):isMonastery()?'shield':isDetective()?'decoy':isDessert()?'remote':isAI()?'autoChip':isZoo()?'whistle':isLiterature()?'bookmark':isDream()?'eraser':isNewspaper()?'satchel':isLanguage()?'magnet':isWriter()?'bookmark':isSpace()?'booster':isRobot()?'magnet':isTemple()?'shield':isHistory()?'run':isMuseum()?'time':'light';
+   if($('flash-button').dataset.icon!==iconKind){$('flash-button').dataset.icon=iconKind;$('flash-button').querySelector('svg').outerHTML=icon(iconKind);}
+   $('flash-value').textContent=String(game.flashes);
+   $('flash-button').setAttribute('aria-label',`${isField()?(isPhoto()?'자동 촬영':game?.itemLabel||'온도 유지'):isMonastery()?'바람막이':isDetective()?'태엽쥐':isDessert()?'오븐 리모컨':isAI()?'자동완성 칩':isZoo()?'사육사 호루라기':isLiterature()?'고쳐 쓰기 책갈피':isDream()?'꿈 지우개':isNewspaper()?'취재 가방':isLanguage()?'글자 자석':isWriter()?'마법 책갈피':isSpace()?'부스터':isRobot()?'자석 공구':isTemple()?'아테나의 가호':isHistory()?'속도업':isMuseum()?'시간 정지':'빛 발사'}, ${game.flashes}회 남음`);
+  }
   if(isField())fieldHud();
   if(isMonastery()){
     $('history-era').textContent=(game.zoneIndex+1)+' / 3';$('pilot-label').textContent=character.name+' · '+game.zone.name;
@@ -1393,7 +1395,7 @@ function showResult(result) {
     Object.assign(journey[activePlace],{room:game.room,flashes:game.flashes});
     persistJourney();$('history-message').hidden=true;
     $('result-title').textContent=complete?(spec.result||'아홉 사진을 모두 찍었어요!'):spec.name+'에서 모은 단서예요';
-    $('result-description').textContent=isObservatory()?`별자리 ${progress.clues.length}개를 기록했어요. 모은 그림 조각을 맞춰 보세요.`:isMemory()?'달라진 곳을 찾아 단서 '+progress.clues.length+'장을 모았어요.':isCinema()?'맞힌 영화 '+progress.clues.length+'편에서 얻은 단서를 조합해 보세요.':isGym()?'공을 피하며 모은 단서 '+progress.clues.length+'장으로 그림을 조합해 보세요.':isDataCenter()?spec.unit+' '+progress.clues.length+'개에 담긴 그림을 확인해요.':'성공한 사진 '+progress.clues.length+'장에 담긴 그림을 확인해요.';
+    $('result-description').textContent=isObservatory()?`기록한 별자리 ${progress.clues.length}개의 단서를 조합해 보세요.`:isMemory()?'달라진 곳을 찾아 단서 '+progress.clues.length+'장을 모았어요.':isCinema()?'맞힌 영화 '+progress.clues.length+'편에서 얻은 단서를 조합해 보세요.':isGym()?'공을 피하며 모은 단서 '+progress.clues.length+'장으로 그림을 조합해 보세요.':isDataCenter()?spec.unit+' '+progress.clues.length+'개에 담긴 그림을 확인해요.':'성공한 사진 '+progress.clues.length+'장에 담긴 그림을 확인해요.';
   }
   if(isPursuit()){
    $('result-title').textContent=game.captured===true?'범인을 붙잡았어요':'범인을 놓쳤어요';
@@ -2466,7 +2468,7 @@ async function prepareField(place){
  $('app').classList.remove(...PLACES.map(p=>p.id+'-mode'),'museum-mode');$('app').classList.add('field-mode',place+'-mode');
  $('history-actions').hidden=true;$('museum-actions').hidden=true;$('history-era').hidden=false;$('museum-colors').hidden=true;
  document.querySelector('.game-header .wordmark').textContent='PLAY THE BOOK · '+(PLACES.findIndex(p=>p.id===place)+1);
- syncCurrentPlaceHeaders();document.querySelector('.health-stat .hud-label').textContent=place==='photo'?'촬영실':place==='observatory'?'관측':place==='datacenter'?'전송 중':'작업 종류';
+ syncCurrentPlaceHeaders();document.querySelector('.health-stat .hud-label').textContent=place==='photo'?'촬영실':place==='observatory'?'관측 상태':place==='datacenter'?'전송 중':'작업 종류';
  document.querySelector('.control-label span').textContent='방향키로 이동';document.querySelector('#flash-button b').textContent=place==='pursuit'&&arcadeMode?'추가 정보':spec.item||(place==='photo'?'자동 촬영':'');document.querySelector('.flash-tip').textContent=spec.itemTip||(place==='photo'?'피사체를 따라가 자동으로 한 장 촬영 · 1회 사용 가능':'');document.querySelector('#pause-overlay .modal-lead').textContent=place==='photo'?'제한시간과 촬영 대상이 함께 멈췄어요.':'제한시간과 작업이 함께 멈췄어요.';
  applyIcons(gameInstructionList);document.querySelector('.desktop-keys').textContent=spec.item?'방향키 / WASD 이동 · SPACE/J/E 작업 · L 아이템':'방향키 / WASD 이동 · SPACE/J/E 누르고 놓아 촬영 · 양옆 출입구로 공간 이동 · L 아이템';
  $('dpad').setAttribute('aria-label',spec.name+' 방향키');$('brief-sub').setAttribute('aria-label',spec.name+' 캐릭터');$('answer-input').value='';$('answer-help').textContent='완성한 그림 속 도구의 이름은 무엇일까요?';
@@ -2505,10 +2507,10 @@ async function prepareField(place){
  }
  if(place==='observatory'){
   $('health-value').hidden=true;
-  document.querySelector('.control-label span').textContent='렌즈를 끌어 밤하늘 둘러보기';
+  document.querySelector('.control-label span').textContent='렌즈를 끌거나 방향키로 이동';
   document.querySelector('.desktop-keys').textContent='렌즈 드래그 / 방향키 / WASD 이동 · SPACE/J/E 기록';
   document.querySelector('#pause-overlay .modal-lead').textContent='관측을 잠시 멈췄어요.';
-  $('brief-sub').setAttribute('aria-label','투명 돔 안에서 망원경으로 밤하늘을 보는 캐릭터');
+  $('brief-sub').setAttribute('aria-label','캐릭터가 망원경으로 별자리를 관측하는 모습');
   $('answer-help').textContent='그림 속 관측 기구의 이름은 무엇일까요?';
  }
 }
@@ -2685,14 +2687,16 @@ function fieldHud(){
  const spec=FIELD[activePlace],action=$('field-act'),notice=$('history-message');
  if(isObservatory()){
   const active=state==='playing',ocean=$('ocean');
-  $('history-era').textContent=game.banked.size+' / 9';
+  $('history-era').textContent=game.intro?'준비':game.ended?'완료':'탐색';
   $('pilot-label').textContent=character.name+' · 관측실';
   action.textContent='기록';
   action.disabled=!active||!game.canAct;
   action.classList.toggle('action-ready',active&&game.canRecord);
   action.setAttribute('aria-label','렌즈 중앙의 별자리 기록');
-  notice.hidden=true;
-  const description='천문대 · 현재 '+game.statusDescription+(game.prompt?' · '+game.prompt:'');
+  if(notice.textContent!==game.prompt)notice.textContent=game.prompt;
+  notice.hidden=!active||!game.prompt;
+  notice.classList.toggle('danger',game.lastRecord?.correct===false);
+  const description='천문대 · 현재 '+game.statusDescription;
   if(ocean.getAttribute('aria-label')!==description)ocean.setAttribute('aria-label',description);
   return;
  }

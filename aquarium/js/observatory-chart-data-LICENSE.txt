@@ -18,7 +18,7 @@ https://cdsarc.cds.unistra.fr/viz-bin/cat/V/137D
 
 Chart preparation: star and figure positions are precessed from J2000
 and then projected to a horizon-centered view at approximately
-36.7845 degrees north, 126.4503 degrees east for twenty Seosan evening
+36.7845 degrees north, 126.4503 degrees east for twenty evening
 snapshots. The projected coordinate and magnitude precision is reduced
 for web display. Each figure is selected to fit an on-screen lens.
 

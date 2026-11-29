@@ -1,4 +1,4 @@
-// Seosan night sky, N up and E left. Coordinates are normalized to a unit sky disk.
+// Night sky snapshots, N up and E left. Coordinates are normalized to a unit sky disk.
 // d3-celestial (BSD-3-Clause), IAU figures, XHIP (Anderson & Francis 2012).
 // See observatory-chart-data-LICENSE.txt for details.
 export const SKY_CHARTS = [
