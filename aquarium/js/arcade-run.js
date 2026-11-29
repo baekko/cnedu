@@ -47,10 +47,14 @@ export class ArcadeRuns{
   if(this.unsaved)return;
   this.data=readSaved(this.storage);
   const run=this.run;
-  if(!Array.isArray(run?.places)||!run.places.some(isRetiredPlace))return;
-  run.places=run.places.filter(place=>!isRetiredPlace(place));
-  run.games=Object.fromEntries(Object.entries(run.games??{}).filter(([place])=>!isRetiredPlace(place)));
-  if(isRetiredPlace(run.active?.place))run.active=null;
+  const earnedGarden=run?.games?.garden&&!run.games.garden.abandoned;
+  const retire=place=>isRetiredPlace(place)&&(place!=='garden'||!earnedGarden);
+  if(!Array.isArray(run?.places)||!run.places.some(retire))return;
+  const replaceGarden=run.places.includes('garden')&&!earnedGarden&&!run.places.includes('observatory');
+  run.places=run.places.filter(place=>!retire(place)||(place==='garden'&&replaceGarden))
+   .map(place=>place==='garden'&&replaceGarden?'observatory':place);
+  run.games=Object.fromEntries(Object.entries(run.games??{}).filter(([place])=>!retire(place)));
+  if(retire(run.active?.place))run.active=null;
   this.recordCompletion();
   this.save();
  }

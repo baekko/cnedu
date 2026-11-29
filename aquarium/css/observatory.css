@@ -1,0 +1,37 @@
+#app.observatory-mode[data-screen="playing"] #ocean {
+  cursor: grab;
+  touch-action: none;
+}
+#app.observatory-mode[data-screen="playing"] #ocean:active {
+  cursor: grabbing;
+}
+#app.observatory-mode #game-ui .flash-control {
+  display: none;
+}
+#app.observatory-mode #field-act,
+#app.observatory-mode #tutorial-device [data-demo-control="field-act"] {
+  top: 46px;
+  right: 25px;
+  width: 84px;
+  height: 51px;
+  border: 2px solid #7f9cae;
+  outline: none;
+  background: #e8f2f7;
+  color: #284b69;
+  box-shadow: 0 3px 0 #8aa5b5;
+  font-size: 15px;
+}
+#app.observatory-mode #field-act.action-ready,
+#app.observatory-mode #tutorial-device [data-demo-control="field-act"].action-ready {
+  border-color: #5c829d;
+  background: #d1e9f3;
+  color: #1e4763;
+}
+#app.observatory-mode #tutorial-device [data-demo-control="field-act"] {
+  width: 55px;
+  height: 44px;
+  font-size: 12px;
+}
+#app.observatory-mode #field-act:focus-visible {
+  outline: 3px solid #305f83;
+}

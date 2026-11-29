@@ -7,8 +7,7 @@ import {GymGame} from './gym-core.js?v307';
 import {DataCenterGame} from './datacenter-core.js?v268';
 import {observeTutorial} from './tutorial-input.js?v295';
 import {PhotoGame,photoGlareAt,photoLight} from './photo-core.js';
-import {GardenGame} from './garden-core.js?v268';
-import {DONORS,gardenBugPose} from './garden-care.js';
+import {OBSERVATORY,ObservatoryGame} from './observatory-core.js';
 import {extendExamples} from './tutorial-examples.js?v307';
 import {groupTutorial} from './tutorial-pages.js?v304';
 // Isolated demonstrations. Inputs call the production game rules; no journey or storage access.
@@ -34,7 +33,7 @@ import {AITutorial} from './ai-tutorial.js';
 import {MonasteryGame,LANTERN_ROUTE,TEMPLE_BELLS,bellPassage} from './monastery-core.js?v228';
 import {awardClue} from './clue-order.js';
 
-export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','garden','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital'];
+export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital'];
 export class PlayTutorial{
  constructor(game,titles){this.game=game;this.titles=titles;this.total=titles.length;this.seq=[];this.i=0;this.age=0;this.ageHere=0;this.step=0;this.caption='';this.control='';this.done=false;this.fade=0;this.events=[];game.onEvent=e=>{this.events.push(e);this.onEvent?.(e);};}
  get title(){return this.titles[this.step];}
@@ -292,27 +291,22 @@ function photo(){
  .until(2,'피사체를 따라가 초점을 맞추고 한 장을 찍어요.',()=>g.clueSources.has(7)&&!g.autoShot,{},15)
  .hold(2,'자동 촬영 · 1회 사용 가능',.6);return t;
 }
-function garden(characterId='haru'){
- const g=new GardenGame({characterId}),t=new PlayTutorial(g,['히터로 온도 맞추기','꽃가루 세 번 옮기기','벌레 쪽으로 분무하기','정원사 호출벨']);
- t.walk(0,'가운데 화분에 다가가 심기를 눌러요.',195,310).act(0,'목표보다 온도가 낮아 히터가 필요해요.',()=>g.act(),'심기')
- .walk(0,'히터 앞으로 이동해요.',80,365).act(0,'켜기를 눌러 온도를 올려요.',()=>g.act(),'켜기')
- .until(0,'가운데 화분의 초록 온도에 가까워질 때까지 데워요.',()=>g.climate.temperature>=25.2,{},8)
- .act(0,'잔열로 더 오르므로 히터를 먼저 꺼요.',()=>g.act(),'끄기')
- .walk(0,'히터를 끄고 가운데 화분으로 돌아가요.',195,310)
- .until(0,'목표 온도에 들어온 것을 확인해요.',()=>g.inBand(g.beds[1]),{},4)
- .act(0,'덮기를 눌러 맞춘 온도를 지켜요.',()=>g.act(),'덮기')
- .until(0,'온도가 안정되면 꽃이 자라고 단서를 받아요.',()=>g.beds[1].bloom,{},8).walk(0,'온도가 높을 때는 환기 레버로 식혀요.',310,365).act(0,'열기를 누르면 양쪽 창이 열려요.',()=>g.act(),'열기').hold(0,'창을 열면 온실이 빠르게 식어요.',.9).act(0,'다시 눌러 창을 닫을 수 있어요.',()=>g.act(),'닫기').hold(0,'화분마다 목표 온도를 확인하세요.',.35);
- t.act(1,'공간 버튼으로 나무 정원에 가요.',()=>g.goRoom(1),'공간 2');
- for(let i=1;i<=3;i++)t.walk(1,'윗줄에서 금빛 꽃가루를 받아요.',DONORS[0].x,DONORS[0].y).act(1,'받기를 눌러 붓에 꽃가루를 묻혀요.',()=>g.act(),'받기')
- .walk(1,'같은 금빛 표시의 꽃 앞으로 가져가요.',195,382).act(1,'옮기기를 누르면 바로 전달돼요 · '+i+' / 3',()=>g.act(),'옮기기').hold(1,i===3?'새 꽃가루를 세 번 받아 옮기면 완료예요.':'꽃가루를 다시 받으러 가요.',.2);
- t.act(2,'공간 버튼으로 열대식물실에 가요.',()=>g.goRoom(2),'공간 3');
- for(const [index,x]of [[4,293],[5,323]])t.walk(2,'분무기 노즐을 벌레 쪽으로 맞춰요.',x,382).input(2,'위쪽을 눌러 벌레를 바라봐요.',.04,{y:-1},'↑')
- .until(2,'잎에 앉은 벌레마다 분무를 두 번 눌러요.',()=>g.bugs[index].hp===0,()=>{if(g.canAct&&gardenBugPose(g,g.bugs[index]).land)g.beginAction();return {};},12,'분무');
- t.hold(2,'두 벌레를 쫓으면 이 식물의 단서를 받아요.',.5);
- t.act(3,'정원사에게 맡길 식물이 있는 공간을 골라요.',()=>g.goRoom(1),'공간 2').walk(3,'아직 작업하지 않은 왼쪽 식물 앞으로 가요.',72,382)
- .act(3,'호출벨을 누르면 가까운 식물 한 곳을 맡아요.',()=>g.flash(),'정원사 호출벨')
- .until(3,'정원사가 남은 작업을 마치면 단서 한 장을 받아요.',()=>g.clueSources.has(4),{},4)
- .hold(3,'정원사 호출벨 · 1회 사용 가능',.7);return t;
+function observatory(characterId='haru'){
+ const g=new ObservatoryGame({characterId,runPlan:[0,0,1,2,3,4,5,6,7,8]});
+ const t=new PlayTutorial(g,['망원경 움직이기','별자리 기록하기']);
+ const offset=()=>({x:g.target.x-g.camera.x,y:g.target.y-g.camera.y});
+ const centered=()=>{const {x,y}=offset();return Math.hypot(x,y)<.02;};
+ const aim=()=>{const {x,y}=offset(),length=Math.max(.08,Math.hypot(x,y));return {x:x/length,y:y/length};};
+ t.hold(0,'망원경으로 밤하늘을 바라봐요.',OBSERVATORY.intro+.4)
+  .hold(0,'위에 있는 목표 별자리의 연결선 모양을 확인해요.',1.7)
+  .until(0,'렌즈를 끌거나 방향키로 같은 모양을 찾아요.',centered,aim,6,'방향키')
+  .hold(0,'별자리를 렌즈 가운데에 맞춰요.',.85)
+  .act(1,'기록을 눌러 이 별자리를 관측 기록에 남겨요.',()=>g.act(),'기록')
+  .hold(1,'다음 목표 별자리가 나왔어요.',1.4)
+  .until(1,'같은 밤하늘에서 다음 별자리를 찾아요.',centered,aim,6,'방향키')
+  .act(1,'가운데에 맞춘 뒤 기록을 눌러요.',()=>g.act(),'기록')
+  .hold(1,'이렇게 아홉 별자리를 찾아요.',1.8);
+ return t;
 }
 
 function datacenter(){
@@ -520,5 +514,5 @@ function hospital(characterId){
   .still(1,'맞힌 종류마다 단서를 한 장 받아요.',1.6);
  return t;
 }
-const factories={hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,garden,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
+const factories={hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
 export function createTutorial(place,character='haru'){if(place==='ai')return observeTutorial(groupTutorial(new AITutorial(),place),place);const f=factories[place];if(!f)throw Error('No tutorial for '+place);return observeTutorial(groupTutorial(extendExamples(f(character),place),place),place);}

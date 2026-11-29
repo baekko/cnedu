@@ -33,7 +33,7 @@ export function drawArcadeMap(mode,runs,{reset=false,notice=''}={}){
  const title=challenge?'미니게임 챌린지':'미니게임 연습하기';
  const finished=challenge&&runs.canRecord;
  const instructions=finished?'모든 게임을 완주했어요.':challenge?'원하는 장소를 골라 한 번씩 도전하세요.':'어느 장소든 골라 연습할 수 있어요.';
- const stats=challenge?`<div class="arcade-tally"><span>완료 <b>${runs.completed} / ${places.length}</b></span><span>${coin} <b>${pointTotal(runs.total,runs.maximum)}</b></span></div>`:'';
+ const stats=challenge?`<div class="arcade-tally"><span>완료 <b>${runs.completed} / ${runs.run.places.length}</b></span><span>${coin} <b>${pointTotal(runs.total,runs.maximum)}</b></span></div>`:'';
  root().innerHTML=`<header class="arcade-map-header"><div><h1 id="arcade-title" tabindex="-1">${title}</h1><p>${instructions}</p></div>
  <div class="arcade-toolbar">${arcadeMenuButton()}<button type="button" class="arcade-map-switch" data-arcade-action="${challenge?'practice':'challenge'}">${challenge?'연습하기':'챌린지'}</button></div></header>
  ${stats}<p class="arcade-status" role="status" hidden></p>${finished?shareStatus():''}
@@ -55,7 +55,7 @@ export function drawArcadeMap(mode,runs,{reset=false,notice=''}={}){
  const savedScroll=scrollPositions[mode];
  if(savedScroll)requestAnimationFrame(()=>{if(scroll.isConnected)scroll.scrollTop=savedScroll;});
  scroll.addEventListener('scroll',()=>{scrollPositions[mode]=scroll.scrollTop;},{passive:true});
- if(!notice&&challenge&&!runs.canRecord&&Object.keys(runs.run.games).length===places.length)notice='중단한 게임이 있어 이번 기록은 저장되지 않았어요. 다시 도전할 수 있어요.';
+ if(!notice&&challenge&&!runs.canRecord&&Object.keys(runs.run.games).length===runs.run.places.length)notice='중단한 게임이 있어 이번 기록은 저장되지 않았어요. 다시 도전할 수 있어요.';
  if(notice)showArcadeStatus(notice);
 }
 export function showArcadeStatus(text){

@@ -1,4 +1,4 @@
-const retiredPlaces=new Set(['science','conservation']);
+const retiredPlaces=new Set(['science','conservation','garden']);
 export const isRetiredPlace=id=>retiredPlaces.has(id);
 const withdrawnResearchPlaces=new Set(['excavation','cartography']);
 export const isWithdrawnResearchPlace=id=>withdrawnResearchPlaces.has(id);
@@ -16,6 +16,17 @@ export function withoutRetiredPlaces(data){
    next.phase='briefing';
   }
   if(next.unlockedThrough==='conservation')next.unlockedThrough='cityhall';
+  data=next;
+ }
+ if(data.stage==='garden'||data.unlockedThrough==='garden'||Object.hasOwn(data,'garden')){
+  const next={...data};
+  delete next.garden;
+  if(next.stage==='garden'){
+   next.stage='observatory';
+   next.phase='briefing';
+   next.observatory||={phase:'title',clues:[]};
+  }
+  if(next.unlockedThrough==='garden')next.unlockedThrough='observatory';
   data=next;
  }
  const withdrawnStage=isWithdrawnResearchPlace(data.stage);

@@ -12,9 +12,10 @@
 {
   "imports": {
     "./js/ai-renderer.js?v245": "./js/ai-renderer.js?v315",
-    "./js/arcade-run.js?v295": "./js/arcade-run.js?v316",
-    "./js/arcade-view.js?v295": "./js/arcade-view.js?v315",
-    "./js/briefing-copy.js?v304": "./js/briefing-copy.js?v316",
+    "./js/arcade-run.js?v295": "./js/arcade-run.js?v320",
+    "./js/arcade-view.js?v295": "./js/arcade-view.js?v320",
+    "./js/briefing-copy.js?v304": "./js/briefing-copy.js?v320",
+    "./js/clue-puzzles.js?v307": "./js/clue-puzzles.js?v320",
     "./js/clue-card-art.js?v245": "./js/clue-card-art.js?v315",
     "./js/config.js": "./js/config.js?v312",
     "./js/config.js?v214": "./js/config.js?v312",
@@ -24,27 +25,27 @@
     "./js/history-core.js?v307": "./js/history-core.js?v312",
     "./js/history-renderer.js?v307": "./js/history-renderer.js?v315",
     "./js/hospital-ui.js?v301": "./js/hospital-ui.js?v315",
-    "./js/instructions.js?v304": "./js/instructions.js?v316",
-    "./js/journey.js?v307": "./js/journey.js?v316",
+    "./js/instructions.js?v304": "./js/instructions.js?v320",
+    "./js/journey.js?v307": "./js/journey.js?v320",
     "./js/layout.js": "./js/layout.js?v313",
     "./js/layout.js?v214": "./js/layout.js?v313",
     "./js/literature-renderer.js?v307": "./js/literature-renderer.js?v315",
     "./js/monastery-core.js?v228": "./js/monastery-core.js?v313",
     "./js/museum-core.js": "./js/museum-core.js?v312",
-    "./js/place-entry-art.js?v311": "./js/place-entry-art.js?v316",
-    "./js/places.js?v268": "./js/places.js?v316",
-    "./js/places.js?v295": "./js/places.js?v316",
-    "./js/play-tutorials.js?v307": "./js/play-tutorials.js?v316",
+    "./js/place-entry-art.js?v311": "./js/place-entry-art.js?v320",
+    "./js/places.js?v268": "./js/places.js?v320",
+    "./js/places.js?v295": "./js/places.js?v320",
+    "./js/play-tutorials.js?v307": "./js/play-tutorials.js?v320",
     "./js/pursuit-renderer.js?v245": "./js/pursuit-renderer.js?v315",
     "./js/renderer.js?v311": "./js/renderer.js?v315",
-    "./js/retired-places.js?v227": "./js/retired-places.js?v316",
+    "./js/retired-places.js?v227": "./js/retired-places.js?v320",
     "./js/space-renderer.js?v307": "./js/space-renderer.js?v315",
     "./js/temple-core.js?v268": "./js/temple-core.js?v309",
     "./js/temple-core.js?v308": "./js/temple-core.js?v309",
     "./js/temple-renderer.js?v307": "./js/temple-renderer.js?v315",
-    "./js/tutorial-chrome.js?v311": "./js/tutorial-chrome.js?v316",
-    "./js/tutorial-input.js?v295": "./js/tutorial-input.js?v316",
-    "./js/tutorial-pages.js?v304": "./js/tutorial-pages.js?v316",
+    "./js/tutorial-chrome.js?v311": "./js/tutorial-chrome.js?v320",
+    "./js/tutorial-input.js?v295": "./js/tutorial-input.js?v320",
+    "./js/tutorial-pages.js?v304": "./js/tutorial-pages.js?v320",
     "./js/writer-core.js?v307": "./js/writer-core.js?v308",
     "./js/writer-renderer.js?v307": "./js/writer-renderer.js?v315",
     "./js/zoo-core.js?v=155": "./js/zoo-core.js?v317",
@@ -120,7 +121,7 @@
           <div class="hud-stat city-hud-stat city-clue-stat"><span class="hud-label" id="city-clue-label">예상 단서</span><strong id="city-target">0 / 9</strong><span id="city-next-clue" class="city-next-clue">52%에 1장</span></div>
         </div>
         <section id="cityhall-paper" class="city-paper" hidden aria-label="시장 결재 서류"></section>
-        <nav id="field-room-nav" hidden aria-label="공간 자유 이동"><button type="button" data-field-room="0" aria-label="첫 번째 공간">1</button><button type="button" data-field-room="1" aria-label="두 번째 공간">2</button><button type="button" data-field-room="2" aria-label="세 번째 공간">3</button><span id="field-room-name"></span></nav><div id="camera-status" hidden role="status"></div><div id="game-toast" class="game-toast" role="status" aria-live="polite"></div><span id="pursuit-selection-status" class="sr-only" role="status" aria-atomic="true" hidden></span>
+        <div id="camera-status" hidden role="status"></div><div id="game-toast" class="game-toast" role="status" aria-live="polite"></div><span id="pursuit-selection-status" class="sr-only" role="status" aria-atomic="true" hidden></span>
         <div id="history-message" class="history-message" hidden role="status"></div><div class="controls-panel">
           <div class="control-label"><span>방향키로 이동</span><span id="pilot-label">하루의 잠수함</span></div>
           <div id="dpad" class="dpad" aria-label="잠수함 방향키">
@@ -271,6 +272,7 @@
   <link rel="stylesheet" href="./welcome.css">
   <link rel="stylesheet" href="./monastery.css">
   <link rel="stylesheet" href="./field.css?v228">
+  <link rel="stylesheet" href="./css/observatory.css?v320">
   <link rel="stylesheet" href="./cityhall.css?v=151">
   <link rel="stylesheet" href="./clue-puzzles.css?v=160">
   <link rel="stylesheet" href="./gym.css?v=162">
@@ -285,7 +287,7 @@
   <link rel="stylesheet" href="./css/hospital.css?v315">
   <link rel="stylesheet" href="./css/postal.css?v268">
   <script type="module" async>
-    import('./js/app.js?v319').catch(async error => {
+    import('./js/app.js?v320').catch(async error => {
       const {showStartupError} = await import('./js/opening.js?v254');
       showStartupError();
       console.error(error);

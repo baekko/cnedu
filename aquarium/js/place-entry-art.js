@@ -18,7 +18,7 @@ const places={
  detective:['detective/entrance.webp','#71573d','#f5ebd7','#d8bf9e'],
  monastery:['entrance-v129/monastery.webp','#77576a','#f5e8f0','#d8b0ce'],
  photo:['entrance-v129/photo.webp','#795943','#f7eddd','#d8bd9a'],
- garden:['entrance-v129/garden.webp','#487246','#e9f6e4','#a9d6a2'],
+ observatory:['observatory/entrance.webp','#41557d','#eef0fa','#b8c5e8'],
  datacenter:['entrance-v129/datacenter.webp','#2f6671','#e1f3f4','#a5cfd6'],
  cityhall:['cityhall/entrance-v138.webp','#40684f','#e2f0e8','#afcfb9'],
  gym:['gym-v161/entrance.webp','#934b41','#faece0','#e9b29d'],
