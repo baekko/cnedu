@@ -124,7 +124,8 @@ export class ObservatoryRenderer extends FieldRenderer{
   ring(c,x,y,radius+9,'#647574',1);
   ring(c,x,y,radius+5,'#3e585b',6);
   ring(c,x,y,radius+2,'#9daeb0',.9);
-  if(game.wideLeft>0)ring(c,x,y,radius+2,'#91d7bd',2.1);
+  if(game.observationLockLeft>0)ring(c,x,y,radius+2,'#da9b99',2.1);
+  else if(game.wideLeft>0)ring(c,x,y,radius+2,'#91d7bd',2.1);
   this.sky(c,game);
   if(game.target){
    box(c,34,12,322,51,'#fff6e3',9);
@@ -190,8 +191,8 @@ export class ObservatoryRenderer extends FieldRenderer{
    text(c,tag,tagX,tagY,11,'#a3becf9c');
   }
   const highlight=game.lastRecord;
-  const cursor=highlight?(highlight.correct?'#a6e8cd':'#e8aaa5'):'#c4dce8';
-  const aim=game.candidate?15:11;
+  const cursor=game.observationLockLeft>0?'#e8aaa5':highlight?.correct?'#a6e8cd':'#c4dce8';
+  const aim=game.canRecord?15:11;
   c.lineWidth=1.15;c.strokeStyle=cursor;c.beginPath();
   for(let side=0;side<4;side++){
    const angle=(side+.5)*Math.PI/2;

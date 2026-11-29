@@ -931,7 +931,10 @@ function handleGameEvent(event) {
   if(['dataArrive','bookPinned','bookProtected'].includes(event.type))tone(820,.08,0,'sine',.018);
   if(['dataFail','bookMistake'].includes(event.type))tone(230,.1,0,'triangle',.018);
   if(event.type==='photoAuto')tone(880,.13);
-  if(event.type==='observatoryMiss')tone(255,.075,0,'triangle',.016);
+  if(event.type==='observatoryMiss'){
+   observatoryDrag=null;clearInput();
+   tone(255,.075,0,'triangle',.016);
+  }
   if((event.type==='studioPrint'||event.type==='studioRemix')&&journey?.ai){journey.ai.album=game.album.map(w=>({...w}));persistJourney();}
   if(event.type==='monasteryHang'){tone(523,.16);tone(784,.16,.12);}
   if(event.type==='monasteryShield'){tone(820,.15);}
@@ -1139,7 +1142,7 @@ function advanceLiteratureInput(){
 
 $('dpad').addEventListener('pointerdown',event=>{
   if(state!=='playing'||padState.has(event.pointerId))return;advanceLiteratureInput();event.preventDefault();
-  if(state!=='playing'||isCityHall()||isCinema()||isPursuit())return;
+  if(state!=='playing'||isCityHall()||isCinema()||isPursuit()||(isObservatory()&&!game.canMove))return;
   padState.press(event.pointerId,pointerDirection(event));padHadMotion=false;padTapApplied=false;
   $('dpad').setPointerCapture(event.pointerId);syncPad();unlockAudio();
 });
@@ -1256,6 +1259,7 @@ window.addEventListener('keydown',event=>{
   if(state==='playing'&&isMuseum()&&['Space','KeyJ','KeyK','KeyL'].includes(event.code)){event.preventDefault();unlockAudio();if(event.code==='Space'||event.code==='KeyJ'){pressed.add('KeyJ');if(!event.repeat)game.shoot();}else if(event.code==='KeyK'){if(!event.repeat)game.jump();}else if(!event.repeat)flash();return;}
   if(state==='playing'&&(movement.includes(event.code)||event.code==='Space')){
     event.preventDefault();unlockAudio();
+    if(isObservatory()&&!game.canMove)return;
     if(event.code==='Space'){if(!event.repeat&&!isHospital())flash();}else {pressed.add(event.code);if(!event.repeat)keyHadMotion.set(event.code,false);}
   }
   if(event.key==='Tab')trapModalFocus(event);
@@ -2715,17 +2719,18 @@ function fieldHud(){
  if(isDataCenter()){datacenterHud();return;}
  const spec=FIELD[activePlace],action=$('field-act'),notice=$('history-message');
  if(isObservatory()){
-  const active=state==='playing',ocean=$('ocean');
-  $('history-era').textContent=game.intro?'준비':game.ended?'완료':game.wideLeft>0?`광각 ${Math.ceil(game.wideLeft)}초`:'탐색';
+  const active=state==='playing',ocean=$('ocean'),locked=game.observationLockLeft>0;
+  $('history-era').textContent=game.intro?'준비':game.ended?'완료':locked?'관측 제한':game.wideLeft>0?`광각 ${Math.ceil(game.wideLeft)}초`:'탐색';
   $('pilot-label').textContent=character.name+' · 관측실';
   syncFieldItem('wideEyepiece','광각 접안렌즈',game.canUseWide);
+  for(const button of $('dpad').querySelectorAll('.dir'))button.disabled=!active||!game.canMove;
   action.textContent='기록';
   action.disabled=!active||!game.canAct;
   action.classList.toggle('action-ready',active&&game.canRecord);
   action.setAttribute('aria-label','렌즈 중앙의 별자리 기록');
   if(notice.textContent!==game.prompt)notice.textContent=game.prompt;
   notice.hidden=!active||!game.prompt;
-  notice.classList.toggle('danger',game.lastRecord?.correct===false);
+  notice.classList.toggle('danger',locked);
   const description='천문대 · 현재 '+game.statusDescription;
   if(ocean.getAttribute('aria-label')!==description)ocean.setAttribute('aria-label',description);
   return;

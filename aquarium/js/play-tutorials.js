@@ -294,19 +294,26 @@ function photo(){
 function observatory(characterId='haru'){
  const g=new ObservatoryGame({characterId,runPlan:[0,0,1,2,3,4,5,6,7,8]});
  const t=new PlayTutorial(g,['망원경 움직이기','별자리 기록하기','광각 접안렌즈']);
- const offset=()=>{
-  const [[ax,ay],[bx,by]]=g.target.lines[0];
+ const first=g.target;
+ const distanceFromFirst=figure=>Math.hypot(figure.x-first.x,figure.y-first.y);
+ const distractor=g.chart.targets.filter(figure=>!g.order.includes(figure))
+  .sort((a,b)=>distanceFromFirst(a)-distanceFromFirst(b))[0];
+ const offset=(figure=g.target)=>{
+  const [[ax,ay],[bx,by]]=figure.lines[0];
   return {x:(ax+bx)/2-g.camera.x,y:(ay+by)/2-g.camera.y};
  };
- const centered=()=>{const {x,y}=offset();return Math.hypot(x,y)<.02;};
- const aim=()=>{const {x,y}=offset(),length=Math.max(.08,Math.hypot(x,y));return {x:x/length,y:y/length};};
+ const centered=figure=>{const {x,y}=offset(figure);return Math.hypot(x,y)<.02;};
+ const aim=figure=>{const {x,y}=offset(figure),length=Math.max(.08,Math.hypot(x,y));return {x:x/length,y:y/length};};
  t.hold(0,'망원경으로 밤하늘을 바라봐요.',OBSERVATORY.intro+.4)
   .hold(0,'위에 있는 목표 별자리의 연결선 모양을 확인해요.',1.7)
   .until(0,'렌즈를 끌거나 방향키로 같은 모양을 찾아요.',centered,aim,6,'방향키')
   .hold(0,'별자리의 선을 렌즈 가운데에 맞춰요.',.85)
   .act(1,'기록을 눌러 이 별자리를 관측 기록에 남겨요.',()=>g.act(),'기록')
   .hold(1,'다음 목표 별자리가 나왔어요.',1.4)
-  .until(1,'같은 밤하늘에서 다음 별자리를 찾아요.',centered,aim,6,'방향키')
+  .until(1,'다른 별자리 쪽으로 렌즈를 돌려 봐요.',()=>centered(distractor),()=>aim(distractor),6,'방향키')
+  .act(1,'다른 별자리를 기록해 봐요.',()=>g.act(),'기록')
+  .until(1,`잘못 기록하면 ${OBSERVATORY.missLockSeconds}초 동안 관측이 제한돼요.`,()=>g.observationLockLeft===0,{},6)
+  .until(1,'관측이 다시 가능해지면 목표 별자리를 찾아요.',centered,aim,6,'방향키')
   .act(1,'가운데에 맞춘 뒤 기록을 눌러요.',()=>g.act(),'기록')
   .hold(1,'이렇게 아홉 별자리를 찾아요.',1.8)
   .hold(2,'지금 보이는 시야를 살펴봐요.',.9)

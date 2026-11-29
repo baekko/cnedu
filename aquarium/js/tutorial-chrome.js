@@ -89,7 +89,9 @@ export class TutorialChrome{
    if(place==='detective')this.text('detective-hide',g.hidden?'나오기':'숨기');
    if(place==='observatory'){
     const action=this.find('field-act');action.disabled=!g.canAct;action.classList.toggle('action-ready',g.canRecord);
-    if(g.wideLeft>0)this.text('history-era',`광각 ${Math.ceil(g.wideLeft)}초`);
+    for(const button of this.dock.querySelectorAll('.dir'))button.disabled=!g.canMove;
+    if(g.observationLockLeft>0)this.text('history-era',`제한 ${g.observationLockSeconds}초`);
+    else if(g.wideLeft>0)this.text('history-era',`광각 ${Math.ceil(g.wideLeft)}초`);
    }
    if(place==='photo')this.find('field-act').classList.toggle('action-ready',g.focusing&&g.quality().good);
    if(place==='history'||place==='temple')this.text('interact-button',g.interaction?.startsWith('하차')?'하차':'탑승');

@@ -5,6 +5,9 @@
 #app.observatory-mode[data-screen="playing"] #ocean:active {
   cursor: grabbing;
 }
+#app.observatory-mode[data-screen="playing"]:has(#dpad .dir:disabled) #ocean {
+  cursor: default;
+}
 #app.observatory-mode #game-ui .flash-control {
   top: 47px;
   right: 0;

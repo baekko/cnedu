@@ -7,6 +7,7 @@ export const OBSERVATORY=Object.freeze({
  flashes:1,
  wideSeconds:6,
  wideRadius:1.24,
+ missLockSeconds:5,
  answer:'망원경',
  hints:['멀리 있는 별을 가까이 보이게 해 주는 관측 도구예요.','그림 속 도구의 이름은 ‘망원경’이에요.'],
 });
@@ -93,6 +94,7 @@ export class ObservatoryGame extends FieldGame{
   this.camera={x:start.x,y:start.y};
   this.introRemaining=OBSERVATORY.intro;
   this.recordWait=0;
+  this.observationLockUntil=0;
   this.lastRecord=null;
   this.wideLeft=0;
   this.pressing=false;
@@ -102,7 +104,12 @@ export class ObservatoryGame extends FieldGame{
  get intro(){return this.introRemaining>0;}
  get introProgress(){return 1-this.introRemaining/OBSERVATORY.intro;}
  get target(){return this.order[this.banked.size]||null;}
- get canMove(){return !this.ended&&!this.intro;}
+ get observationLockLeft(){
+  const left=this.observationLockUntil-this.elapsed;
+  return !this.ended&&left>1e-8?left:0;
+ }
+ get observationLockSeconds(){return Math.ceil(Math.max(0,this.observationLockLeft-1e-8));}
+ get canMove(){return !this.ended&&!this.intro&&this.observationLockLeft===0;}
  get canAct(){return this.canMove&&this.recordWait<=0;}
  get canUseWide(){return this.canMove&&this.flashes>0;}
  get worldRadius(){
@@ -131,7 +138,10 @@ export class ObservatoryGame extends FieldGame{
  get canRecord(){return this.canAct&&!!this.candidate;}
  get actionLabel(){return '기록';}
  get statusDescription(){return this.target?'목표 '+this.target.name+' · 관측 '+this.banked.size+'/9':'관측 9/9';}
- get prompt(){return this.messageLeft>0?this.message:'';}
+ get prompt(){
+  if(this.observationLockLeft>0)return `잘못 기록했어요. 관측 제한 ${this.observationLockSeconds}초`;
+  return this.messageLeft>0?this.message:'';
+ }
 
  // Keep both axes inside the playable sky while allowing independent diagonal panning.
  shift(dx,dy){
@@ -145,6 +155,9 @@ export class ObservatoryGame extends FieldGame{
   this.shift(-dx*390*units,-dy*500*units);
  }
  move(dt,input){
+  // Only the part of this simulation step after the lock can move the lens.
+  dt=Math.min(dt,Math.max(0,this.elapsed-this.observationLockUntil));
+  if(dt<=1e-8)return;
   let x=Number(input.x)||0,y=Number(input.y)||0;
   if(this.queuedMove){
    x||=this.queuedMove.x;
@@ -191,18 +204,21 @@ export class ObservatoryGame extends FieldGame{
   const aimed=this.candidate;
   const correct=aimed?.id===this.target.id;
   this.lastRecord={correct,elapsed:this.elapsed};
-  this.recordWait=.32;
   if(!correct){
-   this.say(aimed?'다른 별자리예요. 모양을 다시 살펴봐요.':'별자리의 선을 렌즈 중앙에 맞춰요.',1.45);
+   this.observationLockUntil=this.elapsed+OBSERVATORY.missLockSeconds;
+   this.queuedMove=null;
+   this.cancelAction();
    this.onEvent({type:'observatoryMiss'});
    return false;
   }
+  this.recordWait=.32;
   this.say(this.target.name+' 기록 완료',1.2);
   return this.award(this.banked.size+1,OBSERVATORY_LENS.x,OBSERVATORY_LENS.y);
  }
  restoreResult(record){
   super.restoreResult(record);
   this.introRemaining=0;
+  this.observationLockUntil=0;
   this.wideLeft=0;
   this.room=0;
   const last=this.order[Math.max(0,this.banked.size-1)];
