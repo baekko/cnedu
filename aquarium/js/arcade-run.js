@@ -48,7 +48,8 @@ export class ArcadeRuns{
   this.data=readSaved(this.storage);
   const run=this.run;
   const earnedGarden=run?.games?.garden&&!run.games.garden.abandoned;
-  const retire=place=>isRetiredPlace(place)&&(place!=='garden'||!earnedGarden);
+  const earnedMarket=run?.games?.market&&!run.games.market.abandoned;
+  const retire=place=>isRetiredPlace(place)&&!(place==='garden'&&earnedGarden)&&!(place==='market'&&earnedMarket);
   if(!Array.isArray(run?.places)||!run.places.some(retire))return;
   const replaceGarden=run.places.includes('garden')&&!earnedGarden&&!run.places.includes('observatory');
   run.places=run.places.filter(place=>!retire(place)||(place==='garden'&&replaceGarden))

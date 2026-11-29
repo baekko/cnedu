@@ -1,4 +1,4 @@
-const retiredPlaces=new Set(['science','conservation','garden']);
+const retiredPlaces=new Set(['science','conservation','garden','market']);
 export const isRetiredPlace=id=>retiredPlaces.has(id);
 const withdrawnResearchPlaces=new Set(['excavation','cartography']);
 export const isWithdrawnResearchPlace=id=>withdrawnResearchPlaces.has(id);
@@ -6,6 +6,16 @@ export const isWithdrawnResearchPlace=id=>withdrawnResearchPlaces.has(id);
 // Resume at the last available place when a save points to a retired one.
 export function withoutRetiredPlaces(data){
  if(!data||typeof data!=='object'||Array.isArray(data))return data;
+ if(data.stage==='market'||data.unlockedThrough==='market'||Object.hasOwn(data,'market')){
+  const next={...data};
+  delete next.market;
+  if(next.stage==='market'){
+   next.stage='hospital';
+   next.hospital??={phase:'title',clues:[]};
+  }
+  if(next.unlockedThrough==='market')next.unlockedThrough='hospital';
+  data=next;
+ }
  // The next step after 데이터센터 is 시청 now. Keep later unlocks and
  // records when an older save has already advanced beyond the removed game.
  if(data.stage==='conservation'||data.unlockedThrough==='conservation'||Object.hasOwn(data,'conservation')){

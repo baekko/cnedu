@@ -8,7 +8,6 @@ import {DataCenterGame} from './datacenter-core.js?v268';
 import {observeTutorial} from './tutorial-input.js?v295';
 import {PhotoGame,photoGlareAt,photoLight} from './photo-core.js';
 import {OBSERVATORY,ObservatoryGame} from './observatory-core.js';
-import {MARKET_JUNCTIONS,MarketGame} from './market-core.js';
 import {extendExamples} from './tutorial-examples.js?v307';
 import {groupTutorial} from './tutorial-pages.js?v304';
 // Isolated demonstrations. Inputs call the production game rules; no journey or storage access.
@@ -34,7 +33,7 @@ import {AITutorial} from './ai-tutorial.js';
 import {MonasteryGame,LANTERN_ROUTE,TEMPLE_BELLS,bellPassage} from './monastery-core.js?v228';
 import {awardClue} from './clue-order.js';
 
-export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital','market'];
+export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital'];
 export class PlayTutorial{
  constructor(game,titles){this.game=game;this.titles=titles;this.total=titles.length;this.seq=[];this.i=0;this.age=0;this.ageHere=0;this.step=0;this.caption='';this.control='';this.done=false;this.fade=0;this.events=[];game.onEvent=e=>{this.events.push(e);this.onEvent?.(e);};}
  get title(){return this.titles[this.step];}
@@ -536,27 +535,5 @@ function hospital(characterId){
   .still(1,'맞힌 종류마다 단서를 한 장 받아요.',1.6);
  return t;
 }
-function market(characterId){
- const g=new MarketGame({characterId});
- const t=new PlayTutorial(g,['수레 멈추고 다시 보내기','교차로 건너고 짐 내려놓기']);
- const first=()=>g.carts[0],second=()=>g.carts[1];
- const tap=cart=>{
-  g.demoTap={x:cart.x,y:cart.y,until:g.elapsed+.5};
-  g.toggleCart(cart.id);
- };
- t.input(0,'수레가 가게 쪽으로 움직여요.',.65,{},'')
-  .act(0,'움직이는 수레를 누르면 멈춰요.',()=>tap(first()),'수레 누르기')
-  .hold(0,'수레가 멈췄어요.',1.15)
-  .act(0,'같은 수레를 다시 누르면 출발해요.',()=>tap(first()),'수레 누르기')
-  .hold(0,'수레가 가게 쪽으로 다시 움직여요.',.55);
- t.until(1,'옆 골목에서 다른 수레가 다가와요. 두 수레의 길이 교차해요.',()=>second().state==='moving',{},5)
-  .hold(1,'옆 골목의 수레도 교차로로 다가와요.',.5)
-  .act(1,'옆 골목 수레를 먼저 세워요.',()=>tap(second()),'수레 누르기')
-  .until(1,'앞 수레가 교차로를 비울 때까지 기다려요.',()=>first().y<MARKET_JUNCTIONS[0].y-44,{},9)
-  .act(1,'교차로가 비었어요. 멈췄던 수레를 보내요.',()=>tap(second()),'수레 누르기')
-  .until(1,'수레가 가게 앞에 짐을 내리면 단서를 받아요.',()=>g.banked.size>=2,{},18)
-  .hold(1,'이렇게 수레 아홉 대를 가게까지 보내요.',1);
- return t;
-}
-const factories={hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert,market};
+const factories={hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
 export function createTutorial(place,character='haru'){if(place==='ai')return observeTutorial(groupTutorial(new AITutorial(),place),place);const f=factories[place];if(!f)throw Error('No tutorial for '+place);return observeTutorial(groupTutorial(extendExamples(f(character),place),place),place);}

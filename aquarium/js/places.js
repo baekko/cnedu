@@ -28,7 +28,6 @@ export const PLACES=Object.freeze([
  {id:'pursuit',name:'국제수사본부',playable:true,icon:'pursuit',description:'그림 단서를 보고 세계의 도시를 찾아 범인을 추적해요.'},
  {id:'postal',name:'우체국',playable:true,icon:'postal',description:'마을지도를 기억하고 자전거로 편지를 배달해요.'},
  {id:'hospital',name:'동물병원',playable:true,icon:'hospital',description:'동물병원을 둘러보며 강아지, 고양이, 토끼를 세어요.'},
- {id:'market',name:'전통시장',playable:true,icon:'market',description:'수레를 멈추고 출발시켜 아홉 수레를 가게에 보내요.'},
 ].map(Object.freeze));
 export const placeId=id=>id==='museum'?'art':id;
 export const placeInfo=id=>PLACES.find(p=>p.id===placeId(id))||PLACES[0];
@@ -44,7 +43,6 @@ export function unlockedPlace(journey={}){
 }
 export const replayPlaces=journey=>PLACES.slice(0,PLACES.findIndex(p=>p.id===unlockedPlace(journey))+1).filter(p=>p.playable);
 const shapes={
- market:'<path d="M5 17h30l-3-9H8l-3 9Zm0 0v3a4 4 0 0 0 8 0 4 4 0 0 0 7 0 4 4 0 0 0 7 0 4 4 0 0 0 8 0v-3M8 24v11h24V24M5 35h30M14 17l2-9m10 9-2-9M15 35v-9h10v9"/>',
  hospital:'<path d="M8 17V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12M8 14H5v18h26V14h-3M15 32v-8h6v8M14 10h8m-4-4v8"/>',
  postal:'<rect x="4" y="9" width="32" height="22" rx="3"/><path d="m5 11 15 11 15-11M5 29l10-9m20 9-10-9"/>',
  pursuit:'<circle cx="18" cy="21" r="13"/><path d="M6 17h24M6 25h24M18 8c-8 5-8 21 0 26 8-5 8-21 0-26M29 11l6-7m0 0v7m0-7h-7"/>',
