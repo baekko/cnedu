@@ -111,23 +111,9 @@ export class ZooRenderer{
    if(s.kind==='hippo')drawHippoWake(c,p,g.elapsed,a.waterPulses);
    // Low rail leaves the animal's face and the complete trajectory unobscured.
    for(const x of [s.start+205,s.start+395]){line(c,x,418,x,392,'#927854',5);line(c,x-1,414,x-1,393,'#c7af81',1.4);}line(c,s.start+206,400,s.start+394,400,'#c6aa7e',2);line(c,s.start+206,409,s.start+394,409,'#a78c64',1.7);
-   if(a===active&&a.fed<2&&a.chew===0){
-    const guide=aimHint&&g.inFeedSpot;
-    if(guide||p.open){
-     const target=guide&&p.ready&&!p.open?animalPose({...a,reach:.25}).target:p.target;
-     if(guide&&s.kind==='giraffe'&&!p.open){
-      const dx=p.target.x-target.x,dy=p.target.y-target.y,distance=Math.hypot(dx,dy);
-      if(distance>p.radius+10){
-       const fraction=(p.radius+6)/distance;
-       line(c,target.x+dx*fraction,target.y+dy*fraction,p.target.x,p.target.y,'#293f36aa',2.5);
-       line(c,target.x+dx*fraction,target.y+dy*fraction,p.target.x,p.target.y,'#fffcf2bd',1);
-      }
-     }
-     c.save();c.setLineDash(guide&&p.open?[]:[3,4]);c.beginPath();c.arc(target.x,target.y,p.radius+3,0,TAU);
-     if(guide){c.strokeStyle='#273e36b8';c.lineWidth=3.4;c.stroke();}
-     c.strokeStyle=a.attention>0?'#d8ad4a':guide?(p.ready?'#fffcf2':'#fffcf2ae'):'#fef4c6';
-     c.lineWidth=guide?(p.open?2.2:1.35):1.1;c.stroke();c.restore();
-    }
+   if(a===active&&a.fed<2&&a.chew===0&&(p.open||(aimHint&&g.inFeedSpot))){
+    c.save();c.strokeStyle=a.attention>0?'#d8ad4a':'#fef4c6';c.lineWidth=1.1;
+    c.setLineDash([3,4]);c.beginPath();c.arc(p.target.x,p.target.y,p.radius+3,0,TAU);c.stroke();c.restore();
    }
    const signX=s.start+353;line(c,signX,423,signX,407,'#8f805e',3);box(c,signX-22,405,44,16,'#fff0d0',5);c.font='bold 9px sans-serif';c.fillStyle='#68826b';c.textAlign='center';c.textBaseline='middle';c.fillText(s.name,signX,413);
    if(a.fed>=2){ellipse(c,s.start+370,467,16,10,'#e8c87966');line(c,s.start+362,467,s.start+378,467,'#8b8653',2);line(c,s.start+373,462,s.start+378,467,'#8b8653',2);line(c,s.start+373,472,s.start+378,467,'#8b8653',2);}
