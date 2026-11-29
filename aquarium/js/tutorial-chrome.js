@@ -15,7 +15,7 @@ export class TutorialChrome{
   this.hud=copy(source.querySelector(this.exchange?'.ex-hud':'.hud'));this.hud.classList.add('demo-hud');
   this.dock=document.createElement('div');this.dock.className='demo-dock';this.dock.append(copy(source.querySelector(this.exchange?'.ex-pad':'.dpad')));
   const actions=document.createElement('div');actions.className='demo-actions';
-  const items=this.exchange?['ex-double','ex-special']:place==='memory'?['memory-revisit','flash-button']:['flash-button'];
+  const items=this.exchange?['ex-double','ex-special']:place==='memory'?['memory-revisit','flash-button']:place==='market'?[]:['flash-button'];
   for(const id of [...DEMO_ACTIONS[place],...items]){const b=copy(source.querySelector('#'+id));b.dataset.demoControl=id;b.disabled=false;b.tabIndex=-1;b.hidden=id==='ai-original';actions.append(b);}
   this.dock.append(actions);this.nodes=[this.header,this.hud,this.dock];root.append(...this.nodes);root.style.setProperty('--demo-scene-height',place==='aquarium'?'536px':'500px');this.height=70+(place==='aquarium'?536:500)+138;
   if(place==='dessert')this.finishing=new DessertFinishUI(root,{demo:true});
@@ -92,6 +92,11 @@ export class TutorialChrome{
     for(const button of this.dock.querySelectorAll('.dir'))button.disabled=!g.canMove;
     if(g.observationLockLeft>0)this.text('history-era',`제한 ${g.observationLockSeconds}초`);
     else if(g.wideLeft>0)this.text('history-era',`광각 ${Math.ceil(g.wideLeft)}초`);
+   }
+   if(place==='market'){
+    this.text('history-era',`${g.room+1} / 3`);
+    this.find('field-act').disabled=!g.canAct;
+    for(const button of this.dock.querySelectorAll('.dir'))button.disabled=!['left','right'].includes(button.dataset.direction);
    }
    if(place==='photo')this.find('field-act').classList.toggle('action-ready',g.focusing&&g.quality().good);
    if(place==='history'||place==='temple')this.text('interact-button',g.interaction?.startsWith('하차')?'하차':'탑승');

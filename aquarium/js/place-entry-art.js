@@ -27,6 +27,7 @@ const places={
  pursuit:['pursuit/handcuffs.webp','#2c6170','#e2f2f4','#a6cdd6'],
  hospital:['hospital/stethoscope.webp','#305e59','#e8f3eb','#a7cdc1'],
  postal:['postal/office.webp','#8b493f','#fbefe1','#d9a492'],
+ market:['market/cart.webp','#77523d','#f9ede0','#e3bda2'],
 };
 
 export function placeEntryArt(place){

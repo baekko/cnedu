@@ -3,6 +3,11 @@ import {arcadeCopy} from './arcade-copy.js?v315';
 
 // Button-first help shared by the opening explanation and in-game help.
 export const BUTTON_INSTRUCTIONS=Object.freeze({
+ market:[
+  ['@수레','수레를 눌러 멈추고 다시 보내요','수레는 가게까지 스스로 움직여요. 키보드로는 ←·→로 수레를 고르고 스페이스바를 눌러요.'],
+  ['@대기','길이 비면 한 대씩 보내요','교차로나 가게 앞에서 수레가 만날 것 같으면 한 대를 먼저 세워요. 길이 막힌 수레는 2초 뒤 다시 출발시킬 수 있어요.'],
+  ['@도착','가게에 수레 아홉 대를 보내요','수레가 가게에 도착할 때마다 단서 카드 한 장을 받아요.'],
+ ],
  hospital:[
   ['move','방향키로 이동 · 동물 세기',`${HOSPITAL.roundTime}초 동안 방과 복도를 오가며 동물을 종류별로 세어요.`],
   ['memorySearch','동물을 눌러 크게 보기','동물의 생김새를 자세히 확인할 수 있어요.'],

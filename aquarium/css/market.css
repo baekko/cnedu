@@ -1,0 +1,58 @@
+#app.market-mode[data-screen="playing"] #ocean {
+  cursor: pointer;
+  touch-action: none;
+}
+
+#app.market-mode #game-ui .flash-control {
+  display: none;
+}
+
+#app.market-mode .dpad .up,
+#app.market-mode .dpad .down {
+  visibility: hidden;
+}
+
+#app.market-mode #field-act,
+#app.market-mode #tutorial-device [data-demo-control="field-act"] {
+  border: 2px solid #8eb4a5;
+  outline: none;
+  background: #eaf6ee;
+  color: #315b50;
+  box-shadow: 0 3px 0 #679386;
+}
+
+#app.market-mode button:focus-visible,
+#app.market-mode #field-act:focus-visible {
+  outline: 3px solid #397766;
+}
+
+#app.market-mode .tutorial-device .demo-actions {
+  right: 48px;
+}
+
+#app.market-mode #tutorial-device button.demo-pressed {
+  outline: 2px solid #e0f4e8 !important;
+  box-shadow: inset 0 3px 0 #278e8266, 0 0 0 3px #6fa18d !important;
+}
+
+#app.market-mode #tutorial-device button.demo-pressed::after {
+  background: #83b9a0;
+  box-shadow: 0 0 0 3px #e0f4e888;
+}
+
+#app.market-mode .tutorial-arrow:not(:disabled) {
+  border-color: #87ad9e;
+  background: #d7eee1;
+  color: #315b50;
+  box-shadow: 0 3px 0 #93b6a6;
+}
+
+#app.market-mode .tutorial-arrow:active:not(:disabled) {
+  box-shadow: 0 1px 0 #93b6a6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app.market-mode #tutorial-next.is-ready {
+    outline-color: #397766;
+  }
+}
