@@ -9,6 +9,10 @@ export const ROOM_SPECS=Object.freeze([
  {id:'archive',name:'마지막 방 · 문서보관실',covers:[{id:0,x:111,y:224,w:84,h:42,art:2},{id:1,x:281,y:319,w:83,h:40,art:3},{id:2,x:143,y:367,w:94,h:40,art:0}],evidence:[{x:143,y:406,name:'사라진 원고 목록',type:'paper',seconds:2.2,cover:2},{x:281,y:359,name:'금고의 봉투',type:'drawer',seconds:4,noise:true,cover:1},{x:111,y:264,name:'문서철의 기록',type:'paper',seconds:2,cover:0}],guards:[{route:[[330,170],[57,170],[57,313],[197,313],[197,170]],speed:56,range:158,wait:.7},{route:[[331,402],[225,402],[225,274],[331,274]],speed:49,range:146,wait:.8}]}
 ]);
 export const coverRect=o=>({left:o.x-o.w/2,right:o.x+o.w/2,top:o.y-o.h/2,bottom:o.y+o.h/2});
+export function evidenceMarkerY(room,evidence){
+ const cover=room.covers[evidence.cover];
+ return cover?cover.y-17:evidence.y-39;
+}
 export function lineHitsRect(a,b,r,pad=0){
  const dx=b.x-a.x,dy=b.y-a.y,p=[-dx,dx,-dy,dy],q=[a.x-r.left+pad,r.right+pad-a.x,a.y-r.top+pad,r.bottom+pad-a.y];let lo=0,hi=1;
  for(let i=0;i<4;i++){if(Math.abs(p[i])<1e-9){if(q[i]<0)return false;}else{const t=q[i]/p[i];if(p[i]<0)lo=Math.max(lo,t);else hi=Math.min(hi,t);if(lo>hi)return false;}}return true;
@@ -128,7 +132,26 @@ export class DetectiveGame{
   if(this.player.moving&&this.immunity<=0){this.footClock-=dt;if(this.footClock<=0){this.footClock=.6;const heard=this.makeNoise(this.player.x,this.player.y,1.3,{kind:'footstep',priority:1,radius:DETECTIVE.hearing});if(heard)this.effects.push({type:'footstep',x:this.player.x,y:this.player.y,age:0});}}
   for(const g of this.room.guards){if(this.transitionLeft<=0)this.updateGuard(g,dt);if(!this.hidden&&this.immunity<=0&&Math.hypot(g.x-this.player.x,g.y-this.player.y)<DETECTIVE.contact){this.catchPlayer();break;}}
   if(this.ended)return;
-  if(this.job&&this.holding){const j=this.job;if(this.hidden||Math.hypot(j.evidence.x-this.player.x,j.evidence.y-this.player.y)>32)this.releaseAction();else{j.age+=dt;j.evidence.progress=j.age;j.noiseWait-=dt;if(j.evidence.noise&&j.noiseWait<=0){this.makeNoise(j.evidence.x,j.evidence.y,2.3,{kind:'investigate',priority:2,radius:235});j.noiseWait=1.05;}if(j.age+1e-8>=j.evidence.seconds){const e=j.evidence;e.collected=true;this.inspectCount++;this.releaseAction();const id=awardClue(this,e.id,e.id+1);this.effects.push({type:'card',id,x:e.x,y:e.y,age:0});this.onEvent({type:'card',id,x:e.x,y:e.y+170});this.say('증거 확보! 이 방 '+this.roomCollected+'/3',1.6);}}}
+  if(this.job&&this.holding){
+   const job=this.job,evidence=job.evidence;
+   if(this.hidden||Math.hypot(evidence.x-this.player.x,evidence.y-this.player.y)>32)this.releaseAction();
+   else{
+    job.age+=dt;evidence.progress=job.age;job.noiseWait-=dt;
+    if(evidence.noise&&job.noiseWait<=0){
+     this.makeNoise(evidence.x,evidence.y,2.3,{kind:'investigate',priority:2,radius:235});
+     job.noiseWait=1.05;
+    }
+    if(job.age+1e-8>=evidence.seconds){
+     evidence.collected=true;this.inspectCount++;this.releaseAction();
+     const id=awardClue(this,evidence.id),x=evidence.x,y=evidenceMarkerY(this.room,evidence);
+     if(id){
+      this.effects.push({type:'card',id,x,y,age:0});
+      this.onEvent({type:'card',id,x,y:y+170});
+     }
+     this.say('증거 확보! 이 방 '+this.roomCollected+'/3',1.6);
+    }
+   }
+  }
   for(const e of this.effects)e.age+=dt;this.effects=this.effects.filter(e=>e.age<1.3);if(this.remaining<=1e-8){this.elapsed=DETECTIVE.duration;this.finish(true,'timeout');}
  }
  finish(survived,reason='complete'){if(this.ended)return;this.ended=true;this.failureReason=reason;this.player.moving=false;this.releaseAction();this.onEvent({type:'end',survived,elapsed:this.elapsed,found:[...this.banked]});}

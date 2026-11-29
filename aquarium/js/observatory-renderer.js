@@ -1,10 +1,11 @@
 import {FieldRenderer,box,oval,text} from './field-renderer.js?v245';
 import {beginScene} from './layout.js';
-import {OBSERVATORY_LENS} from './observatory-core.js';
+import {OBSERVATORY,OBSERVATORY_LENS,OBSERVATORY_SKY} from './observatory-core.js';
 
 const TAU=2*Math.PI;
 const WIDTH=390, HEIGHT=500;
-const EYEPIECE={x:211,y:347.5};
+const EYEPIECE={x:199,y:398.5};
+const PROFILE_PUPILS={haru:[158,98],doyun:[158,96],narin:[162,89],soi:[164,87]};
 const SPARKLES=[[102.5,53.5],[187.5,26.5],[263,52.5],[149,83.5],[254,109],[309,92],[136.5,120.5],[278.5,127.5],[214.5,157],[84,178.5],[325.5,188],[118,221.5]];
 const ease=t=>{const p=Math.max(0,Math.min(1,t));return p*p*(3-2*p);};
 const STAR_COLORS=[
@@ -23,12 +24,12 @@ function asset(path){
 }
 export async function loadObservatoryAssets(character){
  const [dome,hero,telescope,cosmos]=await Promise.all([
-  asset('observatory/dome-v321.webp'),
+  asset('observatory/dome-v322.webp'),
   asset('hero-v153/'+character.id+'-idle.webp'),
   asset('observatory/telescope-object.webp'),
   asset('space/cosmos.webp'),
  ]);
- return {dome,hero,telescope,cosmos};
+ return {dome,hero,telescope,cosmos,pupil:PROFILE_PUPILS[character.id]};
 }
 
 function disk(c,x,y,r,fill){
@@ -51,6 +52,10 @@ function star(c,x,y,size,color,halo=0){
 function observer(c,hero,fromBehind,x,foot,size){
  const frame=fromBehind?1:3;
  c.drawImage(hero,frame*256,0,256,256,x-size/2,foot-size*245/256,size,size);
+}
+function observerPosition([pupilX,pupilY],eyeX,eyeY,size){
+ const scale=size/256;
+ return {x:eyeX-(pupilX-128)*scale,foot:eyeY+(245-pupilY)*scale};
 }
 function figure(c,lines,project,color,width){
  c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.beginPath();
@@ -76,7 +81,8 @@ function miniature(c,target){
 export class ObservatoryRenderer extends FieldRenderer{
  dome(c,time,fromBehind){
   c.drawImage(this.images.dome,0,0,WIDTH,HEIGHT);
-  const x=EYEPIECE.x-14,foot=EYEPIECE.y+62.5;
+  // The viewer stands just outside the aperture along the optical axis.
+  const {x,foot}=observerPosition(this.images.pupil,EYEPIECE.x-9,EYEPIECE.y+2,104);
   oval(c,x+2,foot+1,19,4.25,'#3c2a3175');
   observer(c,this.images.hero,fromBehind,x,foot,104);
   SPARKLES.forEach(([x,y],index)=>{
@@ -87,10 +93,11 @@ export class ObservatoryRenderer extends FieldRenderer{
   c.globalAlpha=1;
  }
  briefing(c,_character,time){
-  const {telescope,hero}=this.images;
+  const {telescope,hero,pupil}=this.images;
   c.drawImage(telescope,84,19,84,84);
+  const {x,foot}=observerPosition(pupil,86.5,62.5,60);
   const lean=ease((time%3)/.65);
-  observer(c,hero,false,75+lean*3,97-lean*1.5,60);
+  observer(c,hero,false,x-2.5*(1-lean),foot,60);
  }
  draw(game){
   const c=this.c;
@@ -117,6 +124,7 @@ export class ObservatoryRenderer extends FieldRenderer{
   ring(c,x,y,radius+9,'#647574',1);
   ring(c,x,y,radius+5,'#3e585b',6);
   ring(c,x,y,radius+2,'#9daeb0',.9);
+  if(game.wideLeft>0)ring(c,x,y,radius+2,'#91d7bd',2.1);
   this.sky(c,game);
   if(game.target){
    box(c,34,12,322,51,'#fff6e3',9);
@@ -126,15 +134,17 @@ export class ObservatoryRenderer extends FieldRenderer{
   }
  }
  sky(c,game){
-  const {x,y,radius,worldRadius}=OBSERVATORY_LENS,scale=radius/worldRadius;
+  const {x,y,radius}=OBSERVATORY_LENS,worldRadius=game.worldRadius,scale=radius/worldRadius;
+  const {halfWidth,halfHeight}=OBSERVATORY_SKY;
   const project=(a,b)=>[x+(a-game.camera.x)*scale,y+(b-game.camera.y)*scale];
   const opacity=c.globalAlpha;
   c.save();c.beginPath();c.arc(x,y,radius,0,TAU);c.clip();
   c.fillStyle='#081222';c.fillRect(x-radius,y-radius,2*radius,2*radius);
-  const [skyX,skyY]=project(-1.47,-1.47);
-  // Reuse the station's star field above Earth's horizon. Catalog stars remain at their chart coordinates.
+  const skyWidth=halfWidth+OBSERVATORY.wideRadius+.03,skyHeight=halfHeight+OBSERVATORY.wideRadius+.03;
+  const [skyX,skyY]=project(-skyWidth,-skyHeight);
+  // Keep the ambient sky attached to the map all the way to its pan limits.
   c.globalAlpha=opacity*.84;
-  c.drawImage(this.images.cosmos,115,8,850,570,skyX,skyY,scale*2.94,scale*2.94);
+  c.drawImage(this.images.cosmos,115,8,850,570,skyX,skyY,scale*skyWidth*2,scale*skyHeight*2);
   c.globalAlpha=opacity;
   const vignette=c.createRadialGradient(x,y,radius*.48,x,y,radius);
   vignette.addColorStop(0,'#09142600');vignette.addColorStop(1,'#060e1a9c');
@@ -150,35 +160,31 @@ export class ObservatoryRenderer extends FieldRenderer{
    star(c,starX,starY,size,Math.sin(ax*59+ay*83)>.63?1:0,magnitude<2.65?size*3.85:0);
   }
   c.globalAlpha=opacity;
-  const landmarks=new Map();
   const recordedTargets=game.order.slice(0,game.banked.size);
   for(const target of game.chart.targets){
-   if(Math.hypot(target.x-game.camera.x,target.y-game.camera.y)>worldRadius+.34)continue;
+   if(Math.hypot(target.x-game.camera.x,target.y-game.camera.y)>worldRadius+target.radius+.025)continue;
    const recorded=recordedTargets.includes(target);
-   figure(c,target.lines,project,recorded?'#84d5c76c':'#779ccc3e',recorded?1.2:.95);
-   for(const line of target.lines)for(const [ax,ay] of line){
-    const key=ax+','+ay;
-    if(recorded||!landmarks.has(key))landmarks.set(key,{ax,ay,recorded});
+   figure(c,target.lines,project,recorded?'#84d5c77e':'#82b3d75a',recorded?1.2:1.05);
+   for(const [ax,ay,magnitude] of target.stars){
+    const [starX,starY]=project(ax,ay);
+    if(!inside(starX,starY))continue;
+    const pulse=(.5+.5*Math.sin(time*2.5+ax*79+ay*103))**2;
+    const brightness=Math.max(0,Math.min(1,(6.5-magnitude)/6.5));
+    const tint=recorded?2:Math.cos(ax*83-ay*32)>.52?1:0;
+    c.globalAlpha=opacity*(.75+brightness*.12+pulse*.13);
+    star(c,starX,starY,1.05+.65*brightness+pulse*.28,tint,4+brightness*2+pulse*1.85);
+    if(brightness>.4&&pulse>.46){
+     const gleam=2.6+pulse*2.4;
+     c.strokeStyle=`rgba(${STAR_COLORS[tint][1]},${.26+pulse*.23})`;
+     c.lineWidth=.62;c.beginPath();
+     c.moveTo(starX-gleam*.63,starY);c.lineTo(starX+gleam*.63,starY);
+     c.moveTo(starX,starY-gleam);c.lineTo(starX,starY+gleam);
+     c.stroke();
+    }
    }
+   c.globalAlpha=opacity;
   }
-  for(const {ax,ay,recorded} of landmarks.values()){
-   const [starX,starY]=project(ax,ay);
-   if(!inside(starX,starY))continue;
-   const pulse=(.5+.5*Math.sin(time*2.5+ax*79+ay*103))**2;
-   const tint=recorded?2:Math.cos(ax*83-ay*32)>.52?1:0;
-   c.globalAlpha=opacity*(.77+pulse*.22);
-   star(c,starX,starY,1.24+pulse*.37,tint,4.8+pulse*2.5);
-   if(pulse>.47){
-    const gleam=2.6+pulse*2.4;
-    c.strokeStyle=`rgba(${STAR_COLORS[tint][1]},${.26+pulse*.23})`;
-    c.lineWidth=.62;c.beginPath();
-    c.moveTo(starX-gleam*.63,starY);c.lineTo(starX+gleam*.63,starY);
-    c.moveTo(starX,starY-gleam);c.lineTo(starX,starY+gleam);
-    c.stroke();
-   }
-  }
-  c.globalAlpha=opacity;
-  for(const [tag,ax,ay] of [['북',0,-.979],['동',-.979,0],['남',0,.979],['서',.979,0]]){
+  for(const [tag,ax,ay] of [['북',0,-halfHeight+.05],['동',-halfWidth+.05,0],['남',0,halfHeight-.05],['서',halfWidth-.05,0]]){
    const [tagX,tagY]=project(ax,ay);
    text(c,tag,tagX,tagY,11,'#a3becf9c');
   }

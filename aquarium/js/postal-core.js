@@ -11,7 +11,9 @@ export const POSTAL = Object.freeze({
   villageCount: ROUNDS.length,
   rounds: ROUNDS,
   speed: 264,
-  flashes: 0,
+  flashes: 1,
+  extensionSeconds: 10,
+  itemLabel: '배달 연장권',
   answer: '우편함',
   hints: ['집 앞에서 편지를 넣는 물건이에요.', '편지를 받아 두는 작은 상자예요. 우○함.'],
 });
@@ -84,6 +86,10 @@ export function normalizePostalPlan(plan) {
   return plan.map(leg => ({villageId: leg.villageId, destinations: [...leg.destinations]}));
 }
 
+export function normalizePostalExtensionRoom(room) {
+  return Number.isInteger(room) && room >= 0 && room < ROUNDS.length ? room : null;
+}
+
 export function postalRoadAt(village, x, y, margin = 9) {
   return village.roads.some(road => {
     const halfWidth = road.width / 2 - margin;
@@ -100,7 +106,7 @@ function direction(dx, dy, previous) {
 }
 
 export class PostalGame {
-  constructor({onEvent = () => {}, runPlan, characterId, random = Math.random} = {}) {
+  constructor({onEvent = () => {}, runPlan, characterId, extensionRoom, random = Math.random} = {}) {
     this.onEvent = onEvent;
     this.characterId = characterId;
     this.runPlan = normalizePostalPlan(runPlan) || postalRunPlan(random);
@@ -110,23 +116,28 @@ export class PostalGame {
     this.reports = [];
     this.elapsed = 0;
     this.animationTime = 0;
-    this.flashes = 0;
+    this.extensionRoom = normalizePostalExtensionRoom(extensionRoom);
     this.health = 3;
     this.ended = false;
     this.startVillage(0);
   }
 
   get round() { return ROUNDS[this.room]; }
-  get remaining() { return Math.max(0, this.round.seconds - this.villageTime); }
+  get flashes() { return this.extensionRoom === null ? POSTAL.flashes : 0; }
+  get roundSeconds() {
+    return this.round.seconds + (this.extensionRoom === this.room ? POSTAL.extensionSeconds : 0);
+  }
+  get remaining() { return Math.max(0, this.roundSeconds - this.villageTime); }
   get lettersLeft() { return this.round.letters - this.delivered.length; }
   get canMove() { return !this.mapOpen && this.phase === 'ride' && this.remaining > 0; }
   get canViewMap() {
     return !this.ended && this.remaining > 0 && (this.phase === 'ride' || deliveryPhases.has(this.phase));
   }
+  get canExtend() { return this.flashes > 0 && this.canViewMap && !this.mapOpen; }
   get canAct() { return this.canMove && this.lettersLeft > 0 && !!this.nearHouse; }
   get deliveryNotice() {
-    if (this.noticeLeft <= 0) return '';
-    return this.noticeWrong ? '잘못 배달했어요' : '배달 완료';
+    if (this.noticeLeft > 0) return this.noticeWrong ? '잘못 배달했어요' : '배달 완료';
+    return this.extensionNoticeLeft > 0 ? `배달 시간 ${POSTAL.extensionSeconds}초 연장` : '';
   }
 
   get nearHouse() {
@@ -153,6 +164,7 @@ export class PostalGame {
     this.delivered = [];
     this.noticeLeft = 0;
     this.noticeWrong = false;
+    this.extensionNoticeLeft = 0;
     this.delivery = null;
     this.mapOpen = false;
     this.queuedMove = null;
@@ -313,6 +325,8 @@ export class PostalGame {
       }
       this.animationTime += step;
       this.noticeLeft = Math.max(0, this.noticeLeft - step);
+      this.extensionNoticeLeft = Math.max(0, this.extensionNoticeLeft - step);
+      if (!this.noticeLeft) this.noticeWrong = false;
       if (this.phase === 'ride' || deliveryPhases.has(this.phase)) this.spendTime(step);
       if (this.motion) {
         this.phaseAge += step;
@@ -382,6 +396,7 @@ export class PostalGame {
   }
 
   restoreResult(record) {
+    this.extensionRoom = normalizePostalExtensionRoom(record.extensionRoom);
     this.startVillage(clamp(record.room || 0, 0, this.runPlan.length - 1));
     this.reports = Array.isArray(record.reports) ? [...record.reports] : [];
     this.phase = 'complete';
@@ -389,7 +404,13 @@ export class PostalGame {
     this.ended = true;
   }
 
-  flash() { return false; }
+  flash() {
+    if (!this.canExtend) return false;
+    this.extensionRoom = this.room;
+    this.extensionNoticeLeft = 1.4;
+    this.onEvent({type: 'postalExtension', room: this.room, seconds: POSTAL.extensionSeconds});
+    return true;
+  }
   beginAction() { return this.act(); }
   releaseAction() {}
 }

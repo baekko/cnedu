@@ -15,7 +15,7 @@ export class TutorialChrome{
   this.hud=copy(source.querySelector(this.exchange?'.ex-hud':'.hud'));this.hud.classList.add('demo-hud');
   this.dock=document.createElement('div');this.dock.className='demo-dock';this.dock.append(copy(source.querySelector(this.exchange?'.ex-pad':'.dpad')));
   const actions=document.createElement('div');actions.className='demo-actions';
-  const items=this.exchange?['ex-double','ex-special']:['postal','hospital','observatory'].includes(place)?[]:place==='memory'?['memory-revisit','flash-button']:['flash-button'];
+  const items=this.exchange?['ex-double','ex-special']:place==='memory'?['memory-revisit','flash-button']:['flash-button'];
   for(const id of [...DEMO_ACTIONS[place],...items]){const b=copy(source.querySelector('#'+id));b.dataset.demoControl=id;b.disabled=false;b.tabIndex=-1;b.hidden=id==='ai-original';actions.append(b);}
   this.dock.append(actions);this.nodes=[this.header,this.hud,this.dock];root.append(...this.nodes);root.style.setProperty('--demo-scene-height',place==='aquarium'?'536px':'500px');this.height=70+(place==='aquarium'?536:500)+138;
   if(place==='dessert')this.finishing=new DessertFinishUI(root,{demo:true});
@@ -31,12 +31,18 @@ export class TutorialChrome{
    this.find('time-fill').style.transform=`scaleX(${g.remaining/30})`;
    this.text('history-era',`${g.room+1} / 3`);
    this.text('clue-value',g.banked.size);
+   const item=this.find('flash-button');
+   item.innerHTML=icon('dogHint')+`<span class="flash-count"><strong>${g.flashes}</strong></span>`;
+   item.disabled=!g.canRevealDogs;
    for(const b of this.dock.querySelectorAll('.dir'))b.disabled=g.phase!=='explore';
   }
   else if(place==='postal'){
    syncPostalStats(g,id=>this.find(id));
    this.find('postal-deliver').disabled=!g.canAct;
    this.find('postal-map-button').disabled=!g.canViewMap;
+   const item=this.find('flash-button');
+   item.innerHTML=icon('postalExtension')+`<b>시간 연장</b><span class="flash-count">×<strong>${g.flashes}</strong></span>`;
+   item.disabled=!g.canExtend;
    for(const b of this.dock.querySelectorAll('.dir'))b.disabled=!g.canMove;
   }
   else if(place==='pursuit'){
@@ -75,10 +81,16 @@ export class TutorialChrome{
    const era=place==='datacenter'?g.packets.length+' / 2':place==='photo'?`${g.room+1} / 3`:place==='observatory'?(g.intro?'준비':g.ended?'완료':'탐색'):place==='monastery'?`${g.zoneIndex+1} / 3`:place==='detective'?`${g.roomIndex+1} / 3`:place==='history'?(g.eraIndex<0?'박물관':`${g.eraIndex+1} / 3`):place==='ai'?`${g.orderIndex+1} / 9`:place==='zoo'||place==='literature'?`${g.room+1} / 9`:place==='dessert'?g.handLabel:place==='newspaper'?(g.held?'운반 중':'빈손'):place==='robot'?(g.held?'부품 운반':'빈손'):'';
    this.text('history-era',era);
    if(place==='museum'){const colors=['#ec5555','#f49948','#f4d75c','#72ae6b','#66aed8','#5e75b9','#ae78c0','#eff1df','#535660'];this.find('museum-colors').innerHTML=colors.map((c,i)=>`<i style="background:${c};opacity:${g.monsters.some(m=>m.id===i+1&&m.alive)?'.3':'1'}"></i>`).join('');}
-   const item=this.find('flash-button');if(item){item.innerHTML=icon(ITEMS[place])+`<span class="flash-count"><strong>${g.flashes??0}</strong></span>`;item.disabled=g.flashes<=0;}
+   const item=this.find('flash-button');if(item){
+    item.innerHTML=icon(place==='observatory'?'wideEyepiece':ITEMS[place])+`<span class="flash-count"><strong>${g.flashes??0}</strong></span>`;
+    item.disabled=place==='observatory'?!g.canUseWide:g.flashes<=0;
+   }
    const actId=DEMO_ACTIONS[place].at(-1);if(g.actionLabel&&actId)this.text(actId,g.actionLabel);
    if(place==='detective')this.text('detective-hide',g.hidden?'나오기':'숨기');
-   if(place==='observatory'){const action=this.find('field-act');action.disabled=!g.canAct;action.classList.toggle('action-ready',g.canRecord);}
+   if(place==='observatory'){
+    const action=this.find('field-act');action.disabled=!g.canAct;action.classList.toggle('action-ready',g.canRecord);
+    if(g.wideLeft>0)this.text('history-era',`광각 ${Math.ceil(g.wideLeft)}초`);
+   }
    if(place==='photo')this.find('field-act').classList.toggle('action-ready',g.focusing&&g.quality().good);
    if(place==='history'||place==='temple')this.text('interact-button',g.interaction?.startsWith('하차')?'하차':'탑승');
    if(place==='museum'){this.find('shoot-button').disabled=!!g.player.climbing;this.find('shoot-button').innerHTML=icon('slingshot');this.find('jump-button').innerHTML=icon('jump');}

@@ -3,7 +3,7 @@ import {awardClue} from './clue-order.js';
 import {HISTORY} from './history-core.js?v307';
 import {movedDuringStep} from './walk-cycle.js';
 
-export const GYM=Object.freeze({duration:50,health:2,speed:HISTORY.speed,flashes:2,freezeSeconds:3,invincibleSeconds:1.35,ballRadius:7.5,windup:1.05,lockSeconds:.4,answer:'호루라기',hints:['경기를 시작하거나 멈출 때 입으로 부는 도구예요.','심판이 불면 삑! 소리가 나요. 호로 시작하는 네 글자예요.']});
+export const GYM=Object.freeze({duration:50,health:2,speed:HISTORY.speed,flashes:1,freezeSeconds:3,invincibleSeconds:1.35,ballRadius:7.5,windup:1.05,lockSeconds:.4,answer:'호루라기',hints:['경기를 시작하거나 멈출 때 입으로 부는 도구예요.','심판이 불면 삑! 소리가 나요. 호로 시작하는 네 글자예요.']});
 export const gymBallSpeed=elapsed=>(176+Math.min(24,elapsed*.55))*1.05;
 export const GYM_BOUNDS=Object.freeze({left:61,right:329,top:193,bottom:433});
 export const GYM_THROWERS=Object.freeze([
@@ -41,7 +41,7 @@ export class GymGame extends FieldGame{
  }
  get itemLabel(){return '타임아웃 휘슬';}
  get itemKind(){return 'whistle';}
- get itemTip(){return '공과 상대를 3초 멈춰요 · 2회 사용 가능';}
+ get itemTip(){return `공과 상대를 ${GYM.freezeSeconds}초 멈춰요 · ${GYM.flashes}회 사용 가능`;}
  get actionLabel(){return '';}
  get canAct(){return false;}
  get prompt(){return this.messageLeft>0?this.message:this.freezeLeft>0?'휘슬이 울리는 동안 단서를 모아요':'';}

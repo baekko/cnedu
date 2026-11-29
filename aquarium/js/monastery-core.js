@@ -2,7 +2,7 @@ import {FLAT_WALK_SPEED,movedDuringStep} from './walk-cycle.js';
 import {awardClue,hasSource,normalizeClueRewards,restoreSources} from './clue-order.js';
 import {SIDE_HERO_SIZE} from './hero-scale.js';
 
-export const MONASTERY=Object.freeze({duration:100,width:6300,height:500,speed:FLAT_WALK_SPEED,balanceSpeed:.44,flashes:2,shieldSeconds:5,answer:'목탁',hints:['사찰에서 두드려 소리를 내는 나무 악기예요.','둥근 몸통과 손잡이가 있고, 나무 채로 두드려요.']});
+export const MONASTERY=Object.freeze({duration:100,width:6300,height:500,speed:FLAT_WALK_SPEED,balanceSpeed:.44,flashes:1,shieldSeconds:5,answer:'목탁',hints:['사찰에서 두드려 소리를 내는 나무 악기예요.','둥근 몸통과 손잡이가 있고, 나무 채로 두드려요.']});
 export const MONASTERY_ZONES=Object.freeze([
  {name:'산문과 돌다리',start:0,end:2100},
  {name:'연못과 목교',start:2100,end:4200},
@@ -217,6 +217,14 @@ export class MonasteryGame{
   const cam=clamp(p.x-140,0,MONASTERY.width-390);this.camera.x+=(cam-this.camera.x)*(1-Math.exp(-9*dt));
   if(this.remaining<1e-8){this.elapsed=MONASTERY.duration;this.finish(true);}
  }
- restoreResult(rec){this.elapsed=clamp(rec.elapsed||0,0,MONASTERY.duration);this.flashes=rec.flashes??MONASTERY.flashes;this.mistakes=rec.mistakes||0;this.banked=new Set(normalizeClueRewards(rec.clues));this.found=new Set(this.banked);this.clueSources=Array.isArray(rec.clueSources)?restoreSources(rec):rec.lit?.length?new Set(rec.lit):restoreSources(rec);const last=LANTERN_ROUTE.find(r=>r.id===[...this.clueSources].at(-1))||LANTERN_ROUTE[0];this.player.x=last.hook;this.lane=this.laneTarget=last.hookLane;this.player.y=monasteryFloor(this.player.x,this.elapsed)+laneOffset(this.lane);this.camera.x=clamp(this.player.x-140,0,MONASTERY.width-390);this.held=null;this.ended=true;this.phase='complete';}
+ restoreResult(rec){
+  this.elapsed=clamp(rec.elapsed||0,0,MONASTERY.duration);
+  this.flashes=Number.isInteger(rec.flashes)?clamp(rec.flashes,0,MONASTERY.flashes):MONASTERY.flashes;
+  this.mistakes=rec.mistakes||0;this.banked=new Set(normalizeClueRewards(rec.clues));this.found=new Set(this.banked);
+  this.clueSources=Array.isArray(rec.clueSources)?restoreSources(rec):rec.lit?.length?new Set(rec.lit):restoreSources(rec);
+  const last=LANTERN_ROUTE.find(r=>r.id===[...this.clueSources].at(-1))||LANTERN_ROUTE[0];
+  this.player.x=last.hook;this.lane=this.laneTarget=last.hookLane;this.player.y=monasteryFloor(this.player.x,this.elapsed)+laneOffset(this.lane);this.camera.x=clamp(this.player.x-140,0,MONASTERY.width-390);
+  this.held=null;this.ended=true;this.phase='complete';
+ }
  finish(survived=true){if(this.ended)return;this.ended=true;this.phase=survived?'complete':'stopped';this.player.moving=false;this.player.vx=0;this.balancing=false;this.queuedMove=null;this.onEvent({type:'end',survived,elapsed:this.elapsed,found:[...this.banked]});}
 }

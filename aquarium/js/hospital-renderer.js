@@ -178,9 +178,14 @@ function paintGround(c,cache,camera,viewHeight) {
 
 function roomSign(c,label,x,y,size) {
   const width=Math.max(45,label.length*size*.90+20);
-  rounded(c,x-width/2,y-3,width,size*1.5,'#e7eaddf0',4);
+  const top=y-3,height=size*1.5;
+  rounded(c,x-width/2,top,width,height,'#e7eaddf0',4);
+  c.save();
   c.fillStyle='#373e3a';c.font=`700 ${size}px "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif`;
-  c.textAlign='center';c.fillText(label,x,y+size*.81);
+  c.textAlign='center';c.textBaseline='alphabetic';
+  const {actualBoundingBoxAscent:ascent,actualBoundingBoxDescent:descent}=c.measureText(label);
+  c.fillText(label,x,top+(height+ascent-descent)/2);
+  c.restore();
 }
 
 const roomFor = id => HOSPITAL_FLOOR.rooms.find(room=>room.id===id);

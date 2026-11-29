@@ -32,7 +32,7 @@ function reportField(name) {
 }
 
 export class HospitalUI {
-  constructor(host, {onChange = () => {}, onFinish = () => {}, totalHost = host} = {}) {
+  constructor(host, {onChange = () => {}, onFinish = () => {}} = {}) {
     this.onChange = onChange;
     this.onFinish = onFinish;
     const id = host.id ? `${host.id}-counts` : 'vet-counts';
@@ -41,6 +41,11 @@ export class HospitalUI {
     roundTotal.setAttribute('role', 'status');
     roundTotal.setAttribute('aria-atomic', 'true');
     roundTotal.hidden = true;
+    const dogHint = document.createElement('p');
+    dogHint.className = 'vet-dog-hint';
+    dogHint.setAttribute('role', 'status');
+    dogHint.setAttribute('aria-atomic', 'true');
+    dogHint.hidden = true;
     const element = document.createElement('div');
     element.className = 'vet-interface';
     element.hidden = true;
@@ -68,9 +73,9 @@ export class HospitalUI {
         <canvas width="384" height="288" aria-hidden="true"></canvas>
         <button type="button" class="vet-primary">닫기</button>
       </section>`;
-    totalHost.append(roundTotal);
-    host.append(element, portrait);
+    host.append(roundTotal, dogHint, element, portrait);
     this.roundTotal = roundTotal;
+    this.dogHint = dogHint;
     this.element = element;
     this.portrait = portrait;
     this.portraitTitle = portrait.querySelector('h2');
@@ -107,10 +112,15 @@ export class HospitalUI {
     this.phase = phase;
     this.game = game;
     this.arcade = arcade;
-    this.roundTotal.hidden = !this.observing;
-    const totalLabel = this.observing
+    const showTotal = this.observing || !!phase;
+    this.roundTotal.hidden = !showTotal;
+    const totalLabel = showTotal
       ? `전체 동물 ${game.counts.reduce((total, count) => total + count, 0)}마리` : '';
     if (this.roundTotal.textContent !== totalLabel) this.roundTotal.textContent = totalLabel;
+    const dogs = showTotal ? game.revealedDogCount : null;
+    this.dogHint.hidden = dogs === null;
+    const dogLabel = dogs === null ? '' : `이번 회차 강아지는 ${dogs}마리예요`;
+    if (this.dogHint.textContent !== dogLabel) this.dogHint.textContent = dogLabel;
     this.element.hidden = !phase;
     this.entry.hidden = phase !== 'entry';
     this.report.hidden = phase !== 'report';

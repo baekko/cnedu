@@ -261,7 +261,7 @@ function monastery(){
  .input(1,'안정되지만 걸음이 느려져요.',1,{x:1},'→')
  .act(1,'바람막이를 쓰면 연등이 바로 안정돼요.',()=>{g.releaseBalance();g.flash();},'바람막이')
  .input(1,'5초 동안 바람을 막아 빠르게 건널 수 있어요.',1.25,{x:1},'→')
- .hold(1,'바람막이 · 2회 사용 가능',.5);
+ .hold(1,'바람막이 · 1회 사용 가능',.5);
  t.cut(1,'물보라가 예고되면 위아래로 길을 바꿔요.',()=>{g.held=LANTERN_ROUTE[4];at(g,3040,430);g.lane=g.laneTarget=0;g.angle=g.angularVelocity=0;g.windAges[4]=4;g.splashAges[1]=.3;g.releaseBalance();})
  .input(1,'아래쪽을 눌러 바깥 길로 피해요.',.55,{y:1},'↓')
  .input(1,'물이 튀는 안쪽 길을 비켜 걸어요.',1.1,{x:1},'→');
@@ -293,19 +293,25 @@ function photo(){
 }
 function observatory(characterId='haru'){
  const g=new ObservatoryGame({characterId,runPlan:[0,0,1,2,3,4,5,6,7,8]});
- const t=new PlayTutorial(g,['망원경 움직이기','별자리 기록하기']);
- const offset=()=>({x:g.target.x-g.camera.x,y:g.target.y-g.camera.y});
+ const t=new PlayTutorial(g,['망원경 움직이기','별자리 기록하기','광각 접안렌즈']);
+ const offset=()=>{
+  const [[ax,ay],[bx,by]]=g.target.lines[0];
+  return {x:(ax+bx)/2-g.camera.x,y:(ay+by)/2-g.camera.y};
+ };
  const centered=()=>{const {x,y}=offset();return Math.hypot(x,y)<.02;};
  const aim=()=>{const {x,y}=offset(),length=Math.max(.08,Math.hypot(x,y));return {x:x/length,y:y/length};};
  t.hold(0,'망원경으로 밤하늘을 바라봐요.',OBSERVATORY.intro+.4)
   .hold(0,'위에 있는 목표 별자리의 연결선 모양을 확인해요.',1.7)
   .until(0,'렌즈를 끌거나 방향키로 같은 모양을 찾아요.',centered,aim,6,'방향키')
-  .hold(0,'별자리를 렌즈 가운데에 맞춰요.',.85)
+  .hold(0,'별자리의 선을 렌즈 가운데에 맞춰요.',.85)
   .act(1,'기록을 눌러 이 별자리를 관측 기록에 남겨요.',()=>g.act(),'기록')
   .hold(1,'다음 목표 별자리가 나왔어요.',1.4)
   .until(1,'같은 밤하늘에서 다음 별자리를 찾아요.',centered,aim,6,'방향키')
   .act(1,'가운데에 맞춘 뒤 기록을 눌러요.',()=>g.act(),'기록')
-  .hold(1,'이렇게 아홉 별자리를 찾아요.',1.8);
+  .hold(1,'이렇게 아홉 별자리를 찾아요.',1.8)
+  .hold(2,'지금 보이는 시야를 살펴봐요.',.9)
+  .act(2,'광각을 눌러 더 넓은 하늘을 봐요.',()=>g.flash(),'광각')
+  .hold(2,'6초 동안 넓어진 시야로 하늘을 둘러봐요.',2.1);
  return t;
 }
 
@@ -353,7 +359,7 @@ function gym(){
  .hold(1,'공이 날아오는 것을 확인해요.',1.5)
  .act(1,'휘슬은 공과 상대만 3초 멈춰요.',()=>g.flash(),'휘슬')
  .walk(1,'제한시간은 계속 흘러요. 움직여 단서를 주워요.',277,328)
- .hold(1,'타임아웃 휘슬 · 2회 사용 가능',1.4);
+ .hold(1,'타임아웃 휘슬 · 1회 사용 가능',1.4);
  return t;
 }
 
@@ -462,7 +468,7 @@ function postal(characterId){
   {villageId:'stonewall',destinations:[8,11,21,35,44]},
  ];
  const g=new PostalGame({runPlan,characterId});
- const t=new PlayTutorial(g,['마을지도','골목길 이동','우편함에 배달','두 번째 마을']);
+ const t=new PlayTutorial(g,['마을지도','골목길 이동','우편함에 배달','두 번째 마을','시간 연장']);
  g.tutorialDemo=true;
  const house=g.village.houses.find(home=>home.id===26);
  const main=g.village.roads[0];
@@ -493,6 +499,13 @@ function postal(characterId){
   .still(3,'3초를 세고 출발해요.',3)
   .until(3,'두 번째 마을에서 다섯 통을 배달해요.',()=>g.canMove,{},Math.max(2,departureTime+.2))
   .hold(3,'두 번째 마을에서도 배달지를 찾아가요.',.7);
+ t.cut(4,'남은 배달 시간을 확인해요.',()=>{
+   g.elapsed+=g.remaining-7;
+   g.villageTime=g.roundSeconds-7;
+  })
+  .hold(4,'남은 배달 시간을 확인해요.',.7)
+  .act(4,'시간 연장 버튼을 눌러요.',()=>g.flash(),'시간 연장')
+  .hold(4,'배달할 시간이 10초 늘어나요.',1.65);
  return t;
 }
 function hospital(characterId){
@@ -501,7 +514,8 @@ function hospital(characterId){
  const t=new PlayTutorial(g,['병원을 돌며 동물 세기','숫자 입력과 결과 확인']);
  t.input(0,'방향키로 복도를 따라 걸으며 동물을 살펴봐요.',1.3,{x:-1},'←')
   .input(0,'방과 복도에 있는 세 종류의 동물을 따로 세어요.',.9,{x:1},'→')
-  .hold(0,'강아지·고양이·토끼의 수를 기억해요.',1.4);
+  .act(0,'강아지 수를 누르면 이 회차의 강아지 수를 알려줘요.',()=>g.flash(),'강아지 수')
+  .hold(0,'가운데 안내에서 강아지 수를 확인해요.',3.1);
  t.cut(1,'시간이 끝나면 답을 입력해요.',()=>g.update(g.remaining))
   .still(1,'각 숫자는 0에서 시작해요.',.8)
   .act(1,'위 화살표로 강아지의 수를 올려요.',()=>g.adjustCount(0,1),'')

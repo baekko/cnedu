@@ -1,10 +1,10 @@
 import {GUARD_ART} from './guard-gait-art.js';
 import {loadDetectiveInspection,drawDetectiveInspection} from './detective-inspection.js';
-import {drawClueCard} from './clue-card-art.js?v245';
+import {usesCoinRewards} from './clue-card-art.js?v245';
 import {beginScene,drawRoom} from './layout.js';
 import {drawExplorer} from './heroes.js?v=155';
 import {DETECTIVE_PROPS} from './detective-prop-art.js';
-import {coverRect,DETECTIVE} from './detective-core.js';
+import {coverRect,DETECTIVE,evidenceMarkerY} from './detective-core.js';
 import {detectiveVisionRays} from './detective-vision.js?v306';
 import {DETECTIVE_DOORS} from './detective-door-layout.js';
 const TAU=Math.PI*2;
@@ -38,10 +38,13 @@ export class DetectiveRenderer{
   c.beginPath();c.moveTo(g.x,g.y);for(const p of detectiveVisionRays(g,room.covers))c.lineTo(p.x,p.y);c.closePath();c.fillStyle=grad;c.fill();c.restore();
  }
  evidence(c,e,g){
-  const cover=e.cover===undefined?null:g.room.covers[e.cover],x=e.x,y=cover?cover.y-17:e.y-39;
+  const x=e.x,y=evidenceMarkerY(g.room,e);
   if(e.collected){oval(c,x,y,7,7,'#c2d6b0');text(c,'✓',x,y,9,'#426f54');return;}
-  c.save();c.translate(x,y);c.rotate(-.13);drawClueCard(c,0,0,14,18);c.restore();
-  if(Math.sin(g.elapsed*3)>0){c.strokeStyle='#f7d585b0';c.lineWidth=1;c.beginPath();c.arc(x,y,12,0,TAU);c.stroke();}
+  c.save();c.translate(x,y);c.rotate(-.13);
+  box(c,-6,-8,12,16,'#eef3e3',2);
+  c.strokeStyle='#64867b';c.lineWidth=1;c.stroke();
+  c.beginPath();c.moveTo(-3,-3);c.lineTo(3,-3);c.moveTo(-3,0);c.lineTo(3,0);c.moveTo(-3,3);c.lineTo(1,3);c.stroke();
+  c.restore();
  }
  hero(c,g,character){
   if(g.hidden)return;
@@ -59,7 +62,13 @@ export class DetectiveRenderer{
   for(const e of g.room.evidence)if(!e.collected&&e.progress>0){const x=e.x,y=e.y-59;box(c,x-25,y,50,8,'#293a3deb',4);box(c,x-23,y+2,46*e.progress/e.seconds,4,g.job?.evidence===e?'#b7dcc4':'#a6b0a5',2);}
   if(g.noise){const n=g.noise;if(n.kind==='footstep'&&!g.hidden){c.save();c.globalAlpha=Math.max(0,.65-n.age*.38);for(const side of [-1,1]){oval(c,n.x+side*5,n.y+side*3,2.2,4,'#82785d');oval(c,n.x+side*5,n.y+side*3+4,1.6,1.4,'#82785d');}c.strokeStyle='#aa9469';c.lineWidth=1.1;for(const r of [6,10]){c.beginPath();c.arc(n.x+12,n.y-7,r,-.8,.8);c.stroke();}c.restore();}else if(n.kind!=='footstep'){for(let i=0;i<2;i++){c.strokeStyle='#d6bf8b99';c.lineWidth=1.1;c.beginPath();c.arc(n.x,n.y-2,8+(n.age*18+i*11)%28,-.8,.8);c.stroke();}}if(n.kind==='decoy'){oval(c,n.x,n.y-2,7,4,'#a4b7ac');oval(c,n.x+6,n.y-4,3,3,'#e4c9a2');}else if(n.kind==='investigate'){box(c,n.x-17,n.y-32,34,15,'#fff0d8',4);text(c,'찰칵',n.x,n.y-24,8,'#a87747');}}
   if(g.decoy&&!g.decoy.landed){const d=g.decoy,u=Math.min(1,d.age/.35),x=d.from.x+(d.to.x-d.from.x)*u,y=d.from.y+(d.to.y-d.from.y)*u-35*Math.sin(u*Math.PI);oval(c,x,y-3,7,4,'#b4beb0');oval(c,x+5,y-5,3,3,'#e8cfa8');}
-  for(const e of g.effects)if(e.type==='card'){const u=e.age/1.3;c.save();c.globalAlpha=1-u;drawClueCard(c,e.x,e.y-20.5-u*38,22,29);c.restore();}
+  if(!usesCoinRewards())for(const e of g.effects)if(e.type==='card'){
+   const u=e.age/1.3,y=e.y-5-u*24;
+   c.save();c.globalAlpha=Math.min(1,2*(1-u));
+   box(c,e.x-44,y-9,88,18,'#eef3e3',5);
+   text(c,'단서 카드 획득',e.x,y,10,'#315b49');
+   c.restore();
+  }
   box(c,12,10,226,25,'#f7ecd9ed',6);text(c,g.room.name,25,23,11,'#65523c','left');text(c,g.roomCollected+'/3',222,23,10,'#426c5b','right');
   if(g.pursued){box(c,251,12,126,20,g.room.guards.some(h=>h.mode==='chase')?'#bb624a':'#dcaa64',5);text(c,g.hidden?'수색 중 · 숨기 유지':'추격! 시선을 끊어요',314,22,9,'#fff6df');}else if(g.suspicion>.03){box(c,251,12,126,20,'#f7ecd9ee',5);box(c,261,19,106*g.suspicion,5,'#c78363',3);}
   if(g.transitionLeft>0){c.fillStyle='#f3e5cd';c.globalAlpha=g.transitionLeft/.65;c.fillRect(0,0,390,500);c.globalAlpha=1;}

@@ -14,7 +14,7 @@ export function syncPostalStats(game, byId) {
   const mapClock = byId('postal-map-time');
   if (mapClock) changeText(mapClock, clock);
   byId('time-value').closest('.timer').classList.toggle('urgent', seconds <= 8);
-  byId('time-fill').style.transform = `scaleX(${game.remaining / game.round.seconds})`;
+  byId('time-fill').style.transform = `scaleX(${game.remaining / game.roundSeconds})`;
   changeText(byId('clue-value'), String(game.banked.size));
   const progress = byId('history-era');
   const {letters} = game.round;

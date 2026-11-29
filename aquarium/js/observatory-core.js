@@ -1,33 +1,83 @@
 import {FieldGame} from './field-base.js';
-import {SKY_CHARTS} from './observatory-charts.js';
+import {LEGACY_SKY_TARGET_IDS,SKY_CHARTS,SKY_FIGURES} from './observatory-charts.js';
 
 export const OBSERVATORY=Object.freeze({
  duration:120,
  intro:2.1,
- flashes:0,
+ flashes:1,
+ wideSeconds:6,
+ wideRadius:.72,
  answer:'망원경',
  hints:['멀리 있는 별을 가까이 보이게 해 주는 관측 도구예요.','그림 속 도구의 이름은 ‘망원경’이에요.'],
 });
 
-export const OBSERVATORY_LENS=Object.freeze({x:195,y:252,radius:174,worldRadius:.44,aimRadius:.11});
-const GOAL_COUNT=9;
-const PAN_SPEED=.76;
+export const OBSERVATORY_LENS=Object.freeze({x:195,y:252,radius:174,worldRadius:.44,aimRadius:.11,strokeRadius:.032});
+export const OBSERVATORY_SKY=Object.freeze({halfWidth:1.85,halfHeight:1.48});
+const FIGURE_COUNT=20,GOAL_COUNT=9;
+const PAN_SPEED=1.04;
+const figuresById=new Map(SKY_FIGURES.map(figure=>[figure.id,figure]));
+const figureIds=[...figuresById.keys()];
 
+function drawDistinct(values,count,random){
+ const deck=[...values];
+ for(let i=0;i<count;i++){
+  const j=i+Math.floor(random()*(deck.length-i));
+  [deck[i],deck[j]]=[deck[j],deck[i]];
+ }
+ return deck.slice(0,count);
+}
+function validGoals(goals){
+ return new Set(goals).size===GOAL_COUNT&&goals.every(i=>Number.isInteger(i)&&i>=0&&i<FIGURE_COUNT);
+}
+function upgradeOldPlan(chart,oldGoals){
+ if(!validGoals(oldGoals))return null;
+ const oldFigures=oldGoals.map(i=>LEGACY_SKY_TARGET_IDS[chart][i]);
+ let state=chart+1;
+ for(const slot of oldGoals)state=(Math.imul(state,31)+slot)>>>0;
+ const random=()=>{
+  state=(Math.imul(state,1664525)+1013904223)>>>0;
+  return state/4294967296;
+ };
+ const available=drawDistinct(figureIds.filter(id=>!oldFigures.includes(id)),FIGURE_COUNT,random);
+ const goals=drawDistinct(SKY_CHARTS[chart].slots.map((_,i)=>i),GOAL_COUNT,random);
+ const bySlot=new Map(goals.map((slot,i)=>{
+  const oldId=oldFigures[i];
+  return [slot,figuresById.has(oldId)?oldId:available.pop()];
+ }));
+ const figures=SKY_CHARTS[chart].slots.map((_,i)=>bySlot.get(i)??available.pop());
+ return [chart,...figures,...goals];
+}
 export function normalizeObservatoryPlan(plan){
- if(!Array.isArray(plan)||plan.length!==GOAL_COUNT+1||!plan.every(Number.isInteger))return null;
- const [chart,...targets]=plan;
- if(!SKY_CHARTS[chart]||new Set(targets).size!==GOAL_COUNT||targets.some(i=>!SKY_CHARTS[chart].targets[i]))return null;
- return [...plan];
+ if(!Array.isArray(plan)||!Number.isInteger(plan[0])||!SKY_CHARTS[plan[0]])return null;
+ if(plan.length===1+GOAL_COUNT)return upgradeOldPlan(plan[0],plan.slice(1));
+ if(plan.length!==1+FIGURE_COUNT+GOAL_COUNT)return null;
+ const figures=plan.slice(1,1+FIGURE_COUNT);
+ if(new Set(figures).size!==FIGURE_COUNT||!figures.every(id=>figuresById.has(id)))return null;
+ return validGoals(plan.slice(1+FIGURE_COUNT))?[...plan]:null;
 }
 
 export function chooseObservatoryPlan(random=Math.random){
  const chart=Math.floor(random()*SKY_CHARTS.length);
- const targets=SKY_CHARTS[chart].targets.map((_,i)=>i);
- for(let i=0;i<GOAL_COUNT;i++){
-  const j=i+Math.floor(random()*(targets.length-i));
-  [targets[i],targets[j]]=[targets[j],targets[i]];
- }
- return [chart,...targets.slice(0,GOAL_COUNT)];
+ const figures=drawDistinct(figureIds,FIGURE_COUNT,random);
+ const goals=drawDistinct(SKY_CHARTS[chart].slots.map((_,i)=>i),GOAL_COUNT,random);
+ return [chart,...figures,...goals];
+}
+function makeChart(plan){
+ const template=SKY_CHARTS[plan[0]];
+ const targets=template.slots.map(([x,y],i)=>{
+  const {id,name,lines,stars}=figuresById.get(plan[i+1]);
+  return {
+   id,name,x,y,radius:Math.max(...stars.map(([a,b])=>Math.hypot(a,b))),
+   lines:lines.map(segment=>segment.map(([a,b])=>[x+a,y+b])),
+   stars:stars.map(([a,b,mag])=>[x+a,y+b,mag]),
+  };
+ });
+ return {label:template.label,stars:template.stars,targets};
+}
+function distanceToLine(x,y,[[ax,ay],[bx,by]]){
+ const dx=bx-ax,dy=by-ay,lengthSquared=dx*dx+dy*dy;
+ const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/lengthSquared));
+ return Math.hypot(x-ax-dx*t,y-ay-dy*t);
 }
 
 export class ObservatoryGame extends FieldGame{
@@ -36,12 +86,14 @@ export class ObservatoryGame extends FieldGame{
   this.flashes=OBSERVATORY.flashes;
   this.characterId=characterId;
   this.runPlan=normalizeObservatoryPlan(runPlan)||chooseObservatoryPlan();
-  this.chart=SKY_CHARTS[this.runPlan[0]];
-  this.order=this.runPlan.slice(1).map(i=>this.chart.targets[i]);
-  this.camera={x:0,y:0};
+  this.chart=makeChart(this.runPlan);
+  this.order=this.runPlan.slice(1+FIGURE_COUNT).map(i=>this.chart.targets[i]);
+  const start=this.chart.targets[12];
+  this.camera={x:start.x,y:start.y};
   this.introRemaining=OBSERVATORY.intro;
   this.recordWait=0;
   this.lastRecord=null;
+  this.wideLeft=0;
   this.pressing=false;
   this.phase='intro';
  }
@@ -51,28 +103,42 @@ export class ObservatoryGame extends FieldGame{
  get target(){return this.order[this.banked.size]||null;}
  get canMove(){return !this.ended&&!this.intro;}
  get canAct(){return this.canMove&&this.recordWait<=0;}
+ get canUseWide(){return this.canMove&&this.flashes>0;}
+ get worldRadius(){
+  const blend=Math.min(1,this.wideLeft/.28,(OBSERVATORY.wideSeconds-this.wideLeft)/.24);
+  const zoom=blend*blend*(3-2*blend);
+  return OBSERVATORY_LENS.worldRadius+(OBSERVATORY.wideRadius-OBSERVATORY_LENS.worldRadius)*zoom;
+ }
  get candidate(){
-  let nearest=null,limit=OBSERVATORY_LENS.aimRadius;
+  const {x,y}=this.camera;
+  const scale=this.worldRadius/OBSERVATORY_LENS.worldRadius;
+  const centerRadius=OBSERVATORY_LENS.aimRadius*scale,strokeRadius=OBSERVATORY_LENS.strokeRadius*scale;
+  let centered=null,nearestCenter=centerRadius,hit=null,nearestLine=strokeRadius;
   for(const figure of this.chart.targets){
-   const distance=Math.hypot(figure.x-this.camera.x,figure.y-this.camera.y);
-   if(distance<=limit){nearest=figure;limit=distance;}
+   const distance=Math.hypot(figure.x-x,figure.y-y);
+   if(distance<=nearestCenter){centered=figure;nearestCenter=distance;}
+   if(distance>figure.radius+strokeRadius)continue;
+   for(const line of figure.lines){
+    const gap=distanceToLine(x,y,line);
+    if(gap<=nearestLine){hit=figure;nearestLine=gap;}
+   }
   }
-  return nearest;
+  return hit||centered;
  }
  get canRecord(){return this.canAct&&!!this.candidate;}
  get actionLabel(){return '기록';}
  get statusDescription(){return this.target?'목표 '+this.target.name+' · 관측 '+this.banked.size+'/9':'관측 9/9';}
  get prompt(){return this.messageLeft>0?this.message:'';}
 
- // Keep the viewing direction on the sky disk, including along its boundary.
+ // Keep both axes inside the playable sky while allowing independent diagonal panning.
  shift(dx,dy){
-  const x=this.camera.x+dx,y=this.camera.y+dy,scale=Math.max(1,Math.hypot(x,y));
-  this.camera.x=x/scale;
-  this.camera.y=y/scale;
+  const {halfWidth,halfHeight}=OBSERVATORY_SKY;
+  this.camera.x=Math.max(-halfWidth,Math.min(halfWidth,this.camera.x+dx));
+  this.camera.y=Math.max(-halfHeight,Math.min(halfHeight,this.camera.y+dy));
  }
  pan(dx,dy){
   if(!this.canMove||!Number.isFinite(dx)||!Number.isFinite(dy))return;
-  const units=OBSERVATORY_LENS.worldRadius/OBSERVATORY_LENS.radius;
+  const units=this.worldRadius/OBSERVATORY_LENS.radius;
   this.shift(-dx*390*units,-dy*500*units);
  }
  move(dt,input){
@@ -98,7 +164,14 @@ export class ObservatoryGame extends FieldGame{
  }
  tick(dt){
   this.recordWait=Math.max(0,this.recordWait-dt);
+  this.wideLeft=Math.max(0,this.wideLeft-dt);
   if(this.lastRecord&&this.elapsed-this.lastRecord.elapsed>=.8)this.lastRecord=null;
+ }
+ flash(){
+  if(!this.canUseWide)return false;
+  this.flashes--;
+  this.wideLeft=OBSERVATORY.wideSeconds;
+  return true;
  }
  beginAction(){
   this.pressing=this.canAct;
@@ -117,7 +190,7 @@ export class ObservatoryGame extends FieldGame{
   this.lastRecord={correct,elapsed:this.elapsed};
   this.recordWait=.32;
   if(!correct){
-   this.say(aimed?'다른 별자리예요. 모양을 다시 살펴봐요.':'별자리 모양을 렌즈 중앙에 맞춰요.',1.45);
+   this.say(aimed?'다른 별자리예요. 모양을 다시 살펴봐요.':'별자리의 선을 렌즈 중앙에 맞춰요.',1.45);
    this.onEvent({type:'observatoryMiss'});
    return false;
   }
@@ -127,6 +200,7 @@ export class ObservatoryGame extends FieldGame{
  restoreResult(record){
   super.restoreResult(record);
   this.introRemaining=0;
+  this.wideLeft=0;
   this.room=0;
   const last=this.order[Math.max(0,this.banked.size-1)];
   if(last)Object.assign(this.camera,{x:last.x,y:last.y});

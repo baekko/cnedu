@@ -6,21 +6,25 @@ constellation and star data packaged in d3-celestial.
 Upstream: https://github.com/ofrohn/d3-celestial
 Revision: 7e720a3de062059d4c5400a379146a601d9010e0
 Files: data/constellations.lines.json, data/constellations.json,
-       data/stars.6.json
+       data/stars.6.json, data/stars.8.json
 
-Constellations: International Astronomical Union constellation charts,
-with selection and line representation by Olaf Frohn and contributors.
-https://www.iau.org/public/themes/constellations/
+Constellations: 40 of the International Astronomical Union's 88 recognized
+constellations. Line representations follow the sky atlas compiled by
+Olaf Frohn and contributors. The IAU defines constellation regions and
+names; line patterns can differ across star atlases.
+https://www.iau.org/IAU/Astronomy-FAQs/Constellations.aspx
 
 Stars: E. Anderson and C. Francis (2012), Extended Hipparcos
 Compilation (XHIP), VizieR catalog V/137D.
 https://cdsarc.cds.unistra.fr/viz-bin/cat/V/137D
 
-Chart preparation: star and figure positions are precessed from J2000
-and then projected to a horizon-centered view at approximately
-36.7845 degrees north, 126.4503 degrees east for twenty evening
-snapshots. The projected coordinate and magnitude precision is reduced
-for web display. Each figure is selected to fit an on-screen lens.
+Chart preparation: each figure's J2000 star coordinates are stereographically
+projected about its center and uniformly scaled to fit the game lens. Each
+play layout arranges catalog figures separately for the search puzzle.
+Background stars come from seasonal sky snapshots projected to fill the
+game board. The result is a game layout and does not represent the sky
+at a single observing time or site. Coordinate and magnitude precision is
+reduced for web display.
 
 Upstream d3-celestial license follows.
 

@@ -13,7 +13,8 @@ export const HOSPITAL = Object.freeze({
   roundCount,
   roundTime,
   speed: 172,
-  flashes: 0,
+  flashes: 1,
+  dogHintSeconds: 3,
   answer: '청진기',
   hints: ['동물의 심장 소리를 들을 때 쓰는 도구예요.', '귀에 꽂는 부분과 가슴에 대는 부분이 이어져 있어요.'],
 });
@@ -305,15 +306,18 @@ export function normalizeHospitalReports(reports) {
   return accepted;
 }
 
+const normalizeDogHintRound = round => Number.isInteger(round) && round >= 0 && round < roundCount ? round : null;
+
 export class HospitalGame {
-  constructor({onEvent = () => {},runPlan,random = Math.random,floor = HOSPITAL_FLOOR} = {}) {
+  constructor({onEvent = () => {},runPlan,dogHintRound,random = Math.random,floor = HOSPITAL_FLOOR} = {}) {
     this.onEvent = onEvent;
     this.runPlan = normalizeHospitalPlan(runPlan) || hospitalRunPlan(random);
     this.floor = floor;
     this.stations = floor.stations.filter(station => hospitalFloorAt(station.x, station.y, MARGIN, floor));
     this.nav = navigation(floor);
     this.health = 1;
-    this.flashes = 0;
+    this.dogHintRound = normalizeDogHintRound(dogHintRound);
+    this.flashes = this.dogHintRound === null ? HOSPITAL.flashes : 0;
     this.banked = new Set();
     this.found = new Set();
     this.clueSources = new Set();
@@ -328,11 +332,24 @@ export class HospitalGame {
   get canAct() { return false; }
   get counts() { return this.runPlan[this.room].counts; }
   get report() { return this.reports.at(-1) || null; }
+  get itemKind() { return 'dogHint'; }
+  get canRevealDogs() { return this.canMove && this.flashes > 0; }
+  get revealedDogCount() { return this.dogHintLeft > 0 && this.dogHintRound === this.room ? this.counts[0] : null; }
+
+  flash() {
+    if (!this.canRevealDogs) return false;
+    this.flashes--;
+    this.dogHintRound = this.room;
+    this.dogHintLeft = HOSPITAL.dogHintSeconds;
+    this.onEvent({type: 'hospitalDogHint'});
+    return true;
+  }
 
   startRound(index) {
     this.room = index;
     this.phase = 'explore';
     this.roundTime = 0;
+    this.dogHintLeft = 0;
     this.animationTime = 0;
     this.nextCatPlay = 1.25;
     this.guesses = [0, 0, 0];
@@ -433,7 +450,9 @@ export class HospitalGame {
   }
 
   update(dt, input = {}) {
-    if (!this.canMove || !Number.isFinite(dt) || dt <= 0) return;
+    if (this.ended || !Number.isFinite(dt) || dt <= 0) return;
+    this.dogHintLeft = Math.max(0, this.dogHintLeft - dt);
+    if (!this.canMove) return;
     const active = Math.min(dt, this.remaining);
     let unsimulated = active;
     while (unsimulated > .000001) {
@@ -718,6 +737,10 @@ export class HospitalGame {
     this.clueSources = restoreSources(record);
     this.found = new Set();
     this.reports = normalizeHospitalReports(record.reports);
+    this.dogHintRound = normalizeDogHintRound(record.dogHintRound);
+    const savedFlashes = Number.isInteger(record.flashes) ? clamp(record.flashes, 0, HOSPITAL.flashes) : HOSPITAL.flashes;
+    this.flashes = this.dogHintRound === null ? savedFlashes : 0;
+    this.dogHintLeft = 0;
     this.elapsed = clamp(Number(record.elapsed) || HOSPITAL.duration, 0, HOSPITAL.duration);
     this.phase = 'ended';
     this.ended = true;

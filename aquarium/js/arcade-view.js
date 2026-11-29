@@ -123,16 +123,17 @@ export function drawArcadeResult({place,mode,coins,detail,finished},runs){
  ${mode==='challenge'?tally(runs,runs.run.places.length):''}
  ${finished?shareStatus():''}
  <footer class="atlas-actions">${finished?button('records','기록 보기')+button('title','처음으로 돌아가기',{primary:true}):
-  (mode==='practice'?button('again','이 게임 다시하기',{symbol:'restart'}):'')+button('map','게임맵으로 돌아가기',{primary:true})}</footer>
+  mode==='practice'?button('again','이 게임 다시하기',{symbol:'restart'})+button('practice-map','다른 게임 연습하기',{primary:true}):
+  button('map','게임맵으로 돌아가기',{primary:true})}</footer>
  </div>`;
  showArcadeStatus(detail);
 }
 
-export function popArcadeCoins(count,position){
+export function popArcadeCoins(count,position,{pointsOnly=false}={}){
  const target=document.getElementById('arcade-coin-effects');
  for(let i=0;i<count;i++){
   const effect=document.createElement('span');
-  effect.className='arcade-coin-pop';effect.innerHTML=coin+`<small>+${POINTS_PER_COIN}point</small>`;
+  effect.className='arcade-coin-pop';effect.innerHTML=(pointsOnly?'':coin)+`<small>+${POINTS_PER_COIN}point</small>`;
   effect.style.left=position?.x ?? '50%';effect.style.top=position?.y ?? '36%';
   if(position&&parseFloat(position.x)>target.clientWidth-55)effect.classList.add('arcade-coin-pop-inward');
   effect.style.setProperty('--pop-shift',(i-(count-1)/2)*13+'px');

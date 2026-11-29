@@ -3,6 +3,9 @@ import {ITEM_SHAPES} from './game-items.js';
 // One source for briefing and gameplay icons; no font-dependent glyphs.
 const shapes={...ITEM_SHAPES,
  memorySearch:'<circle cx="17" cy="16" r="9" fill="#f7e7b3" stroke="#728e77" stroke-width="2"/><path d="m23.8 22.8 9 9M13 16h8m-4-4v8" fill="none" stroke="#728e77" stroke-width="2.6"/>',
+ wideEyepiece:'<path d="M8 14v11c0 7 24 7 24 0V14" fill="#88b8a9" stroke="#4b7d74"/><ellipse cx="20" cy="14" rx="12" ry="8" fill="#c6e4dc" stroke="#4b7d74"/><ellipse cx="20" cy="14" rx="8" ry="5" fill="#416d80" stroke="#4b7d74"/><path d="m17 13 1-2 4-1M9 25c4 5 18 6 23 0" fill="none" stroke="#e6fcf7" stroke-width="1.7"/>',
+ postalExtension:'<path d="M6 10h28v6c-5 0-5 8 0 8v6H6v-6c5 0 5-8 0-8Z" fill="#d7dfc3" stroke="#628878"/><circle cx="20" cy="20" r="7" fill="#f5f3db" stroke="#638778" stroke-width="1.7"/><path d="M20 16v4l3 2" stroke="#456e63" stroke-width="1.8"/>',
+ dogHint:'<path d="M13 10 7 8 4 23c4 4 8 3 11 0m12-13 6-2 3 15c-4 4-8 3-11 0" fill="#b88a66" stroke="#775a48"/><path d="M10 18c0-7 4-11 10-11s10 4 10 11v7c0 6-5 9-10 9s-10-3-10-9Z" fill="#ecd2a5" stroke="#775a48"/><circle cx="16" cy="19" r="1" fill="#5e5549" stroke="#5e5549"/><circle cx="24" cy="19" r="1" fill="#5e5549" stroke="#5e5549"/><path d="M18 24h4l-2 2Z" fill="#775a48" stroke="#775a48"/>',
  score:'<path d="M12 5h16v10c0 7-16 7-16 0ZM12 9H5v5c0 5 7 7 10 6M28 9h7v5c0 5-7 7-10 6M20 22v9M13 35h14M15 31h10"/>',
  backpack:'<path d="M12 11V8c0-6 16-6 16 0v3M8 12c0-4 24-4 24 0v22H8ZM13 24h14v8H13ZM7 17H4v12h4m24-12h4v12h-4M17 16h6"/>',
  howto:'<rect x="4" y="7" width="32" height="25" rx="6"/><path d="m17 14 10 6-10 6ZM12 36h16"/>',

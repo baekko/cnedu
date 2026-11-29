@@ -1,5 +1,4 @@
-.postal-mode #game-ui #field-actions,
-.postal-mode #game-ui .flash-control { display: none; }
+.postal-mode #game-ui #field-actions { display: none; }
 .postal-mode .postal-actions {
   position: absolute;
   right: 13px;
@@ -8,6 +7,50 @@
   gap: 8px;
   align-items: center;
 }
+.postal-mode .flash-control {
+  inset: auto 13px 76px auto;
+  width: 140px;
+}
+.postal-mode .flash-button {
+  width: 140px;
+  height: 44px;
+  padding: 0 32px 0 10px;
+  flex-direction: row;
+  gap: 6px;
+  background: #ddeee1;
+  color: #30564d;
+  border: 1px solid #729888;
+  border-radius: 10px;
+  outline: none;
+  box-shadow: 0 2px 0 #264d445e;
+}
+.postal-mode .flash-button:active:not(:disabled) {
+  box-shadow: 0 1px 0 #264d445e;
+}
+.postal-mode .flash-button:disabled { opacity: .56; }
+.postal-mode .flash-button svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+}
+.postal-mode .flash-button b {
+  display: block;
+  margin: 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.postal-mode .flash-count {
+  right: 7px;
+  bottom: 11px;
+  min-width: 24px;
+  padding: 1px 4px;
+  border: 0;
+  background: #3c6d60;
+  font-size: 10px;
+}
+.postal-mode .flash-count strong { font-size: 12px; }
+.postal-mode .flash-tip { display: none; }
 .postal-mode .controls-panel .control-label { display: none; }
 .postal-mode #history-era { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .postal-control.interact-action {
@@ -73,6 +116,23 @@
   background: #f1eee2;
   color: #30564d;
   box-shadow: 0 2px 0 #264d445e;
+}
+#app.postal-mode .tutorial-device .demo-actions > .flash-button {
+  position: absolute !important;
+  top: -46px !important;
+  right: 0 !important;
+  width: 140px !important;
+  display: flex;
+  padding: 0 32px 0 10px;
+  border-radius: 10px;
+}
+#app.postal-mode .tutorial-device .demo-actions > .flash-button .game-icon {
+  width: 19px;
+  height: 19px;
+}
+#app.postal-mode .tutorial-device .demo-actions > .flash-button .flash-count {
+  right: 7px;
+  bottom: 11px;
 }
 #app.postal-mode .tutorial-device button.demo-pressed {
   outline: 2px solid #70c0ac !important;
