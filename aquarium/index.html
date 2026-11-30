@@ -12,13 +12,16 @@
 {
   "imports": {
     "./js/ai-renderer.js?v245": "./js/ai-renderer.js?v315",
-    "./js/arcade-run.js?v295": "./js/arcade-run.js?v326",
+    "./js/arcade-run.js?v295": "./js/arcade-run.js?v329",
+    "./js/arcade-state.js?v254": "./js/arcade-state.js?v329",
     "./js/arcade-view.js?v295": "./js/arcade-view.js?v322",
     "./js/briefing-copy.js?v304": "./js/briefing-copy.js?v321",
     "./js/clue-puzzles.js?v307": "./js/clue-puzzles.js?v320",
     "./js/clue-card-art.js?v245": "./js/clue-card-art.js?v315",
     "./js/config.js": "./js/config.js?v312",
     "./js/config.js?v214": "./js/config.js?v312",
+    "./js/dessert-core.js": "./js/dessert-core.js?v329",
+    "./js/dessert-finish-ui.js?v311": "./js/dessert-finish-ui.js?v329",
     "./js/detective-core.js": "./js/detective-core.js?v322",
     "./js/detective-renderer.js?v307": "./js/detective-renderer.js?v322",
     "./js/exchange-ui.js?v268": "./js/exchange-ui.js?v315",
@@ -32,7 +35,7 @@
     "./js/hospital-renderer.js?v313": "./js/hospital-renderer.js?v322",
     "./js/hospital-ui.js?v301": "./js/hospital-ui.js?v322",
     "./js/icons.js?v245": "./js/icons.js?v322",
-    "./js/instructions.js?v304": "./js/instructions.js?v327",
+    "./js/instructions.js?v304": "./js/instructions.js?v329",
     "./js/journey.js?v307": "./js/journey.js?v322",
     "./js/layout.js": "./js/layout.js?v313",
     "./js/layout.js?v214": "./js/layout.js?v313",
@@ -47,7 +50,7 @@
     "./js/place-entry-art.js?v311": "./js/place-entry-art.js?v321",
     "./js/places.js?v268": "./js/places.js?v320",
     "./js/places.js?v295": "./js/places.js?v320",
-    "./js/play-tutorials.js?v307": "./js/play-tutorials.js?v327",
+    "./js/play-tutorials.js?v307": "./js/play-tutorials.js?v329",
     "./js/postal-ui.js?v268": "./js/postal-ui.js?v322",
     "./js/postal-core.js?v305": "./js/postal-core.js?v322",
     "./js/postal-core.js?v268": "./js/postal-core.js?v322",
@@ -110,10 +113,11 @@
       <div id="arcade-reset-overlay" class="overlay" hidden>
         <section class="modal arcade-reset-modal" role="alertdialog" aria-modal="true" aria-labelledby="arcade-reset-title" aria-describedby="arcade-reset-description">
           <h2 id="arcade-reset-title">다시 도전할까요?</h2>
-          <p id="arcade-reset-description">캐릭터와 이름을 정하면 새 도전이 시작돼요. 이전 완주 기록은 기록실에 남아요.</p>
+          <p id="arcade-reset-description">다시 도전하면 이번 챌린지 진행이 처음부터 시작돼요. 이전 완주 기록은 기록실에 남아요.</p>
           <div class="return-actions">
             <button id="arcade-reset-no" type="button" class="return-button">계속 도전하기</button>
-            <button id="arcade-reset-yes" type="button" class="return-button">다시 도전하기</button>
+            <button id="arcade-reset-new" type="button" class="return-button">새 캐릭터로 다시 도전하기</button>
+            <button id="arcade-reset-current" type="button" class="return-button">현재 캐릭터로 다시 도전하기</button>
           </div>
         </section>
       </div>
@@ -283,7 +287,7 @@
     </div>
   </main>
   <link rel="stylesheet" href="./exchange.css">
-  <link rel="stylesheet" href="./responsive.css?v215">
+  <link rel="stylesheet" href="./responsive.css?v329">
   <link rel="stylesheet" href="./welcome.css">
   <link rel="stylesheet" href="./monastery.css">
   <link rel="stylesheet" href="./field.css?v228">
@@ -294,7 +298,7 @@
   <link rel="stylesheet" href="./cinema.css?v=164">
   <link rel="stylesheet" href="./common-ui.css?v249"><link rel="stylesheet" href="./css/pursuit.css?v241"><link rel="stylesheet" href="./arcade.css?v249">
   <link rel="stylesheet" href="./arcade-choice-v246.css?v249">
-  <link rel="stylesheet" href="./arcade-map-v246.css?v249">
+  <link rel="stylesheet" href="./arcade-map-v246.css?v329">
   <link rel="stylesheet" href="./css/arcade-navigation.css?v268">
   <link rel="stylesheet" href="./css/arcade-rules.css?v268">
   <link rel="stylesheet" href="./place-entry-v246.css?v268">
@@ -302,7 +306,7 @@
   <link rel="stylesheet" href="./css/hospital.css?v322">
   <link rel="stylesheet" href="./css/postal.css?v322">
   <script type="module" async>
-    import('./js/app.js?v327').catch(async error => {
+    import('./js/app.js?v329').catch(async error => {
       const {showStartupError} = await import('./js/opening.js?v254');
       showStartupError();
       console.error(error);

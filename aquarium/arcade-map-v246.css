@@ -209,7 +209,7 @@
 }
 .arcade-reset-modal h2{margin:0 0 9px;font-size:1.35rem;line-height:1.25}
 .arcade-reset-modal p{margin:0;line-height:1.6;word-break:keep-all;color:#3f5e52;font-size:.9rem}
-.arcade-reset-modal .return-actions{margin-top:15px}
+.arcade-reset-modal .return-actions{margin-top:15px;grid-template-columns:1fr}
 .arcade-reset-modal button{min-height:44px;font-size:.83rem;line-height:1.25}
 
 .arcade-map-header{display:flex;align-items:center;justify-content:space-between;gap:10px}

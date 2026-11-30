@@ -59,9 +59,10 @@ export class ArcadeRuns{
   this.recordCompletion();
   this.save();
  }
- start(player){
+ start(player,{reuseCharacter=false}={}){
   this.refresh();
   this.data.run={id:this.createId(),player:arcadePlayer(player),places:arcadePlaces().map(place=>place.id),games:{},active:null,ticket:null};
+  if(reuseCharacter)this.run.reusedCharacter=true;
   if(player.registrationKey)this.run.registrationKey=player.registrationKey;
   this.save();
   return this.run;

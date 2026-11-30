@@ -27,11 +27,10 @@ export class DessertGame{
  get target(){
   const p=this.player;return this.ovens.map(o=>({type:'oven',id:o.id,x:o.x,y:WORKSHOP.serviceY,d:Math.hypot(p.x-o.x,p.y-WORKSHOP.serviceY)})).filter(t=>t.d<=50).sort((a,b)=>a.d-b.d)[0]||null;
  }
- get actionLabel(){const o=this.target&&this.ovens[this.target.id];return o?.status==='done'?'완료':o?.status==='finishing'?'꾸미기':'꺼내기';}
+ get actionLabel(){const o=this.target&&this.ovens[this.target.id];return o?.status==='done'?'완료':'꺼내기';}
  get prompt(){
   if(this.ended)return '';if(this.finishing)return '작업대에서 장식을 완성해요';if(this.noteLeft>0)return this.note;
   const o=this.target&&this.ovens[this.target.id];
-  if(o?.status==='finishing')return '꾸미기를 눌러 남은 장식을 마무리해요';
   if(o?.status==='ready')return '지금 꺼내요! 초록 구간에서는 모두 성공이에요';
   if(o?.status==='baking')return PASTRIES[o.id].name+' 굽는 중 · 바늘이 초록 구간에 오면 꺼내요';
   if(o?.status==='burnt')return '새 반죽으로 자동 교체 중이에요';
@@ -50,19 +49,17 @@ export class DessertGame{
  act(){
   if(!this.canAct)return false;const t=this.target;if(!t){this.say('오븐 가까이로 가요');return false;}
   const o=this.ovens[t.id];this.player.dir='up';
-  if(o.status==='finishing'){this.finishing=o.task;return true;}
   if(o.status!=='ready'){this.say(o.status==='baking'?'아직 덜 익었어요 · 초록 구간을 기다려요':o.status==='done'?'이 오븐은 3상자 모두 완성했어요':'새 반죽을 준비하고 있어요');this.actionWait=.18;return false;}
-  o.status='finishing';o.age=0;o.doorAge=0;o.task=createFinishing(o.kind,this.delivered[o.kind]);this.finishing=o.task;this.player.moving=false;return true;
+  o.status='finishing';o.age=0;o.doorAge=0;this.finishing=createFinishing(o.kind,this.delivered[o.kind]);this.player.moving=false;return true;
  }
  decorate(action,value){
   if(this.ended||!this.finishing||this.motion)return false;
   const t=this.finishing,ok=finishInput(t,action,value);
-  if(t.step===3){const o=this.ovens.find(o=>o.task===t);this.finishing=null;o.task=null;o.status='cooling';o.age=0;
+  if(t.step===3){const o=this.ovens.find(o=>o.kind===t.kind);this.finishing=null;o.status='cooling';o.age=0;
    this.motion={kind:'pack',from:{x:o.x,y:o.y-40},to:{x:o.x,y:o.y-8},material:{kind:o.kind,raw:false},age:0,duration:DESSERT.packSeconds};this.actionWait=.6;this.onEvent({type:'dessertPack'});
   }
   return ok;
  }
- leaveFinishing(){if(!this.finishing)return false;this.finishing.holding=false;this.finishing.amount=0;this.finishing=null;return true;}
 
  flash(){if(!this.canFreeze)return false;this.flashes--;this.freezeLeft=4;this.say('오븐만 4초 정지 · 지금 꺼낼 수 있어요');this.onEvent({type:'dessertFreeze'});return true;}
  pack(material){

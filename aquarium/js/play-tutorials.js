@@ -228,7 +228,7 @@ function dessert(){
  t.cut(2,'타르트는 위쪽 견본을 보고 꾸며요.',()=>{g.finishing=null;g.motion=null;g.actionWait=0;at(g,316,229);Object.assign(g.ovens[2],{status:'ready',age:0});});
  t.act(2,'바쁠 때는 오븐을 4초 멈출 수 있어요.',()=>g.flash(),'오븐 리모컨').act(2,'타르트를 꺼내 작업대를 열어요.',()=>g.act(),'꺼내기');
  for(let k=0;k<3;k++)t.hold(2,'왼쪽부터 견본과 같은 과일을 골라요.',.7).act(2,'과일 버튼을 눌러 타르트에 올려요.',()=>g.decorate('fruit',g.finishing.pattern[g.finishing.step]),'과일 선택');
- t.hold(2,'오븐 보기로 나갔다가 장식을 이어 할 수도 있어요.',1.1);return t;
+ t.hold(2,'과일 세 곳을 채우면 자동으로 포장돼요.',1.1);return t;
 }
 
 function detective(){

@@ -3,6 +3,7 @@ export function arcadeCharacterSetupId(data){
  if(!run?.player)return null;
  const games=run.games??{};
  if(Array.isArray(run.places)&&run.places.length&&run.places.every(place=>games[place]&&!games[place].abandoned))return run.id;
+ if(run.reusedCharacter===true)return null;
 
  // Recover rematches that v252 started with the previous character.
  const previous=data.records?.[0];

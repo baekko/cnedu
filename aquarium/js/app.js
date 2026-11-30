@@ -557,10 +557,12 @@ function startEscapeMode(player){
  if(!saveJourney(storage,journey))$('storage-warning').hidden=false;
  showStage();
 }
-function startNewArcadeRun(player){
- const run=arcadeRuns.start(player);
+function startNewArcadeRun(player,{reuseCharacter=false}={}){
+ const run=arcadeRuns.start(player,{reuseCharacter});
  suspendedModes.delete('arcade');
- suspendedModes.delete('practice');
+ const practice=suspendedModes.get('practice');
+ if(reuseCharacter&&practice)practice.runId=run.id;
+ if(!reuseCharacter)suspendedModes.delete('practice');
  return run;
 }
 function enterArcadeMap(mode,{resumeCompleted=false}={}){
@@ -640,25 +642,35 @@ function backFromCharacterPicker(){
  arcadeMode=mode;setCoinRewards(true);
  showArcadeMap();
 }
+let arcadeResetRunId=null;
 function askArcadeReset(){
  if(state!=='arcade-map'||arcadeMode!=='challenge')return;
  arcadeRuns.refresh();
  if(!arcadeRuns.run||arcadeRuns.canRecord)return;
+ arcadeResetRunId=arcadeRuns.run.id;
  $('arcade-screen').inert=true;
  openExtra('arcade-reset-overlay','arcade-reset-no');
 }
 function closeArcadeReset(){
+ arcadeResetRunId=null;
  $('arcade-screen').inert=false;
  closeExtra('arcade-reset-overlay');
 }
-$('arcade-reset-no').addEventListener('click',closeArcadeReset);
-$('arcade-reset-yes').addEventListener('click',()=>{
+function restartArcadeChallenge(reuseCharacter){
+ const previousRunId=arcadeResetRunId;
  closeArcadeReset();
  arcadeRuns.refresh();
  const run=arcadeRuns.run;
- if(!run||arcadeRuns.canRecord){showArcadeMap();return;}
- showCharacterPicker('arcade',{id:run.id,runId:run.id,fromMap:'challenge',restart:true});
-});
+ if(!run){leaveArcadeMap();return;}
+ if(run.id!==previousRunId||arcadeRuns.canRecord){showArcadeMap();return;}
+ if(reuseCharacter){
+  startNewArcadeRun({...run.player,registrationKey:run.registrationKey},{reuseCharacter:true});
+  enterArcadeMap('challenge');
+ }else showCharacterPicker('arcade',{id:run.id,runId:run.id,fromMap:'challenge',restart:true});
+}
+$('arcade-reset-no').addEventListener('click',closeArcadeReset);
+$('arcade-reset-new').addEventListener('click',()=>restartArcadeChallenge(false));
+$('arcade-reset-current').addEventListener('click',()=>restartArcadeChallenge(true));
 async function selectArcadePlace(place){
  if(arcadeLoading||!arcadeMode||!arcadePlaces().some(p=>p.id===place))return;
  if(arcadeMode==='challenge'&&!arcadeRuns.canPlay(place))return;
@@ -1245,7 +1257,7 @@ window.addEventListener('keydown',event=>{
   if(state==='playing'&&isMonastery()&&['Space','KeyJ','KeyE','KeyL'].includes(event.code)){event.preventDefault();unlockAudio();if(event.code==='KeyL'){if(!event.repeat)flash();}else game.beginBalance();hud();return;}
   if(state==='playing'&&isDetective()&&['Space','KeyJ','KeyE','KeyK','KeyH','KeyL'].includes(event.code)){event.preventDefault();advanceLiteratureInput();unlockAudio();if(!event.repeat){if(event.code==='KeyL')flash();else if(event.code==='KeyK'||event.code==='KeyH')game.hide();else game.beginAction();hud();}return;}
   if(state==='playing'&&isZoo()&&['Space','KeyJ','KeyE','KeyL'].includes(event.code)){event.preventDefault();unlockAudio();if(event.code==='KeyL'){if(!event.repeat)flash();}else if(!event.repeat)game.beginThrow();hud();return;}
-  if(state==='playing'&&isDessert()&&game.finishing){if(event.target.closest?.('.dessert-finish')&&['Space','Enter'].includes(event.code))return;const t=game.finishing;if(['Space','Enter','Digit1','Digit2','Digit3','Escape','KeyL'].includes(event.code)){event.preventDefault();if(!event.repeat){if(event.code==='Escape')game.leaveFinishing();else if(event.code==='KeyL')flash();else if(t.kind==='cookie'&&['Space','Enter'].includes(event.code))game.decorate('stamp');else if(t.kind==='muffin'&&['Space','Enter'].includes(event.code))game.decorate('press');else if(t.kind==='tart'&&event.code.startsWith('Digit'))game.decorate('fruit',Number(event.code.slice(-1))-1);hud();}return;}}
+  if(state==='playing'&&isDessert()&&game.finishing){if(event.target.closest?.('.dessert-finish')&&['Space','Enter'].includes(event.code))return;const t=game.finishing;if(['Space','Enter','Digit1','Digit2','Digit3','KeyL'].includes(event.code)){event.preventDefault();if(!event.repeat){if(event.code==='KeyL')flash();else if(t.kind==='cookie'&&['Space','Enter'].includes(event.code))game.decorate('stamp');else if(t.kind==='muffin'&&['Space','Enter'].includes(event.code))game.decorate('press');else if(t.kind==='tart'&&event.code.startsWith('Digit'))game.decorate('fruit',Number(event.code.slice(-1))-1);hud();}return;}}
   if(state==='playing'&&(isDessert()||isAI()||isLiterature())&&['Space','KeyJ','KeyE','KeyL'].includes(event.code)){event.preventDefault();unlockAudio();if(!event.repeat){if(event.code==='KeyL')flash();else game.act();hud();}return;}
   if(state==='playing'&&isDream()&&['Space','KeyK','KeyJ','KeyE','KeyL'].includes(event.code)){event.preventDefault();unlockAudio();if(!event.repeat){if(event.code==='KeyL')flash();else if(event.code==='Space'||event.code==='KeyK')game.jump();else game.act();hud();}return;}
   if(state==='playing'&&isNewspaper()&&['Space','KeyJ','KeyE','KeyL'].includes(event.code)){event.preventDefault();unlockAudio();if(!event.repeat){if(event.code==='KeyL')flash();else game.act();hud();}return;}

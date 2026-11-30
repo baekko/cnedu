@@ -371,7 +371,7 @@ html,body,#viewport,#app{background:var(--shell-color)}
 .dessert-finish[hidden],.dessert-finish [hidden]{display:none!important}
 .dessert-finish header,.dessert-finish footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dessert-finish header b{font-size:14px}.dessert-finish button{pointer-events:auto;touch-action:none;color:#624c38;background:#e6ce9e;border:1px solid #b89865;border-radius:9px;min-height:40px;font-size:12px;font-weight:750;padding:5px 10px}
-.dessert-finish header button,.dessert-finish footer button{font-size:10px;min-height:32px;background:#dce6d3;border-color:#a6b49a;white-space:nowrap}
+.dessert-finish footer button{font-size:10px;min-height:32px;background:#dce6d3;border-color:#a6b49a;white-space:nowrap}
 .finish-instruction{font-size:12px;line-height:1.5;text-align:center;margin:8px 0 0;word-break:keep-all}.dessert-finish .finish-art{display:block;width:100%;height:auto;max-height:144px;object-fit:contain;margin:2px 0}
 .finish-inputs>button{width:100%;font-size:14px;min-height:46px}.fruit-choices{display:flex;gap:7px}.fruit-choices button{flex:1;display:flex;align-items:center;justify-content:center;gap:3px;padding:3px;font-size:10px}.fruit-choices svg,.fruit-choices .fruit-art{width:31px;height:31px}.dessert-finish footer{margin-top:7px}.finish-note{font-size:10px;line-height:1.4}.dessert-finish button:disabled{opacity:.5}.dessert-finish button:active:not(:disabled){background:#d0e2bd}
 .demo-dock~.dessert-finish{bottom:12px}
