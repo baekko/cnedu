@@ -298,8 +298,39 @@ window.addEventListener('popstate', () => { closeDialog(); if (!history.state?.s
 window.addEventListener('storage', e => { if ([data.admin.storageKey, HINT_TEXT_KEY].includes(e.key) && DIALOG.open && DIALOG.dataset.kind === 'hint') closeDialog(); });
 
 function adminTrigger() { return `<button class="icon-button admin-trigger" data-action="admin" aria-label="관리자 설정">${icon('key')}</button>`; }
+function isFullscreen() {
+  return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+}
+function syncFullscreenButton() {
+  const button = $('[data-action="fullscreen"]', APP);
+  if (!button) return;
+  button.textContent = isFullscreen() ? '전체화면 종료' : '전체화면';
+}
+async function toggleFullscreen() {
+  const root = document.documentElement;
+  try {
+    if (isFullscreen()) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      await exit.call(document);
+    } else if (document.fullscreenEnabled && root.requestFullscreen) {
+      await root.requestFullscreen();
+    } else if (document.webkitFullscreenEnabled && root.webkitRequestFullscreen) {
+      await root.webkitRequestFullscreen();
+    } else {
+      showDialog('전체화면 안내','<p>이 브라우저에서는 전체화면 버튼을 사용할 수 없어요. Windows PC에서는 F11을 눌러 보세요. 아이폰·아이패드에서는 Safari 공유 메뉴에서 홈 화면에 추가한 뒤 웹 앱으로 열어 주세요.</p>');
+    }
+  } catch {
+    toast('브라우저에서 전체화면 전환을 허용하지 않았어요.');
+  }
+  syncFullscreenButton();
+}
+document.addEventListener('fullscreenchange',syncFullscreenButton);
+document.addEventListener('webkitfullscreenchange',syncFullscreenButton);
+function headerActions() {
+  return `<div style="margin-inline-start:auto;display:flex;align-items:center;gap:6px"><button type="button" class="icon-button" style="width:auto;border-radius:20px;padding-inline:12px;font-size:12px;white-space:nowrap" data-action="fullscreen">전체화면</button>${adminTrigger()}</div>`;
+}
 function header(mode, {back = 'ptb.html'} = {}) {
-  return `<header class="topbar"><button class="icon-button" data-back="${back}" aria-label="이전 장면으로">${icon('back')}</button><img class="topbar-logo" src="${asset('assets/brand/bukdodeum-transparent.png')}" alt="북돋움" width="1370" height="702">${adminTrigger()}</header>`;
+  return `<header class="topbar"><button class="icon-button" data-back="${back}" aria-label="이전 장면으로">${icon('back')}</button><img class="topbar-logo" src="${asset('assets/brand/bukdodeum-transparent.png')}" alt="북돋움" width="1370" height="702">${headerActions()}</header>`;
 }
 function footer() { return `<footer class="site-footer"><span>${icon('book')} 북돋움</span>${currentRoute.type==='landing'?'':'<button class="text-button" data-nav="index.html">처음으로</button>'}<button class="text-button" data-action="sound" aria-pressed="${soundOn}">${icon('volume')} 소리 ${soundOn?'켜짐':'꺼짐'}</button></footer>`; }
 function frame(content, cls = '') {
@@ -311,6 +342,11 @@ function frame(content, cls = '') {
   retainScenes(APP, next.content);
   retainMirror(APP,next.content);
   APP.replaceChildren(next.content);
+  const fullscreenButton = $('[data-action="fullscreen"]', APP);
+  if (fullscreenButton) {
+    fullscreenButton.onclick = toggleFullscreen;
+    syncFullscreenButton();
+  }
   $$('[data-scene-key]',APP).forEach(revealScene);
   $$('[data-mirror-pose]',APP).forEach(revealMirror);
   $$('[data-portal-start]',APP).forEach(revealPortal);
@@ -394,7 +430,7 @@ function studentActivities(id, message='이어 할 활동을 골라 주세요.')
 }
 
 function renderLanding() {
-  frame(`<header class="landing-bar"><span class="landing-wordmark">PLAY THE BOOK</span>${adminTrigger()}</header><main id="main" class="landing"><div class="landing-heading">${subtitle('학생 맞춤형 독서교육 프로그램')}<h1 class="original-brand"><img src="${asset('assets/brand/bukdodeum-transparent.png')}" alt="북돋움" width="1370" height="702"></h1><p>작은 책 한 권에 숨어 있는<br>커다란 이야기를 만나러 갈까요?</p></div>${artFigure(art('hero-v14'),'책과 거울 앞에서 만난 보라토끼와 편지왔어요의 소녀','landing-art')}<div class="landing-actions"><span class="paper-label">오늘의 모험, 준비됐나요?</span><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><button class="button" id="start" style="margin:0;min-width:0">책장 열기</button><button class="button secondary" id="resume" style="margin:0;min-width:0">이어 하기</button></div><div class="landing-facts"><span>${icon('rabbit')} 두 가지 이야기</span><span>${icon('book')} 함께 읽는 수업</span></div></div></main>`,'landing-page');
+  frame(`<header class="landing-bar"><span class="landing-wordmark">PLAY THE BOOK</span>${headerActions()}</header><main id="main" class="landing"><div class="landing-heading">${subtitle('학생 맞춤형 독서교육 프로그램')}<h1 class="original-brand"><img src="${asset('assets/brand/bukdodeum-transparent.png')}" alt="북돋움" width="1370" height="702"></h1><p>작은 책 한 권에 숨어 있는<br>커다란 이야기를 만나러 갈까요?</p></div>${artFigure(art('hero-v14'),'책과 거울 앞에서 만난 보라토끼와 편지왔어요의 소녀','landing-art')}<div class="landing-actions"><span class="paper-label">오늘의 모험, 준비됐나요?</span><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><button class="button" id="start" style="margin:0;min-width:0">책장 열기</button><button class="button secondary" id="resume" style="margin:0;min-width:0">이어 하기</button></div><div class="landing-facts"><span>${icon('rabbit')} 두 가지 이야기</span><span>${icon('book')} 함께 읽는 수업</span></div></div></main>`,'landing-page');
   $('#start').onclick=studentStart;
   $('#resume').onclick=studentResume;
 }
