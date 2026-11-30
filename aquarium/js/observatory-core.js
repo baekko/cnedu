@@ -1,10 +1,11 @@
 import {FieldGame} from './field-base.js';
 import {LEGACY_SKY_TARGET_IDS,SKY_CHARTS,SKY_FIGURES} from './observatory-charts.js';
+import {SKY_LAYOUTS_40} from './observatory-layouts.js';
 
 export const OBSERVATORY=Object.freeze({
  duration:120,
  intro:2.1,
- flashes:1,
+ flashes:3,
  wideSeconds:6,
  wideRadius:1.24,
  missLockSeconds:5,
@@ -14,7 +15,7 @@ export const OBSERVATORY=Object.freeze({
 
 export const OBSERVATORY_LENS=Object.freeze({x:195,y:252,radius:174,worldRadius:.44,aimRadius:.11,strokeRadius:.032});
 export const OBSERVATORY_SKY=Object.freeze({halfWidth:1.85,halfHeight:1.48});
-const FIGURE_COUNT=20,GOAL_COUNT=9;
+const FIGURE_COUNT=SKY_FIGURES.length,OLD_FIGURE_COUNT=20,GOAL_COUNT=9;
 const PAN_SPEED=1.04;
 const figuresById=new Map(SKY_FIGURES.map(figure=>[figure.id,figure]));
 const figureIds=[...figuresById.keys()];
@@ -27,19 +28,22 @@ function drawDistinct(values,count,random){
  }
  return deck.slice(0,count);
 }
-function validGoals(goals){
- return new Set(goals).size===GOAL_COUNT&&goals.every(i=>Number.isInteger(i)&&i>=0&&i<FIGURE_COUNT);
+function validGoals(goals,count){
+ return goals.length===GOAL_COUNT&&new Set(goals).size===GOAL_COUNT&&goals.every(i=>Number.isInteger(i)&&i>=0&&i<count);
 }
-function upgradeOldPlan(chart,oldGoals){
- if(!validGoals(oldGoals))return null;
- const oldFigures=oldGoals.map(i=>LEGACY_SKY_TARGET_IDS[chart][i]);
+function planRandom(chart,goals){
  let state=chart+1;
- for(const slot of oldGoals)state=(Math.imul(state,31)+slot)>>>0;
- const random=()=>{
+ for(const slot of goals)state=(Math.imul(state,31)+slot)>>>0;
+ return ()=>{
   state=(Math.imul(state,1664525)+1013904223)>>>0;
   return state/4294967296;
  };
- const available=drawDistinct(figureIds.filter(id=>!oldFigures.includes(id)),FIGURE_COUNT,random);
+}
+function upgradeLegacyPlan(chart,oldGoals){
+ if(!validGoals(oldGoals,OLD_FIGURE_COUNT))return null;
+ const oldFigures=oldGoals.map(i=>LEGACY_SKY_TARGET_IDS[chart][i]);
+ const random=planRandom(chart,oldGoals);
+ const available=drawDistinct(figureIds.filter(id=>!oldFigures.includes(id)),OLD_FIGURE_COUNT,random);
  const goals=drawDistinct(SKY_CHARTS[chart].slots.map((_,i)=>i),GOAL_COUNT,random);
  const bySlot=new Map(goals.map((slot,i)=>{
   const oldId=oldFigures[i];
@@ -50,22 +54,30 @@ function upgradeOldPlan(chart,oldGoals){
 }
 export function normalizeObservatoryPlan(plan){
  if(!Array.isArray(plan)||!Number.isInteger(plan[0])||!SKY_CHARTS[plan[0]])return null;
- if(plan.length===1+GOAL_COUNT)return upgradeOldPlan(plan[0],plan.slice(1));
- if(plan.length!==1+FIGURE_COUNT+GOAL_COUNT)return null;
- const figures=plan.slice(1,1+FIGURE_COUNT);
- if(new Set(figures).size!==FIGURE_COUNT||!figures.every(id=>figuresById.has(id)))return null;
- return validGoals(plan.slice(1+FIGURE_COUNT))?[...plan]:null;
+ if(plan.length===1+GOAL_COUNT){
+  const legacy=upgradeLegacyPlan(plan[0],plan.slice(1));
+  return legacy?normalizeObservatoryPlan(legacy):null;
+ }
+ const count=plan.length-1-GOAL_COUNT;
+ if(count!==FIGURE_COUNT&&count!==OLD_FIGURE_COUNT)return null;
+ const [chart]=plan;
+ const figures=plan.slice(1,1+count),goals=plan.slice(1+count);
+ if(new Set(figures).size!==count||!figures.every(id=>figuresById.has(id))||!validGoals(goals,count))return null;
+ if(count===FIGURE_COUNT)return [...plan];
+ // Keep the sequence of targets from older results when filling the larger layout.
+ const expanded=drawDistinct(figureIds,FIGURE_COUNT,planRandom(chart,goals));
+ return [chart,...expanded,...goals.map(slot=>expanded.indexOf(figures[slot]))];
 }
 
 export function chooseObservatoryPlan(random=Math.random){
  const chart=Math.floor(random()*SKY_CHARTS.length);
  const figures=drawDistinct(figureIds,FIGURE_COUNT,random);
- const goals=drawDistinct(SKY_CHARTS[chart].slots.map((_,i)=>i),GOAL_COUNT,random);
+ const goals=drawDistinct(SKY_LAYOUTS_40[chart].map((_,i)=>i),GOAL_COUNT,random);
  return [chart,...figures,...goals];
 }
 function makeChart(plan){
  const template=SKY_CHARTS[plan[0]];
- const targets=template.slots.map(([x,y],i)=>{
+ const targets=SKY_LAYOUTS_40[plan[0]].map(([x,y],i)=>{
   const {id,name,lines,stars}=figuresById.get(plan[i+1]);
   return {
    id,name,x,y,radius:Math.max(...stars.map(([a,b])=>Math.hypot(a,b))),
@@ -111,7 +123,7 @@ export class ObservatoryGame extends FieldGame{
  get observationLockSeconds(){return Math.ceil(Math.max(0,this.observationLockLeft-1e-8));}
  get canMove(){return !this.ended&&!this.intro&&this.observationLockLeft===0;}
  get canAct(){return this.canMove&&this.recordWait<=0;}
- get canUseWide(){return this.canMove&&this.flashes>0;}
+ get canUseWide(){return this.canMove&&this.flashes>0&&this.wideLeft<=1e-8;}
  get worldRadius(){
   const blend=Math.min(1,this.wideLeft/.28,(OBSERVATORY.wideSeconds-this.wideLeft)/.24);
   const zoom=blend*blend*(3-2*blend);

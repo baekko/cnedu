@@ -318,7 +318,7 @@ function observatory(characterId='haru'){
   .hold(1,'이렇게 아홉 별자리를 찾아요.',1.8)
   .hold(2,'지금 보이는 시야를 살펴봐요.',.9)
   .act(2,'광각을 눌러 더 넓은 하늘을 봐요.',()=>g.flash(),'광각')
-  .hold(2,'6초 동안 넓어진 시야로 하늘을 둘러봐요.',2.1);
+  .hold(2,`${OBSERVATORY.wideSeconds}초 동안 넓어진 시야로 하늘을 둘러봐요.`,2.1);
  return t;
 }
 
