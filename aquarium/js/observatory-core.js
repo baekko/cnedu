@@ -6,7 +6,7 @@ export const OBSERVATORY=Object.freeze({
  duration:120,
  intro:2.1,
  flashes:3,
- wideSeconds:6,
+ wideSeconds:10,
  wideRadius:1.24,
  missLockSeconds:5,
  answer:'망원경',
