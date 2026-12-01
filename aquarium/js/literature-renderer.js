@@ -7,12 +7,14 @@ import {drawExplorer,drawCarryCell} from './heroes.js?v=155';
 import {BOOKS,roomBase,lockAt,BACK_PORTAL} from './literature-core.js?v307';
 import {FLOORS,EXITS,ropePoints,valvePoints,reelAt,windProps,knightPoint,salvagePoints,raftPoint,surfAt,sheepAt,patrolAt,patrolMembers,ropeWorkPoint,tentacleAt,tentaclePose,elephantGates,elephantObstacles,valveWorkPoint,VALVE_SECONDS,FISHING,SEWING,LOCK_WORK,seamX,elephantStart} from './literature-rules.js';
 import {literatureSurfAreas,literatureSearchlightAt,literatureProjectileArea} from './literature-damage-guide.js?v306';
+import {centerTextY} from './render-label.js';
 const TAU=Math.PI*2,clamp=n=>Math.max(0,Math.min(1,n));
 const box=(c,x,y,w,h,fill,r=3)=>{c.fillStyle=fill;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();};
 const line=(c,x,y,xx,yy,col,w=1)=>{c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(x,y);c.lineTo(xx,yy);c.stroke();};
 const oval=(c,x,y,rx,ry,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill();};
 const stroke=(c,col='#927d55',w=.8)=>{c.strokeStyle=col;c.lineWidth=w;c.stroke();};
-const text=(c,s,x,y,size=10,col='#355957',align='center')=>{c.fillStyle=col;c.font=`700 ${size}px sans-serif`;c.textAlign=align;c.textBaseline='middle';c.fillText(s,x,y);};
+const text=(c,s,x,y,size=10,col='#355957',align='center',inBox=false)=>{c.fillStyle=col;c.font=`700 ${size}px sans-serif`;c.textAlign=align;c.textBaseline='middle';c.fillText(s,x,inBox?centerTextY(c,s,y):y);};
+const boxLabel=(c,s,x,y,size,col)=>text(c,s,x,y,size,col,'center',true);
 function poly(c,pts,col){c.fillStyle=col;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();}
 function shadow(c,x,y,r=18){oval(c,x,y,r,r*.27,'#254c4b28');}
 const revisedProps=new Set(['prop-rose','prop-log-v55','prop-raft-base-v55','prop-raft-v55','prop-marlin','prop-valve','prop-chest','prop-chest-open','prop-rock-v55','prop-mud-v55','prop-meteor','prop-suitcase']);
@@ -28,7 +30,7 @@ export class LiteratureRenderer{
 
  sprite(c,key,x,y,w,foot=false){const im=this.images[key];if(!im)return;const h=w*im.height/im.width;c.drawImage(im,x-w/2,foot?y-h:y-h/2,w,h);}
  ring(c,x,y,t,r=21){c.save();c.strokeStyle='#f7d892';c.lineWidth=1.3;c.setLineDash([3,4]);c.beginPath();c.ellipse(x,y,r,r*.45,0,t*.25,t*.25+TAU);c.stroke();c.restore();}
- target(c,x,y,t,label){c.save();oval(c,x,y,23,11,'#fff2c838');c.setLineDash([5,4]);c.lineDashOffset=-t*7;c.lineWidth=4;c.strokeStyle='#5f6049';c.beginPath();c.ellipse(x,y,23,11,0,0,TAU);c.stroke();c.lineWidth=2.3;c.strokeStyle='#ffe47f';c.stroke();c.setLineDash([]);box(c,x-30,y+15,60,16,'#fff7dff0',5);text(c,label,x,y+23,9,'#365e57');c.restore();}
+ target(c,x,y,t,label){c.save();oval(c,x,y,23,11,'#fff2c838');c.setLineDash([5,4]);c.lineDashOffset=-t*7;c.lineWidth=4;c.strokeStyle='#5f6049';c.beginPath();c.ellipse(x,y,23,11,0,0,TAU);c.stroke();c.lineWidth=2.3;c.strokeStyle='#ffe47f';c.stroke();c.setLineDash([]);box(c,x-30,y+15,60,16,'#fff7dff0',5);boxLabel(c,label,x,y+23,9,'#365e57');c.restore();}
  glass(c,x,y,size=1,rose=false){c.save();c.translate(x,y);c.scale(size,size);shadow(c,0,4,18);oval(c,0,1,18,6,'#be9b5d');oval(c,0,-1,15,5,'#e2c382');
   if(rose)this.sprite(c,'prop-rose',0,-2,23,true);
   const gl=c.createLinearGradient(-17,-40,18,0);gl.addColorStop(0,'#b6e0de50');gl.addColorStop(.5,'#efffff18');gl.addColorStop(1,'#9bc7d369');c.fillStyle=gl;c.beginPath();c.moveTo(-16,-2);c.lineTo(-16,-31);c.bezierCurveTo(-16,-53,16,-53,16,-31);c.lineTo(16,-2);c.quadraticCurveTo(0,6,-16,-2);c.fill();stroke(c,'#d3e6df',1.2);line(c,-11,-29,-11,-12,'#f9ffedb0',2);c.restore();
@@ -106,7 +108,7 @@ export class LiteratureRenderer{
   box(c,93,461,204,5,'#c6b395',2);box(c,93,461,204*clamp(s.sewTime/SEWING.seconds),5,'#6c9d82',2);
  }
 
- thanks(c,x,y,label){c.save();c.font='700 10px sans-serif';const w=c.measureText(label).width+18,cx=Math.max(w/2+7,Math.min(383-w/2,x));box(c,cx-w/2,y-12,w,25,'#fff5dfef',7);poly(c,[[x-4,y+12],[x+3,y+12],[x,y+18]],'#fff5dfef');text(c,label,cx,y+1,10,'#4c6e5d');c.restore();}
+ thanks(c,x,y,label){c.save();c.font='700 10px sans-serif';const w=c.measureText(label).width+18,cx=Math.max(w/2+7,Math.min(383-w/2,x));box(c,cx-w/2,y-12,w,25,'#fff5dfef',7);poly(c,[[x-4,y+12],[x+3,y+12],[x,y+18]],'#fff5dfef');boxLabel(c,label,cx,y+.5,10,'#4c6e5d');c.restore();}
  walkSprite(c,key,x,y,size,dir,frame){const im=this.images[key],cell=im.width/4;c.save();c.translate(x,y);if(dir<0)c.scale(-1,1);c.drawImage(im,frame%4*cell,Math.floor(frame/4)*cell,cell,cell,-size/2,-size*470/512,size,size);c.restore();}
  suitcase(c,x,y,k=1){shadow(c,x,y,18*k);this.sprite(c,'prop-suitcase',x,y,43*k,true);}
  expedition(c,s){
@@ -169,7 +171,7 @@ export class LiteratureRenderer{
   line(c,x-Math.cos(l.angle)*5,y-Math.sin(l.angle)*5,x+Math.cos(l.angle)*21,y+Math.sin(l.angle)*21,l.good?'#fff6bf':'#fff4dd',2.4);oval(c,x,y,3,3,'#e5c275');c.restore();
  }
  footprint(c,x,y,correct,done,t=0){c.save();c.translate(x,y);c.rotate(-.13);const col=done?'#93b298':'#576c68';oval(c,0,-5,8,12,col);box(c,-5,9,10,7,col,2);line(c,-5,1,5,1,'#cfceb2',.8);if(correct)poly(c,[[0,-10],[4,-5],[0,0],[-4,-5]],'#fff0c1');else if(Math.floor(x)%2)oval(c,0,-5,2.8,2.8,'#eee1b3');else line(c,-3,-5,3,-5,'#eee1b3',2);if(done){line(c,13,3,17,7,'#58866b',2);line(c,17,7,23,-3,'#58866b',2);}c.restore();}
- holmes(c,g,s){this.depth(c,176,()=>{box(c,173,149,44,27,'#ab895e',3);box(c,177,155,36,17,s.solved?'#605943':'#d0b37b',2);oval(c,195,162,2,2,'#7e7756');});if(s.progress===3&&!s.solved)this.ring(c,195,177,s.time,26);this.cast(c,'holmes',s);box(c,285,64,57,61,'#f1e6cbe8',5);this.footprint(c,314,89,true,false);text(c,'같은 모양',314,115,8,'#64786c');for(const f of g.footprints()){if(f.row>s.progress)c.globalAlpha=.42;this.footprint(c,f.x,f.y,f.correct,f.done);c.globalAlpha=1;if(f.row===s.progress&&!s.solved)this.ring(c,f.x,f.y+8,s.time,21);}
+ holmes(c,g,s){this.depth(c,176,()=>{box(c,173,149,44,27,'#ab895e',3);box(c,177,155,36,17,s.solved?'#605943':'#d0b37b',2);oval(c,195,162,2,2,'#7e7756');});if(s.progress===3&&!s.solved)this.ring(c,195,177,s.time,26);this.cast(c,'holmes',s);box(c,285,64,57,61,'#f1e6cbe8',5);this.footprint(c,314,89,true,false);boxLabel(c,'같은 모양',314,115.5,8,'#64786c');for(const f of g.footprints()){if(f.row>s.progress)c.globalAlpha=.42;this.footprint(c,f.x,f.y,f.correct,f.done);c.globalAlpha=1;if(f.row===s.progress&&!s.solved)this.ring(c,f.x,f.y+8,s.time,21);}
   if(!s.solved){const area=literatureSearchlightAt(s.time),x=area.x+area.w/2;
    if(area.active){const light=c.createLinearGradient(area.x,0,area.x+area.w,0);light.addColorStop(0,'#ebca7f15');light.addColorStop(.2,'#f4d99169');light.addColorStop(.5,'#fff1be8f');light.addColorStop(.8,'#f4d99169');light.addColorStop(1,'#ebca7f15');
     c.fillStyle=light;c.beginPath();c.roundRect(area.x,area.y,area.w,area.h,7);c.fill();}
@@ -190,7 +192,7 @@ export class LiteratureRenderer{
   for(const y of[0,484]){const gr=c.createLinearGradient(0,y,0,y+16);gr.addColorStop(0,'#e8dfc3bb');gr.addColorStop(1,'#e8dfc300');box(c,0,y,390,16,gr,0);}for(const x of[0,247]){box(c,x,488,143,12,'#c3b48c',0);line(c,x,489,x+143,489,'#e9d9b5',1);}
   if(i<8){const exit=EXITS[i];c.save();oval(c,exit.x,exit.y,23,14,'#6d53234d');c.lineCap='round';c.strokeStyle='#6a5427';c.lineWidth=4.5;c.setLineDash([6,4]);c.lineDashOffset=-s.time*8;c.beginPath();c.ellipse(exit.x,exit.y,23,14,0,0,TAU);c.stroke();c.strokeStyle='#ffe447';c.lineWidth=2.8;c.stroke();c.setLineDash([]);poly(c,[[exit.x-7,exit.y+3],[exit.x,exit.y-5],[exit.x+7,exit.y+3]],'#ffeb64');c.restore();text(c,'다음',exit.x,exit.y+24,10,'#466854');}
 
-  switch(i){case 0:{const npc=this.images['npc-prince'],frame=s.solved?1:0;this.depth(c,CAST.prince.y,()=>{shadow(c,238,168,15);c.drawImage(npc,frame*512,0,512,512,209,168-480*58/512,58,58);});if(!s.solved){box(c,177,78,125,25,'#fff5dce8',7);text(c,'장미를 지켜 줄래?',239,91,10,'#526e57');}}if(!s.carrying&&!s.solved){this.depth(c,340,()=>this.glass(c,78,340));this.ring(c,78,344,s.time);}this.depth(c,166,()=>this.rose(c,285,166,s.time,s.solved));if(s.carrying)this.ring(c,285,171,s.time,24);break;case 1:this.crusoe(c,s);break;case 2:this.fishing(c,s,g);break;case 3:this.anne(c,s);break;case 4:this.expedition(c,s);break;case 5:this.nautilus(c,s);break;case 6:this.ropes(c,s);break;case 7:this.chest(c,s);break;case 8:this.holmes(c,g,s);break;}
+  switch(i){case 0:{const npc=this.images['npc-prince'],frame=s.solved?1:0;this.depth(c,CAST.prince.y,()=>{shadow(c,238,168,15);c.drawImage(npc,frame*512,0,512,512,209,168-480*58/512,58,58);});if(!s.solved){box(c,177,78,125,25,'#fff5dce8',7);boxLabel(c,'장미를 지켜 줄래?',239,90.5,10,'#526e57');}}if(!s.carrying&&!s.solved){this.depth(c,340,()=>this.glass(c,78,340));this.ring(c,78,344,s.time);}this.depth(c,166,()=>this.rose(c,285,166,s.time,s.solved));if(s.carrying)this.ring(c,285,171,s.time,24);break;case 1:this.crusoe(c,s);break;case 2:this.fishing(c,s,g);break;case 3:this.anne(c,s);break;case 4:this.expedition(c,s);break;case 5:this.nautilus(c,s);break;case 6:this.ropes(c,s);break;case 7:this.chest(c,s);break;case 8:this.holmes(c,g,s);break;}
   for(const h of s.hazards)this.depth(c,h.y,()=>this.hazard(c,h,s.time));
   // The lock is on the chest's front-right face, above its lowest left foot.
   // Working at that face must render in front even though the knees are higher.

@@ -1,5 +1,6 @@
 import {drawClueCard} from './clue-card-art.js?v245';
 import {beginScene,drawRoom} from './layout.js';
+import {centerTextY} from './render-label.js';
 import {drawExplorer,drawCarryCell} from './heroes.js?v=155';
 import {setFinishingAtlas} from './dessert-finish-art.js?v311';
 import {PASTRIES} from './dessert-core.js';
@@ -8,7 +9,7 @@ const box=(c,x,y,w,h,fill,r=4)=>{c.fillStyle=fill;c.beginPath();c.roundRect(x,y,
 const outline=(c,color='#98775a',w=.8)=>{c.strokeStyle=color;c.lineWidth=w;c.stroke();};
 const oval=(c,x,y,rx,ry,color)=>{c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill();};
 const line=(c,x,y,x2,y2,color,w=1)=>{c.strokeStyle=color;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.stroke();};
-const text=(c,s,x,y,size=10,color='#655340',weight=700)=>{c.fillStyle=color;c.font=`${weight} ${size}px sans-serif`;c.textAlign='center';c.textBaseline='alphabetic';c.fillText(s,x,y);};
+const text=(c,s,x,y,size=10,color='#655340',weight=700)=>{c.fillStyle=color;c.font=`${weight} ${size}px sans-serif`;c.textAlign='center';c.textBaseline='alphabetic';c.fillText(s,x,centerTextY(c,s,y));};
 
 export async function loadDessertAssets(character){
  const images={},files=[['robot/'+character.id+'-work.webp','carry'],['dessert/finish-v311.webp','finishing'],['dessert/room-v311.webp','room'],['dessert/ovens-v311.webp','ovens'],['dessert/clue.webp','clue'],...['walk','idle'].map(n=>['hero-v153/'+character.id+'-'+n+'.webp',character.id+'-'+n+'.webp'])];
@@ -55,7 +56,7 @@ export class DessertRenderer{
   if(near){c.strokeStyle=ready?'#69aa83':'#ceaa6e';c.lineWidth=2;c.beginPath();c.ellipse(0,22,28,8,0,0,TAU);c.stroke();}
   const size=110,center=[.52,.495,.465][o.id];
   c.drawImage(this.images.ovens,o.id*500,0,500,500,-center*size,-.935*size,size,size);
-  box(c,-34,-67,68,16,'#f8edcf',4);outline(c,'#b8965e',1);text(c,spec.name+'  '+(g.delivered?.[o.kind]||0)+'/3',0,-55,10,'#654f3c');
+  box(c,-34,-67,68,16,'#f8edcf',4);outline(c,'#b8965e',1);text(c,spec.name+'  '+(g.delivered?.[o.kind]||0)+'/3',0,-59,10,'#654f3c');
   if(ready){box(c,-24,-39,48,18,'#f8d77a38',4);}
   if(!done&&!['cooling','finishing'].includes(o.status))this.tray(c,{kind:o.kind,raw:o.status==='baking',burnt},0,-31,37);
   // A physical timing dial mounted on the front, never floating over the room.

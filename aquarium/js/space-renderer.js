@@ -5,6 +5,7 @@ import {beginScene} from './layout.js';
 import {SPACE,SPACE_DRONES,cardPosition,dronePosition} from './space-core.js';
 import {SPACE_STATION,SPACE_EXIT} from './space-geometry.js';
 import {SPACE_HERO_SIZE,spaceHeroFrame,spaceHeroAngle,spaceDebrisInfo,spaceDebrisAngle,spaceDroneAngle} from './space-sprites.js';
+import {centerTextY} from './render-label.js';
 const TAU=Math.PI*2;
 const round=(c,x,y,w,h,fill,r=7)=>{c.fillStyle=fill;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();};
 const oxygenMark=(c,x,y)=>{round(c,x-5,y-6,10,12,'#071d30',3);round(c,x-3.5,y-4.5,7,9,'#52c7b2',2);c.fillStyle='#d8fff2';c.fillRect(x-1.5,y-6.5,3,2);c.fillStyle='#fff';c.fillRect(x-.8,y-2.5,1.6,5);c.fillRect(x-2.5,y-.8,5,1.6);};
@@ -37,13 +38,13 @@ export class SpaceRenderer{
   if(g.recoveryGlow>0){c.save();c.translate(p.x,p.y);c.globalAlpha=g.recoveryGlow/.7;c.strokeStyle='#bdfaf0';c.lineWidth=1.8;for(let i=0;i<4;i++){const a=i*TAU/4,r=27+(1-g.recoveryGlow/.7)*13;c.beginPath();c.arc(0,0,r,a+.15,a+.85);c.stroke();c.fillStyle='#e8ffed';c.beginPath();c.arc(Math.cos(a+.85)*r,Math.sin(a+.85)*r,2,0,TAU);c.fill();}c.restore();}
   if(g.stunLeft>0){c.fillStyle='#ffe8a0';for(let i=0;i<3;i++){const a=t*5+i*TAU/3;c.beginPath();c.arc(p.x+Math.cos(a)*23,p.y-30+Math.sin(a)*5,2,0,TAU);c.fill();}}
  }
- miniMap(c,g){const x=12,y=335,w=96,h=129,pad=7,innerW=w-pad*2,innerH=88;round(c,x,y,w,h,'#102b3bed',7);c.strokeStyle='#82b6bc66';c.lineWidth=.7;c.stroke();c.fillStyle='#c5dfe0';c.font='9px sans-serif';c.textAlign='left';c.fillText(usesCoinRewards()?'금화 · 산소 위치':'단서 · 산소 위치',x+pad,y+13);
+ miniMap(c,g){const x=12,y=335,w=96,h=129,pad=7,innerW=w-pad*2,innerH=88;round(c,x,y,w,h,'#102b3bed',7);c.strokeStyle='#82b6bc66';c.lineWidth=.7;c.stroke();c.fillStyle='#c5dfe0';c.font='9px sans-serif';c.textAlign='left';const title=usesCoinRewards()?'금화 · 산소 위치':'단서 · 산소 위치';c.fillText(title,x+pad,centerTextY(c,title,y+9));
   const X=v=>x+pad+v/SPACE.width*innerW,Y=v=>y+18+v/SPACE.height*innerH;c.strokeStyle='#78a2ac66';c.lineWidth=3;c.beginPath();c.moveTo(X(325),Y(937.5));c.lineTo(X(1387.5),Y(937.5));c.moveTo(X(825),Y(475));c.lineTo(X(825),Y(1625));c.stroke();
   c.strokeStyle='#c4ebeb99';c.lineWidth=.7;c.strokeRect(X(g.camera.x),Y(g.camera.y),390/SPACE.width*innerW,500/SPACE.height*innerH);
   for(const card of g.cards){if(hasSource(g,card.id))continue;const q=cardPosition(card,g.elapsed),cx=X(q.x),cy=Y(q.y);drawClueCard(c,cx,cy,7,9);}
   for(const item of g.recoveryItems||[])if(item.kind==='oxygen'&&!item.collected)oxygenMark(c,X(item.x),Y(item.y));
   c.fillStyle='#fff';c.strokeStyle='#66e7ed';c.lineWidth=1.3;c.beginPath();c.arc(X(g.player.x),Y(g.player.y),2.8,0,TAU);c.fill();c.stroke();
-  oxygenMark(c,x+12,y+118);c.fillStyle='#c9eee6';c.font='8px sans-serif';c.textAlign='left';c.fillText('산소 캡슐',x+22,y+121);
+  oxygenMark(c,x+12,y+118);c.fillStyle='#c9eee6';c.font='8px sans-serif';c.textAlign='left';c.fillText('산소 캡슐',x+22,centerTextY(c,'산소 캡슐',y+118));
  }
  directionHint(c,g){const candidates=g.cards.filter(a=>!hasSource(g,a.id)).map(card=>({card,p:cardPosition(card,g.elapsed)})).sort((a,b)=>Math.hypot(a.p.x-g.player.x,a.p.y-g.player.y)-Math.hypot(b.p.x-g.player.x,b.p.y-g.player.y));const n=candidates[0];if(!n)return;const sx=n.p.x-g.camera.x,sy=n.p.y-g.camera.y;if(sx>20&&sx<370&&sy>24&&sy<476)return;const cx=g.player.x-g.camera.x,cy=g.player.y-g.camera.y,dx=sx-cx,dy=sy-cy,f=Math.min(dx>0?(367-cx)/dx:dx<0?(23-cx)/dx:Infinity,dy>0?(474-cy)/dy:dy<0?(26-cy)/dy:Infinity),x=cx+dx*f,y=cy+dy*f;
   c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));c.fillStyle='#ffe3a0';c.strokeStyle='#846e40';c.lineWidth=1;c.beginPath();c.moveTo(6,0);c.lineTo(-4,-5);c.lineTo(-1,0);c.lineTo(-4,5);c.closePath();c.fill();c.stroke();c.restore();

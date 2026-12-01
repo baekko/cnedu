@@ -199,6 +199,7 @@ html,body,#viewport,#app{background:var(--shell-color)}
 /* The language lab uses the same game column, touch dock and collection. */
 #language-actions{display:none}.language-mode #language-actions{display:block}
 .aligned-layout .language-jump{right:96px}.aligned-layout .language-act{right:48px}
+#language-act,.tutorial-device .demo-actions>[data-demo-control="language-act"]{padding-block:0 2px}
 .language-mode .piece-art,.language-mode .puzzle-grid{background-image:url('./assets/language/zebra.webp')}
 .language-mode #history-era{font-size:13px;line-height:17px;white-space:nowrap}
 .language-mode .history-message{font-size:10px;padding:5px 8px;line-height:1.4;word-break:keep-all}

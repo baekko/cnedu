@@ -65,6 +65,10 @@
   border-radius: 10px;
   box-shadow: 0 2px 0 #264d445e;
 }
+#postal-map-button,
+#app.postal-mode .tutorial-device .demo-actions > [data-demo-control="postal-map-button"] {
+  padding-block: 0 2px;
+}
 .postal-control.interact-action:not(:focus-visible) { outline: none; }
 .postal-control.interact-action.action-ready {
   background: #ddeee1;
@@ -108,7 +112,7 @@
 .postal-map-viewport canvas { display: block; width: 100%; max-width: none; height: auto; }
 .postal-map-viewport.expanded canvas { width: 235%; }
 .postal-map-buttons { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
-.postal-map-buttons > button { flex: 1; min-height: 44px; font-size: 14px; }
+.postal-map-buttons > button { flex: 1; min-height: 44px; font-size: 14px; padding-block: 0 2px; }
 .postal-report .postal-miss { color: #963e37; margin: 3px 0 0; font-weight: 700; font-size: 15px; }
 .postal-report .postal-reward { margin: 12px 0 15px; color: #2d6150; font-size: 15px; font-weight: 800; }
 #app.postal-mode .tutorial-device .demo-actions > .postal-control {

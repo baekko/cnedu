@@ -84,7 +84,7 @@ export class GymRenderer extends FieldRenderer{
   }}];
   actors.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());
   for(const e of g.effects)if(e.type==='hit'){c.save();c.globalAlpha=Math.max(0,1-e.age*3);c.strokeStyle='#f9e8a3';c.lineWidth=2;for(let i=0;i<8;i++){const a=i*TAU/8;c.beginPath();c.moveTo(e.x+Math.cos(a)*12,e.y+Math.sin(a)*12);c.lineTo(e.x+Math.cos(a)*21,e.y+Math.sin(a)*21);c.stroke();}c.restore();}
-  if(g.freezeLeft>0){box(c,143,13,104,25,'#e6f9efee',10);text(c,'타임아웃 '+g.freezeLeft.toFixed(1)+'초',195,26,10,'#3b7a7a');}
+  if(g.freezeLeft>0){box(c,143,13,104,25,'#e6f9efee',10);text(c,'타임아웃 '+g.freezeLeft.toFixed(1)+'초',195,25.5,10,'#3b7a7a');}
   this.end(c,g,false);
  }
  briefing(c,character,time=0){

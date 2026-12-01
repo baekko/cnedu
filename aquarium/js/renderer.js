@@ -1,5 +1,6 @@
 import {drawClueCard,usesCoinRewards} from './clue-card-art.js?v245';
 import {beginScene,spriteAnchor,sceneText} from './layout.js';
+import {centerTextY} from './render-label.js';
 import { GAME, CHARACTERS, SHARKS } from './config.js';
 import { alphaMask, masksTouch } from './collision.js';
 import {LIGHT_FX_SECONDS,drawLightWater,drawLightSurface} from './aquarium-light.js';
@@ -185,7 +186,8 @@ export class Renderer {
   warning(warning,time){
     const c=this.ctx;c.save();c.globalAlpha=.6+Math.sin(time*18)*.3;
     c.fillStyle='#fff0a7';c.beginPath();c.roundRect(355,warning.y-13,26,26,9);c.fill();
-    c.fillStyle='#bb7043';c.textAlign='center';c.font='900 18px sans-serif';c.fillText('!',368,warning.y+7);
+    c.fillStyle='#bb7043';c.textAlign='center';c.textBaseline='alphabetic';c.font='900 18px sans-serif';
+    c.fillText('!',368,centerTextY(c,'!',warning.y));
     c.setLineDash([3,6]);line(c,[[313,warning.y],[350,warning.y]],'#fff0a766',1.5);c.restore();
   }
 }

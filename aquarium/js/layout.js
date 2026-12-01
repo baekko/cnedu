@@ -1,3 +1,5 @@
+import {centerTextY} from './render-label.js';
+
 // One logical-width column: the scene and every game UI layer share its scale.
 export function shellMetrics(width,height,stage='aquarium',safeTop=0,safeBottom=0){
  const base=stage==='aquarium'?536:500,usable=Math.max(1,height-safeTop-safeBottom);
@@ -31,7 +33,7 @@ export function beginScene(c){
 export function spriteAnchor(c,x,y){
  c.translate(x,y);const m=c.getTransform(),sx=Math.hypot(m.a,m.b),sy=Math.hypot(m.c,m.d);if(sy)c.scale(1,sx/sy);
 }
-export function sceneText(c,text,x,y){c.save();spriteAnchor(c,x,y);c.fillText(text,0,0);c.restore();}
+export function sceneText(c,text,x,y,centered=false){c.save();spriteAnchor(c,x,y);c.fillText(text,0,centered?centerTextY(c,text,0):0);c.restore();}
 // Existing room art is never stretched. Its architecture stays at the top; floor
 // and side displays continue in full-width bands when the usable floor is taller.
 export function drawRoom(c,img){

@@ -129,8 +129,8 @@ export class ObservatoryRenderer extends FieldRenderer{
   this.sky(c,game);
   if(game.target){
    box(c,34,12,322,51,'#fff6e3',9);
-   text(c,'목표 별자리',50,25,10,'#61786c','left');
-   text(c,game.target.name,50,45,17,'#354f4a','left');
+   text(c,'목표 별자리',50,26,10,'#61786c','left');
+   text(c,game.target.name,50,46,17,'#354f4a','left');
    miniature(c,game.target);
   }
  }

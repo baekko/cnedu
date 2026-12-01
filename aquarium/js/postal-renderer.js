@@ -4,6 +4,7 @@ import {spriteAnchor} from './layout.js';
 import {POSTAL_BIKE_STANDS,POSTAL_MAIL_SLOT_Y,POSTAL_PEDAL_DISTANCE,POSTAL_VIEW,POSTAL_WALK_SPEED,postalDepartureMountTime} from './postal-core.js?v305';
 import {drawPostalCat,postalCatPose} from './postal-cats.js?v268';
 import {drawPostalMap} from './postal-route-map.js?v268';
+import {centerTextY} from './render-label.js';
 
 const BICYCLE_CELL = 160;
 const BICYCLE_TILE = 224;
@@ -315,7 +316,7 @@ export class PostalRenderer {
       c.font = 'bold 16px system-ui, sans-serif';
       c.fillStyle = '#28534b';
       c.textAlign = 'center';
-      c.fillText('마을지도', 195, 157);
+      c.fillText('마을지도', 195, centerTextY(c, '마을지도', (131 + 168) / 2));
       drawPostalMap(c, game, 24, 168, 342, 187);
     } else if (game.tutorialDemo && game.tutorialCountdownUntil > time) {
       c.fillStyle = '#0d597246';

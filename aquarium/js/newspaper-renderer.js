@@ -1,5 +1,6 @@
 import {drawClueCard} from './clue-card-art.js?v245';
 import {beginScene} from './layout.js';
+import {centerTextY} from './render-label.js';
 import {drawExplorer,drawCarryCell} from './heroes.js?v=155';
 import {ARTICLES,NEWSROOM,NEWSPAPER} from './newspaper-core.js';
 const TAU=Math.PI*2;
@@ -7,7 +8,8 @@ const box=(c,x,y,w,h,fill,r=4)=>{c.fillStyle=fill;c.beginPath();c.roundRect(x,y,
 const stroke=(c,color='#927951',w=.8)=>{c.strokeStyle=color;c.lineWidth=w;c.stroke();};
 const line=(c,x,y,x2,y2,color,w=1)=>{c.strokeStyle=color;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.stroke();};
 const oval=(c,x,y,rx,ry,color)=>{c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill();};
-const text=(c,s,x,y,size=10,color='#345d59',align='center',weight=700)=>{c.fillStyle=color;c.font=`${weight} ${size}px sans-serif`;c.textAlign=align;c.textBaseline='alphabetic';c.fillText(s,x,y);};
+const text=(c,s,x,y,size=10,color='#345d59',align='center',weight=700,centered=false)=>{c.fillStyle=color;c.font=`${weight} ${size}px sans-serif`;c.textAlign=align;c.textBaseline='alphabetic';c.fillText(s,x,centered?centerTextY(c,s,y):y);};
+const boxText=(c,s,x,y,size,color)=>text(c,s,x,y,size,color,'center',700,true);
 export async function loadNewspaperAssets(character){
  const images={},files=[['newspaper-v130/photos-a.webp','photos-a'],['newspaper-v130/photos-b.webp','photos-b'],['newspaper-v311/room.webp','room'],...['photos','giraffe'].map(n=>['newspaper/'+n+'.webp',n]),['robot/'+character.id+'-work.webp','carry'],...['walk','idle'].map(n=>['hero-v153/'+character.id+'-'+n+'.webp',character.id+'-'+n+'.webp'])];
  await Promise.all(files.map(([file,key])=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{images[key]=im;resolve();};im.onerror=()=>reject(Error('신문사 그림: '+file));im.src=new URL('../assets/'+file,import.meta.url).href;})));return images;
@@ -74,10 +76,10 @@ export class NewspaperRenderer{
   const slots=[{key:'photo',xx:x-72,ww:55},{key:'title',xx:x-11,ww:83}];
   for(const {key,xx,ww} of slots){const red=b.errorFields.includes(key),mat=b[key];box(c,xx,y+70,ww,47,mat?'#fffaf0':red?'#f7e0cd':'#e4e8d7',3);stroke(c,red?'#bd7359':selected&&g.carried.some(m=>m.kind===key)?'#b49552':'#b4bba1',.9);
    if(mat){if(key==='photo')this.photo(c,mat.article,xx+3,y+73,ww-6,41);else this.articles[mat.article].title.forEach((s,i)=>text(c,s,xx+ww/2,y+88+i*13,9.6,'#3c5e56'));}
-   else{text(c,key==='photo'?'사진':'제목',xx+ww/2,y+98,10,red?'#a05e48':'#83907b');}
+   else{boxText(c,key==='photo'?'사진':'제목',xx+ww/2,y+93.5,10,red?'#a05e48':'#83907b');}
   }
   if(['correcting','printing','published'].includes(b.status)){
-   box(c,x-66,y+118,132,13,b.status==='correcting'?'#b1765b':'#477d6c',3);text(c,b.status==='correcting'?'교정 중 · '+Math.ceil(Math.max(0,3-b.age))+'초':b.status==='printing'?'인쇄 중…':'발행 완료!',x,y+127,8.2,'#fff2ce');
+   box(c,x-66,y+118,132,13,b.status==='correcting'?'#b1765b':'#477d6c',3);boxText(c,b.status==='correcting'?'교정 중 · '+Math.ceil(Math.max(0,3-b.age))+'초':b.status==='printing'?'인쇄 중…':'발행 완료!',x,y+124.5,8.2,'#fff2ce');
   }else if(selected){oval(c,x,294,26,5,'#cbac6145');}
  }
  hero(c,g,character){
@@ -108,9 +110,9 @@ export class NewspaperRenderer{
   const last=g.publishedArticles?.at(-1)??null;
   this.printer(c,195,128,66,printing?.age??0,!!printing,printing?.article??last);
   for(const b of g.boards)this.board(c,g,b);
-  this.belt(c,g);box(c,331,316,38,18,'#729280',3);stroke(c,g.held&&g.returnNear()?'#d3a752':'#4c7565');box(c,334,318,32,8,'#d4d0a9',2);text(c,'반납',350,332,8,'#fff3d2');this.hero(c,g,character);this.action(c,g);
+  this.belt(c,g);box(c,331,316,38,18,'#729280',3);stroke(c,g.held&&g.returnNear()?'#d3a752':'#4c7565');box(c,334,318,32,8,'#d4d0a9',2);boxText(c,'반납',350,330,8,'#fff3d2');this.hero(c,g,character);this.action(c,g);
   for(const e of g.effects){const u=e.age/1.5;c.save();c.globalAlpha=Math.min(1,(1-u)*3);c.translate(e.x,e.y-u*53);drawClueCard(c,0,0,22,30);c.restore();}
-  if(g.bagActive){box(c,13,446,104,19,'#fcf0cce8',5);text(c,'취재 가방 · '+g.carried.length+' / 2',65,459,9,'#7d6d40');}
+  if(g.bagActive){box(c,13,446,104,19,'#fcf0cce8',5);boxText(c,'취재 가방 · '+g.carried.length+' / 2',65,455.5,9,'#7d6d40');}
   c.restore();
  }
  entrance(c){this.printer(c,130,190,226,0,false,0);}

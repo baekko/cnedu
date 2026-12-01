@@ -1,6 +1,7 @@
 import {drawClueCard} from './clue-card-art.js?v245';
 import {hasSource} from './clue-order.js';
 import {beginScene} from './layout.js';
+import {centerTextY} from './render-label.js';
 import {drawExplorer,drawCarryCell} from './heroes.js?v=155';
 import {drawRepair} from './robot-repair-art.js';
 import {LAB,PARTS,ROBOT_MODELS,REPAIRS} from './robot-core.js';
@@ -41,7 +42,8 @@ export class RobotRenderer{
    c.fillStyle='#fff2d6';c.beginPath();c.moveTo(s.x-5,y+32);c.lineTo(s.x,y+38);c.lineTo(s.x+5,y+32);c.fill();
    list.forEach((kind,i)=>{const px=x+19+i*27;this.part(c,kind,px,y+16,24);if(s.installed.includes(kind)){c.fillStyle='#477e6a';c.beginPath();c.arc(px+7,y+24,6,0,TAU);c.fill();c.strokeStyle='#fff3ce';c.lineWidth=1.5;c.beginPath();c.moveTo(px+4,y+24);c.lineTo(px+6,y+26);c.lineTo(px+10,y+21);c.stroke();}});
   }
-  rounded(c,s.x-28,s.y+17,56,16,'#315a5d',5);c.fillStyle='#eed7a4';c.font='bold 7px sans-serif';c.textAlign='left';c.fillText('0'+(s.id+1),s.x-23,s.y+28);
+  const label='0'+(s.id+1);
+  rounded(c,s.x-28,s.y+17,56,16,'#315a5d',5);c.fillStyle='#eed7a4';c.font='bold 7px sans-serif';c.textAlign='left';c.fillText(label,s.x-23,centerTextY(c,label,s.y+25));
   for(let i=0;i<3;i++){const lit=hasSource(g,s.id*3+i+1);c.fillStyle=lit?'#e9c771':'#587c77';c.beginPath();c.arc(s.x-1+i*9,s.y+25,2.8,0,TAU);c.fill();if(lit){c.fillStyle='#fff0b4';c.beginPath();c.arc(s.x-1+i*9,s.y+24,1,0,TAU);c.fill();}}
   if(done){c.fillStyle='#7caa85';c.beginPath();c.arc(s.x,s.y-30,12,0,TAU);c.fill();c.strokeStyle='#fff1c1';c.lineWidth=2.4;c.beginPath();c.moveTo(s.x-6,s.y-30);c.lineTo(s.x-1,s.y-25);c.lineTo(s.x+7,s.y-35);c.stroke();}
   if(working){const f=g.job.age/g.job.duration;rounded(c,s.x-26,s.y+36,52,4,'#718b7c',2);rounded(c,s.x-26,s.y+36,52*f,4,'#ffe4a2',2);for(let i=0;i<3;i++){const a=g.elapsed*10+i*TAU/3,r=9+(g.elapsed*30+i*6)%15;c.fillStyle=i%2?'#fff0bb':'#e9b964';c.fillRect(s.x+Math.cos(a)*r,s.y-23+Math.sin(a)*r*.6,2,2);}}

@@ -1,5 +1,6 @@
 import {stampTarget} from './dessert-finishing.js';
 import {FINISH_SPRITES} from './dessert-art-sprites.js?v311';
+import {centerTextY} from './render-label.js';
 let finishingAtlas=null;
 export function setFinishingAtlas(image){finishingAtlas=image;}
 export const hasFinishingAtlas=()=>!!finishingAtlas;
@@ -13,7 +14,7 @@ const oval=(c,x,y,rx,ry,color)=>{c.fillStyle=color;c.beginPath();c.ellipse(x,y,r
 function gradient(c,x,y,r,stops){const g=c.createRadialGradient(x-r*.3,y-r*.4,r*.03,x,y,r);for(const [p,col]of stops)g.addColorStop(p,col);return g;}
 function round(c,x,y,w,h,r,fill,stroke){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.stroke();}}
 function curve(c,pts,color,width=1){c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.beginPath();c.moveTo(pts[0],pts[1]);c.bezierCurveTo(...pts.slice(2));c.stroke();}
-function label(c,s,x,y,size=9,color='#dce9dc'){c.font=`700 ${size}px sans-serif`;c.fillStyle=color;c.textAlign='center';c.fillText(s,x,y);}
+function label(c,s,x,y,size=9,color='#dce9dc'){c.font=`700 ${size}px sans-serif`;c.fillStyle=color;c.textAlign='center';c.fillText(s,x,centerTextY(c,s,y));}
 function mat(c,height=132){
  round(c,3,3,294,height-6,11,'#224954','#e7d2a3');
  c.strokeStyle='#56787d';c.lineWidth=.5;for(let x=15;x<296;x+=14){c.beginPath();c.moveTo(x,8);c.lineTo(x,height-7);c.stroke();}for(let y=14;y<height-4;y+=14){c.beginPath();c.moveTo(8,y);c.lineTo(292,y);c.stroke();}
@@ -108,8 +109,8 @@ export function drawFinishing(c,t){
    }
   }
  }else{
-  round(c,32,10,236,35,7,'#f4e5c7','#c9ae80');label(c,'견본',57,31,9,'#7c6046');
-  t.pattern.forEach((f,i)=>{drawFruit(c,f,110+i*55,27,.76);if(i<2)label(c,'›',138+i*55,31,12,'#a78760');});tart(c,t.marks,t.step);
+  round(c,32,10,236,35,7,'#f4e5c7','#c9ae80');label(c,'견본',57,27.5,9,'#7c6046');
+  t.pattern.forEach((f,i)=>{drawFruit(c,f,110+i*55,27.5,.76);if(i<2)label(c,'›',138+i*55,27.5,12,'#a78760');});tart(c,t.marks,t.step);
  }
  c.restore();
 }

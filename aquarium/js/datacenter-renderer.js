@@ -33,7 +33,7 @@ export class DataCenterRenderer extends FieldRenderer{
   }
   for(const [i,r]of DATA_RECEIVERS.entries()){
    const wanted=g.file.targets.some((t,piece)=>t===i&&!g.file.received.includes(piece));
-   box(c,r.x-32,137,64,17,wanted?'#fff4dcee':'#edf0e8dd',3);text(c,symbols[i],r.x-23,145,9,r.color);text(c,r.name,r.x+5,145,8,'#4e645e');
+   box(c,r.x-32,137,64,17,wanted?'#fff4dcee':'#edf0e8dd',3);text(c,symbols[i],r.x-23,145.5,9,r.color);text(c,r.name,r.x+5,145.5,8,'#4e645e');
    if(wanted){c.strokeStyle=r.color;c.lineWidth=2;c.beginPath();c.roundRect(r.x-32,137,64,17,3);c.stroke();}
   }
   for(const v of DATA_VIRUSES){
@@ -56,17 +56,17 @@ export class DataCenterRenderer extends FieldRenderer{
    text(c,symbols[p.target],p.x+9.5,p.y+7.5,7,'#fffdf1');
   }
   const layers=g.levers.map(l=>({y:l.y,draw:()=>{this.prop(c,l.state?'leverRight':'leverLeft',l.x,l.y,30);if(g.nearbyLever===l){c.strokeStyle='#527b71';c.lineWidth=1.4;c.beginPath();c.ellipse(l.x,l.y+2,19,6,0,0,TAU);c.stroke();}}}));
-  layers.push({y:445,draw:()=>{this.prop(c,'source',195,445,38);box(c,166,448,58,14,'#fff2d9ee',3);text(c,'전송 단말기',195,455,8,'#61786b');const waiting=g.packets.find(p=>p.wait>0);if(waiting){box(c,208,409,80,17,'#fff3dced',4);text(c,'다음 '+DATA_RECEIVERS[waiting.target].name.slice(0,2)+' · '+waiting.wait.toFixed(1)+'초',248,418,8,'#627269');}}});
+  layers.push({y:445,draw:()=>{this.prop(c,'source',195,445,38);box(c,166,448,58,14,'#fff2d9ee',3);text(c,'전송 단말기',195,455,8,'#61786b');const waiting=g.packets.find(p=>p.wait>0);if(waiting){box(c,208,409,80,17,'#fff3dced',4);text(c,'다음 '+DATA_RECEIVERS[waiting.target].name.slice(0,2)+' · '+waiting.wait.toFixed(1)+'초',248,417.5,8,'#627269');}}});
   layers.push({y:g.player.y,draw:()=>{if(g.work){oval(c,g.player.x,g.player.y+1,11,3.5,'#33473a2c');drawPlayerAction(c,this.images,character,g.player,'leverUp',Math.min(3,Math.floor(g.workAge/.115)));}else this.hero(c,g,character);}});layers.sort((a,b)=>a.y-b.y).forEach(l=>l.draw());
   for(const v of DATA_VIRUSES)if(g.isVirusCleared(v)){const a=DATA_NODES[v.edge[0]],b=DATA_NODES[v.edge[1]],x=(a.x+b.x)/2,y=(a.y+b.y)/2;oval(c,x,y,7,7,'#ecf9eae6');text(c,'✓',x,y,9,'#488975');}
   for(const e of g.effects)if(e.type==='dataCleanse'&&e.age<.9){c.save();c.strokeStyle='#c7fff0';c.globalAlpha=1-e.age/.9;c.lineWidth=8*(1-e.age/.9)+2;for(const edge of e.route){const a=DATA_NODES[edge[0]],b=DATA_NODES[edge[1]];c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();}c.restore();}
   box(c,12,10,366,43,'#fff2dcef',7);
-  const f=g.file;this.record(c,f.symbol,20,15,34);text(c,(f.id+1)+'/9 · '+f.name,62,23,11,'#49675f','left');
-  const path=DATA_RECEIVERS[g.connectedServer];box(c,246,16,121,17,'#e5eee4',4);text(c,'현재 길 → '+path.name,306,25,8,'#536e65');
-  text(c,'목적지',62,41,9,'#64776e','left');
+  const f=g.file;this.record(c,f.symbol,20,15,34);text(c,(f.id+1)+'/9 · '+f.name,62,22.5,11,'#49675f','left');
+  const path=DATA_RECEIVERS[g.connectedServer];box(c,246,16,121,17,'#e5eee4',4);text(c,'현재 길 → '+path.name,306,24.5,8,'#536e65');
+  text(c,'목적지',62,40.5,9,'#64776e','left');
   for(const[i,target]of f.targets.entries()){
    const x=107+i*127,r=DATA_RECEIVERS[target],done=f.received.includes(i);
-   text(c,(f.targets.length===2?(i?'둘째 ':'첫째 '):'')+symbols[target]+' '+r.name+(done?' ✓':''),x,41,9,done?'#718676':r.color,'left');
+   text(c,(f.targets.length===2?(i?'둘째 ':'첫째 '):'')+symbols[target]+' '+r.name+(done?' ✓':''),x,40.5,9,done?'#718676':r.color,'left');
   }
 
   this.end(c,g,false);

@@ -9,6 +9,7 @@ import {cinemaScene} from './cinema-scenes.js?v180';
 import {drawCinemaRain} from './cinema-rain.js?v180';
 import {drawCinemaPanorama,drawCinemaAmbience,drawCinemaConsequences} from './cinema-effects.js?v180';
 import {drawCinemaStory} from './cinema-story-renderer.js?v180';
+import {centerTextY} from './render-label.js';
 const asset=path=>new URL('../assets/'+path,import.meta.url).href;
 // Register the hands to the two armrests of the middle foreground seat.
 // Its position also keeps the viewer below the four answer choices.
@@ -26,7 +27,8 @@ export async function loadCinemaAssets(character){
 function lines(c,s,x,y,width,size=11,color='#fff1d0',max=2){
  c.font='700 '+size+'px sans-serif';c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';let line='',out=[];
  for(const word of s.split(' ')){const next=line?line+' '+word:word;if(line&&c.measureText(next).width>width){out.push(line);line=word;}else line=next;}if(line)out.push(line);
- out.slice(0,max).forEach((v,i)=>c.fillText(v,x,y+i*(size+4)));
+ const visible=out.slice(0,max);
+ visible.forEach((v,i)=>c.fillText(v,x,centerTextY(c,v,y+(i-(visible.length-1)/2)*(size+4))));
 }
 export class CinemaRenderer extends FieldRenderer{
  film(c,film,age,screen=CINEMA_SCREEN){
@@ -128,8 +130,8 @@ export class CinemaRenderer extends FieldRenderer{
  copy(c,g){
   if(g.phase==='feedback'||g.ended&&g.feedback){
    box(c,25,243,340,27,g.feedback.correct?'#e7f4e7f5':'#fae9cef5',7);
-   text(c,(g.feedback.correct?'맞았어요!  ':'정답은 ')+g.feedback.title,195,256,11,g.feedback.correct?'#426a54':'#815137');
-  }else if(g.hintShown){box(c,25,240,340,31,'#fff3d5f5',7);lines(c,g.film.hint,195,248,320,10,'#69523b',2);}
+   text(c,(g.feedback.correct?'맞았어요!  ':'정답은 ')+g.feedback.title,195,256.5,11,g.feedback.correct?'#426a54':'#815137');
+  }else if(g.hintShown){box(c,25,240,340,31,'#fff3d5f5',7);lines(c,g.film.hint,195,255.5,320,10,'#69523b',2);}
   else{const left=Math.max(0,3-g.clipAge);text(c,g.phase==='watch'?`${Math.max(1,Math.ceil(left))}초 뒤에 보기가 나와요`:'어떤 영화일까요?',195,256,11,'#f8e4ba');}
   if(!g.choicesVisible&&!g.ended)return;
   const b=CINEMA_CHOICES;

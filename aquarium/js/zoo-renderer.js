@@ -7,6 +7,7 @@ import {ANIMAL_ART} from './zoo-approved-art.js?v317';
 import {HIPPO_CELL,hippoFrameIndex,hippoSink} from './zoo-hippo-motion.js?v317';
 import {heroPose,heroPoint,releasePoint} from './zoo-hero-pose.js?v=155';
 import {drawZooScenery,drawHippoWake,waterHeight} from './zoo-scenery.js?v315';
+import {centerTextY} from './render-label.js';
 const TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const ellipse=(c,x,y,rx,ry,color)=>{c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill();};
 const line=(c,x,y,xx,yy,color,w=1)=>{c.strokeStyle=color;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(x,y);c.lineTo(xx,yy);c.stroke();};
@@ -115,14 +116,14 @@ export class ZooRenderer{
     c.save();c.strokeStyle=a.attention>0?'#d8ad4a':'#fef4c6';c.lineWidth=1.1;
     c.setLineDash([3,4]);c.beginPath();c.arc(p.target.x,p.target.y,p.radius+3,0,TAU);c.stroke();c.restore();
    }
-   const signX=s.start+353;line(c,signX,423,signX,407,'#8f805e',3);box(c,signX-22,405,44,16,'#fff0d0',5);c.font='bold 9px sans-serif';c.fillStyle='#68826b';c.textAlign='center';c.textBaseline='middle';c.fillText(s.name,signX,413);
+   const signX=s.start+353;line(c,signX,423,signX,407,'#8f805e',3);box(c,signX-22,405,44,16,'#fff0d0',5);c.font='bold 9px sans-serif';c.fillStyle='#68826b';c.textAlign='center';c.textBaseline='middle';c.fillText(s.name,signX,centerTextY(c,s.name,413));
    if(a.fed>=2){ellipse(c,s.start+370,467,16,10,'#e8c87966');line(c,s.start+362,467,s.start+378,467,'#8b8653',2);line(c,s.start+373,462,s.start+378,467,'#8b8653',2);line(c,s.start+373,472,s.start+378,467,'#8b8653',2);}
   }
   if(g.lastTrail){c.save();c.globalAlpha=(1-g.lastTrail.age/2)*.32;for(let i=0;i<g.lastTrail.points.length;i+=3){const p=g.lastTrail.points[i];ellipse(c,p.x,p.y,1.2,1.2,'#a07e55');}c.restore();}
   if(g.active.fed<2&&!g.ended&&g.inFeedSpot){const pts=g.preview;for(let i=0;i<pts.length;i++){const p=pts[i];ellipse(c,p.x,p.y,i%3===0?1.8:1.2,i%3===0?1.8:1.2,g.charging?'#fff8d7e8':'#f9f3d3a8');}const end=pts.at(-1);if(end&&g.charging){c.strokeStyle='#a58a50aa';c.lineWidth=1;c.beginPath();c.ellipse(end.x,end.y,7,3,0,0,TAU);c.stroke();}}
   const p=g.player;ellipse(c,p.x,p.y+1,12,3.5,'#877b5a35');this.hero(c,character,p,SIDE_HERO_SIZE,g.charging,g.active.fed<2?g.active.spec.food:null);
   for(const b of g.shots){for(let j=Math.max(0,b.trail.length-5);j<b.trail.length;j++){const q=b.trail[j];ellipse(c,q.x,q.y,1.6,1.6,'#f9ecbc55');}this.food(c,b.food,b.x,b.y,11*SIDE_HERO_SIZE/72,b.sliding?0:Math.sin(b.age*5)*.35);}
-  if(g.charging){const xx=p.x-32,yy=p.y-88;box(c,xx-2,yy-12,80,26,'#fff3d9ed',6);c.fillStyle='#5b7f70';c.font='bold 9px sans-serif';c.textAlign='left';c.fillText('힘 '+Math.round(g.charge*100)+'%',xx+3,yy-3);box(c,xx+3,yy+2,68,5,'#d6d6b8',3);box(c,xx+3,yy+2,Math.max(2,68*g.charge),5,'#6f9a7a',3);}
+  if(g.charging){const xx=p.x-32,yy=p.y-88,label='힘 '+Math.round(g.charge*100)+'%';box(c,xx-2,yy-12,80,26,'#fff3d9ed',6);c.fillStyle='#5b7f70';c.font='bold 9px sans-serif';c.textAlign='left';c.fillText(label,xx+3,centerTextY(c,label,yy-5));box(c,xx+3,yy+2,68,5,'#d6d6b8',3);box(c,xx+3,yy+2,Math.max(2,68*g.charge),5,'#6f9a7a',3);}
   for(const e of g.effects){const k=e.age/(e.duration||1.3);c.save();c.globalAlpha=1-k;if(e.kind==='heart'){this.heart(c,e.x,e.y-12-k*36,.7,'#df927f');for(let j=0;j<4;j++)ellipse(c,e.x+Math.cos(j*TAU/4)*k*26,e.y-15+Math.sin(j*TAU/4)*k*26,2,2,'#eed086');}else if(e.kind==='card'){this.card(c,e.id,e.x,e.y-k*45,30);}else{for(let j=0;j<6;j++){const a=j*TAU/6;ellipse(c,e.x+Math.cos(a)*k*24,e.y-12*Math.sin(k*Math.PI)+Math.sin(a)*k*5,2*(1-k)+.5,1.4,e.kind==='splash'||e.kind==='ice'?'#e7f5e9':'#d2b079');}}c.restore();}
   c.restore();
   box(c,78,8,234,26,'#fff8eaf5',12);
@@ -133,12 +134,12 @@ export class ZooRenderer{
   }
   const a=active,s=a.spec,name=s.name+(a.fed>=2?(usesCoinRewards()?' · 금화 획득':' · 단서 획득'):'');
   box(c,112.5,41,165,25,'#fff8ecf7',11);
-  c.fillStyle='#36574a';c.font='bold 11px sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillText(name,125.5,54);
+  c.fillStyle='#36574a';c.font='bold 11px sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillText(name,125.5,centerTextY(c,name,53.5));
   if(a.fed<2)for(let i=0;i<2;i++){
    ellipse(c,242+i*16,54,6,6,i<a.fed?'#577f60':'#ddd8c4');
-   if(i<a.fed){c.fillStyle='#fff9e6';c.font='8px sans-serif';c.textAlign='center';c.fillText('✓',242+i*16,54);}
+   if(i<a.fed){c.fillStyle='#fff9e6';c.font='8px sans-serif';c.textAlign='center';c.fillText('✓',242+i*16,centerTextY(c,'✓',54));}
   }
-  if(a.attention>0){box(c,137,100,116,21,'#f5d886dd',10);c.fillStyle='#6b714e';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText('기다려요 '+a.attention.toFixed(1)+'초',195,111);}
+  if(a.attention>0){const label='기다려요 '+a.attention.toFixed(1)+'초';box(c,137,100,116,21,'#f5d886dd',10);c.fillStyle='#6b714e';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText(label,195,centerTextY(c,label,110.5));}
   const pose=animalPose(a);
   let phase=pose.phase;
   if(aimHint&&a.chew===0&&a.attention<=0){
@@ -147,8 +148,8 @@ export class ZooRenderer{
    else if(!pose.ready)phase='돌아오면 입을 겨냥해요';
    else phase=s.kind==='giraffe'?'↑로 각도를 높이고 길게 눌러요':'입의 점선 원을 겨냥해요';
   }
-  box(c,89,72,212,22,pose.open?'#e8efdbf5':'#fff5e3f5',9);c.fillStyle=pose.open?'#385d42':'#69583f';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText(phase,195,84);
-  if(g.elapsed<5||(aimHint&&g.inFeedSpot&&a.fed===0)){box(c,65,474,260,19,'#fff6dfdb',9);c.fillStyle='#648471';c.font='bold 9px sans-serif';c.textAlign='center';c.fillText('↑↓ 각도 · 던지기를 누르다 놓아요',195,484);}
+  box(c,89,72,212,22,pose.open?'#e8efdbf5':'#fff5e3f5',9);c.fillStyle=pose.open?'#385d42':'#69583f';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText(phase,195,centerTextY(c,phase,83));
+  if(g.elapsed<5||(aimHint&&g.inFeedSpot&&a.fed===0)){const label='↑↓ 각도 · 던지기를 누르다 놓아요';box(c,65,474,260,19,'#fff6dfdb',9);c.fillStyle='#648471';c.font='bold 9px sans-serif';c.textAlign='center';c.fillText(label,195,centerTextY(c,label,483.5));}
   c.restore();
  }
 }

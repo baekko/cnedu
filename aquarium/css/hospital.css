@@ -197,6 +197,10 @@
   background: #cbeadd;
 }
 
+.vet-step-buttons button[data-vet-delta="1"] span {
+  transform: translateY(-1px);
+}
+
 .vet-key-tip {
   display: none;
   margin: 9px 0 0;
