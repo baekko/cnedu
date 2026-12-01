@@ -1,25 +1,27 @@
-// The image, answer and hints are configured together for City Hall.
-import {PURSUIT} from './pursuit-game.js?v243';
-import {CITYHALL} from './cityhall-core.js';
-import {MEMORY} from './memory-core.js?v211';
-import {CINEMA} from './cinema-core.js?v268';
-import {GYM} from './gym-core.js?v307';
-import {POSTAL} from './postal-core.js?v268';
-import {HOSPITAL} from './hospital-core.js?v298';
-import {OBSERVATORY} from './observatory-core.js';
+export const ANIMAL_CLUE_PROMPT='조합한 그림 속 동물의 이름은 무엇일까요?';
+
+// Places already using an animal puzzle keep their original picture and hints.
 export const CLUE_PUZZLES=Object.freeze({
- observatory:{...OBSERVATORY,image:'observatory/telescope.webp',prompt:'멀리 있는 별을 관측하는 그림 속 기구의 이름은 무엇일까요?'},
- hospital:{...HOSPITAL,image:'hospital/stethoscope.webp',prompt:'동물의 심장이나 숨소리를 들을 때 쓰는 그림 속 도구의 이름은 무엇일까요?',answer:'청진기',hints:['수의사가 동물의 몸에 대고 소리를 듣는 도구예요.','한쪽은 양쪽 귀에 끼우고, 반대쪽에는 둥근 판이 붙어 있어요.','청진기']},
- postal:{...POSTAL,image:'postal/mailbox.webp',prompt:'배달원이 집 앞에서 편지를 넣는 이 물건의 이름은 무엇일까요?'},
- pursuit:{...PURSUIT,image:'pursuit/handcuffs.webp',prompt:'경찰이 체포할 때 두 손목에 채우는 이 도구의 이름은 무엇일까요?'},
- memory:{...MEMORY,image:'memory-lab/album.webp',prompt:'찍은 사진을 붙여 모아 두는 이 물건은 무엇일까요?'},
- cinema:{...CINEMA,image:'cinema/projector.webp',prompt:'스크린에 영화를 비추는 이 기계의 이름은 무엇일까요?'},
- cityhall:{...CITYHALL,image:'cityhall/seal.webp',prompt:'그림 속 결재 도구의 이름은 무엇일까요?'},
- gym:{...GYM,image:'gym-v161/whistle.webp',prompt:'그림 속 심판 도구의 이름은 무엇일까요?'},
+ dessert:{image:'pig.webp',answer:'돼지',hints:['둥글고 납작한 주둥이와 짧은 다리가 있어요.','꿀꿀 울고, 꼬리가 동그랗게 말린 모습으로 자주 그려요.']},
+ detective:{image:'tiger.webp',answer:'호랑이',hints:['사자처럼 몸집이 큰 고양잇과 동물이에요.','주황색 털에 검은 줄무늬가 있고, 옛이야기에서 곶감을 무서워해요.']},
+ monastery:{image:'turtle.webp',answer:'거북이',aliases:['거북'],hints:['몸을 감싸는 단단한 등딱지가 있어요.','동화에서 토끼와 달리기 경주를 한 동물이에요.']},
+ photo:{image:'dog.webp',answer:'강아지',aliases:['개'],hints:['사람과 산책하는 모습을 자주 볼 수 있어요.','반가우면 꼬리를 흔들고 멍멍 짖어요.']},
+ observatory:{image:'frog.webp',answer:'개구리',hints:['물가에서 살고, 긴 뒷다리로 멀리 뛰어요.','새끼 때는 올챙이라고 불러요.']},
+ datacenter:{image:'monkey.webp',answer:'원숭이',hints:['손으로 물건이나 나뭇가지를 잘 잡아요.','나무를 잘 타고, 동화에서 바나나를 들고 자주 나오는 동물이에요.']},
+ cityhall:{image:'rhino.webp',answer:'코뿔소',hints:['몸집이 크고 피부가 두꺼운 동물이에요.','코 위에 크고 뾰족한 뿔이 있어요.']},
+ gym:{image:'ostrich.webp',answer:'타조',hints:['목과 다리가 길고 몸집이 아주 큰 새예요.','날지 못하지만 두 다리로 빠르게 달려요.']},
+ cinema:{image:'shark.webp',answer:'상어',hints:['바다에 사는 물고기로, 종류에 따라 몸집이 아주 커요.','뾰족한 이빨이 여러 줄 있고, 헤엄칠 때 등지느러미가 물 위로 보이기도 해요.']},
+ memory:{image:'sheep.webp',answer:'양',hints:['풀을 먹고, 몸이 복슬복슬한 털로 덮여 있어요.','매애 하고 울고, 이 동물의 털로 따뜻한 옷을 만들어요.']},
+ pursuit:{image:'horse.webp',answer:'말',hints:['목 뒤로 긴 갈기가 늘어지고, 발굽이 있어요.','사람을 등에 태우고 달릴 수 있고, 히힝 하고 울어요.']},
+ postal:{image:'duck.webp',answer:'오리',hints:['부리가 납작하고, 물갈퀴가 있어 헤엄을 잘 쳐요.','꽥꽥 울고, 땅 위에서는 뒤뚱뒤뚱 걸어요.']},
+ hospital:{image:'cat.webp',answer:'고양이',hints:['뾰족한 귀와 긴 수염이 있고 발걸음이 조용해요.','야옹 하고 울고, 앞발로 물건을 톡톡 건드리기도 해요.']},
 });
-const cache=new Map();
-export async function prepareCluePuzzle(root,place){
- const spec=CLUE_PUZZLES[place];if(!spec)return;
- if(!cache.has(place))cache.set(place,new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>{const c=document.createElement('canvas');c.width=c.height=600;const ctx=c.getContext('2d');ctx.fillStyle='#ede1c8';ctx.fillRect(0,0,600,600);const k=540/Math.max(image.width,image.height);ctx.drawImage(image,(600-image.width*k)/2,(600-image.height*k)/2,image.width*k,image.height*k);resolve(c.toDataURL('image/png'));};image.onerror=()=>{cache.delete(place);reject(Error('단서 그림을 불러오지 못했어요.'));};image.src=new URL('../assets/'+spec.image,import.meta.url).href;}));
- root.style.setProperty('--configured-clue-image',`url("${await cache.get(place)}")`);
+
+export function applyCluePuzzle(root,place){
+ const spec=CLUE_PUZZLES[place];
+ root.classList.toggle('configured-puzzle',!!spec);
+ if(spec){
+  const image=new URL('../assets/animal-clues/'+spec.image,import.meta.url);
+  root.style.setProperty('--configured-clue-image',`url("${image.href}")`);
+ }else root.style.removeProperty('--configured-clue-image');
 }

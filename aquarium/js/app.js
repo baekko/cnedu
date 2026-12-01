@@ -17,7 +17,7 @@ import {CinemaUI,syncCinemaStats} from './cinema-ui.js?v204-final40';
 import {GYM,GymGame} from './gym-core.js?v307';
 import {GymRenderer,loadGymAssets} from './gym-renderer.js?v311';
 import {isRetiredPlace,isWithdrawnResearchPlace} from './retired-places.js?v227';
-import {CLUE_PUZZLES,prepareCluePuzzle} from './clue-puzzles.js?v307';
+import {ANIMAL_CLUE_PROMPT,CLUE_PUZZLES,applyCluePuzzle} from './clue-puzzles.js?v307';
 import {DATACENTER,DataCenterGame} from './datacenter-core.js?v268';
 import {DataCenterRenderer,loadDataCenterAssets} from './datacenter-renderer.js?v307';
 import {CityHallGame,CITYHALL} from './cityhall-core.js?v=144';
@@ -323,7 +323,7 @@ function setState(next) {
   if(['title','loading','select','naming','stage'].includes(next)&&$('app').classList.contains('aligned-layout'))layout.measure(activePlace);
   cinemaUI?.render(game,isCinema()&&next==='playing');
   if(!isCinema())document.querySelector('#game-ui .timer .hud-label').textContent=isPursuit()?'남은 비행':'남은 시간';
-  $('app').classList.toggle('configured-puzzle',!!CLUE_PUZZLES[activePlace]);
+  applyCluePuzzle($('app'),arcadeMode?null:activePlace);
   $('app').classList.toggle('field-mode',isField());$('app').classList.toggle('photo-mode',isPhoto());$('app').classList.toggle('observatory-mode',isObservatory());for(const id of ['datacenter','gym','cinema','memory','pursuit','postal','hospital'])$('app').classList.toggle(id+'-mode',activePlace===id);
   $('field-act').disabled=next!=='playing';
   for(const dir of ['up','down'])document.querySelector('.dir.'+dir).disabled=isMonastery()&&next!=='playing';
@@ -1299,7 +1299,7 @@ function drawClues(container) {
   ).join('');
 }
 function openPuzzle(){
-  document.querySelector('.puzzle-placeholder').textContent=CLUE_PUZZLES[activePlace]?.prompt||(isDataCenter()?'완성한 그림 속 컴퓨터의 이름을 찾아보세요.':isField()?(isPhoto()?'완성한 그림 속 촬영 도구의 이름을 찾아보세요.':'완성한 그림 속 원예 도구의 이름을 찾아보세요.'):isMonastery()?'사찰에서 소리를 내는 이 물건의 이름을 찾아보세요.':isDetective()?'증거를 모아 완성한 물건의 이름을 찾아보세요.':isDessert()?'그림 속 디저트의 이름을 찾아보세요.':'그림 조각을 모아 정답을 찾아보세요.');
+  document.querySelector('.puzzle-placeholder').textContent=CLUE_PUZZLES[activePlace]?ANIMAL_CLUE_PROMPT:'그림 조각을 모아 정답을 찾아보세요.';
   $('puzzle-grid').innerHTML=puzzleTiles(progress.clues).map(card=>
     `<div class="puzzle-tile ${card.owned?'owned':'missing'}" style="${pieceStyle(card)}" role="img" aria-label="${cardPositionLabel(card.id)} ${card.owned?'그림 조각':'빈칸'}">${card.owned?'':`<span><img src="${CLUE_CARD_URL}" alt=""><small>미수집</small></span>`}</div>`
   ).join('');
@@ -1459,6 +1459,7 @@ function showResult(result) {
    $('result-time').innerHTML=`${game.approval}<small>%</small>`;
   }
   $('answer-form').hidden=false;
+  if(CLUE_PUZZLES[activePlace])$('answer-help').textContent=ANIMAL_CLUE_PROMPT;
   $('result-total').textContent=String(progress.clues.length);
   drawClues($('clue-grid'),result.found);
   $('retry-note').textContent='이 게임을 다시 하면 단서를 새로 모아요.';
@@ -1575,7 +1576,8 @@ $('answer-form').addEventListener('submit',async event=>{
   const answer=$('answer-input').value;
   if(!answer.trim()){$('answer-help').textContent='정답을 입력해 주세요.';$('answer-input').focus();return;}
   answerBusy=true;$('answer-input').blur();unlockAudio();
-  if(checkAnswer(answer,currentPuzzle().answer)){
+  const puzzle=currentPuzzle();
+  if(checkAnswer(answer,puzzle.answer)||puzzle.aliases?.some(alias=>checkAnswer(answer,alias))){
     scores.solve(activePlace);updateResultScore();
     const nextPlace=followingPlace(activePlace);tone(523,.18);tone(659,.18,.13);tone(784,.3,.26);
     if(!nextPlace)await showMotion('correct','정답이에요!',`${placeInfo(activePlace).name}에 숨은 그림을 완성했어요.`,'지난 게임 보기',()=>{answerBusy=false;setState('result');openReplay();});
@@ -1931,7 +1933,6 @@ $('hammer-button').addEventListener('pointerdown',event=>{event.preventDefault()
 $('hammer-button').addEventListener('click',event=>{if(event.detail===0)useHammer();});
 $('interact-button').addEventListener('click',()=>{if(state==='playing'&&(isHistory()||isTemple())){unlockAudio();clearInput();game.interact();hud();}});
 async function prepareCityHall(){
- await prepareCluePuzzle($('app'),'cityhall');
  cityHallImages ||= await loadCityHallAssets(character);
  activePlace='cityhall';
  journey.cityhall ||= {phase:'title',clues:[],elapsed:0,survived:false,hintsSeen:0,run:null};
@@ -2405,7 +2406,7 @@ async function prepareDessert(){
  $('health-value').hidden=true;$('museum-colors').hidden=true;$('history-era').hidden=false;$('history-message').hidden=true;$('history-actions').hidden=true;$('museum-actions').hidden=true;
  document.querySelector('.control-label span').textContent='방향키로 이동';document.querySelector('#flash-button b').textContent='오븐 리모컨';document.querySelector('.flash-tip').textContent='오븐만 4초 정지 · 3회 사용 가능';document.querySelector('#pause-overlay .modal-lead').textContent='제한시간과 모든 오븐이 함께 멈췄어요.';
 
- applyIcons(gameInstructionList);document.querySelector('.desktop-keys').textContent='방향키 이동 · SPACE/J/E 꺼내기 · L 오븐 정지';$('ocean').setAttribute('aria-label','세 오븐의 초록 구간을 보고 완성된 디저트를 꺼내는 게임');$('dpad').setAttribute('aria-label','디저트 공방 이동 방향키');$('brief-sub').setAttribute('aria-label','선택한 캐릭터가 초록불이 켜진 오븐에서 쿠키를 꺼내는 모습');$('answer-input').value='';$('answer-help').textContent='그림 속 디저트의 이름을 입력해 보세요.';
+ applyIcons(gameInstructionList);document.querySelector('.desktop-keys').textContent='방향키 이동 · SPACE/J/E 꺼내기 · L 오븐 정지';$('ocean').setAttribute('aria-label','세 오븐의 초록 구간을 보고 완성된 디저트를 꺼내는 게임');$('dpad').setAttribute('aria-label','디저트 공방 이동 방향키');$('brief-sub').setAttribute('aria-label','선택한 캐릭터가 초록불이 켜진 오븐에서 쿠키를 꺼내는 모습');$('answer-input').value='';
 }
 async function enterDessert(){
  $('museum-enter').disabled=true;$('museum-enter').textContent='공방을 준비하는 중…';
@@ -2425,7 +2426,7 @@ async function prepareDetective(){
  syncCurrentPlaceHeaders();document.querySelector('.game-header .wordmark').textContent='PLAY THE BOOK · 16';document.querySelector('.health-stat .hud-label').textContent='남은 기회';
  $('health-value').hidden=false;$('museum-colors').hidden=true;$('history-era').hidden=true;$('history-message').hidden=true;$('history-actions').hidden=true;$('museum-actions').hidden=true;
  document.querySelector('.control-label span').textContent='시야를 피해 이동';document.querySelector('#flash-button b').textContent='태엽쥐';document.querySelector('.flash-tip').textContent='바라보는 쪽으로 소리 유인 · 3회 사용 가능';document.querySelector('#pause-overlay .modal-lead').textContent='조사 시간과 경비원의 순찰이 함께 멈췄어요.';
- applyIcons(gameInstructionList);document.querySelector('.desktop-keys').textContent='방향키 이동 · SPACE/J/E 누르고 조사 · H/K 숨기 · L 태엽쥐';$('ocean').setAttribute('aria-label','경비원의 시야를 피해 증거를 조사하는 탐정사무소');$('dpad').setAttribute('aria-label','탐정사무소 이동 방향키');$('brief-sub').setAttribute('aria-label','가구 뒤에서 움직이는 캐릭터');$('answer-input').value='';$('answer-help').textContent='증거를 모아 완성한 물건의 이름을 입력해 보세요.';
+ applyIcons(gameInstructionList);document.querySelector('.desktop-keys').textContent='방향키 이동 · SPACE/J/E 누르고 조사 · H/K 숨기 · L 태엽쥐';$('ocean').setAttribute('aria-label','경비원의 시야를 피해 증거를 조사하는 탐정사무소');$('dpad').setAttribute('aria-label','탐정사무소 이동 방향키');$('brief-sub').setAttribute('aria-label','가구 뒤에서 움직이는 캐릭터');$('answer-input').value='';
 }
 async function enterDetective(){
  $('museum-enter').disabled=true;$('museum-enter').textContent='사건 파일을 준비하는 중…';
@@ -2445,7 +2446,7 @@ async function prepareMonastery(){
  $('monastery-balance').innerHTML='<b>균형</b>';$('monastery-balance').setAttribute('aria-label','누르고 연등 균형 잡기');
  document.querySelector('.control-label span').textContent='방향키로 이동 · ↑↓ 길 바꾸기';document.querySelector('#flash-button b').textContent='바람막이';document.querySelector('.flash-tip').textContent=`5초 동안 바람 보호 · ${MONASTERY.flashes}회 사용 가능`;document.querySelector('#pause-overlay .modal-lead').textContent='제한시간과 바람, 연등의 흔들림이 함께 멈췄어요.';
 
- applyIcons(gameInstructionList);document.querySelector('.desktop-keys').textContent='← → / A D 이동 · SPACE/J/E 누르고 균형 · L 바람막이';$('ocean').setAttribute('aria-label','바람과 목교에서 연등의 균형을 잡아 아홉 불빛을 밝히는 사찰');$('dpad').setAttribute('aria-label','사찰 방향키 · 위아래로 길 바꾸기');$('brief-sub').setAttribute('aria-label','선택한 캐릭터가 연등을 들고 균형을 잡는 모습');$('answer-input').value='';$('answer-help').textContent='사찰에서 소리를 내는 이 물건의 이름은 무엇일까요?';
+ applyIcons(gameInstructionList);document.querySelector('.desktop-keys').textContent='← → / A D 이동 · SPACE/J/E 누르고 균형 · L 바람막이';$('ocean').setAttribute('aria-label','바람과 목교에서 연등의 균형을 잡아 아홉 불빛을 밝히는 사찰');$('dpad').setAttribute('aria-label','사찰 방향키 · 위아래로 길 바꾸기');$('brief-sub').setAttribute('aria-label','선택한 캐릭터가 연등을 들고 균형을 잡는 모습');$('answer-input').value='';
 }
 async function enterMonastery(){
  $('museum-enter').disabled=true;$('museum-enter').textContent='산문을 여는 중…';
@@ -2488,7 +2489,6 @@ async function fieldAssets(place){
 async function prepareField(place){
  const spec=FIELD[place],assets=await fieldAssets(place);
  if(place==='memory')await assets.loadExplorer(character);
- if(CLUE_PUZZLES[place])await prepareCluePuzzle($('app'),place);
  journey[place] ||= {phase:'title',clues:[],elapsed:0,survived:false,hintsSeen:0,room:0,flashes:spec.rules.flashes??1};
  if(place==='gym')journey[place].edition='dodgeball';
  if(place==='cinema'){journey[place].edition='moviequiz';cinemaUI ||= new CinemaUI($('cinema-choices'),i=>{if(isCinema()&&state==='playing'){advanceLiteratureInput();game.choose(i);hud();}});}
@@ -2500,7 +2500,7 @@ async function prepareField(place){
  syncCurrentPlaceHeaders();document.querySelector('.health-stat .hud-label').textContent=place==='photo'?'촬영실':place==='observatory'?'관측 상태':place==='datacenter'?'전송 중':'작업 종류';
  document.querySelector('.control-label span').textContent='방향키로 이동';document.querySelector('#flash-button b').textContent=place==='pursuit'&&arcadeMode?'추가 정보':spec.item||(place==='photo'?'자동 촬영':'');document.querySelector('.flash-tip').textContent=spec.itemTip||(place==='photo'?'피사체를 따라가 자동으로 한 장 촬영 · 1회 사용 가능':'');document.querySelector('#pause-overlay .modal-lead').textContent=place==='photo'?'제한시간과 촬영 대상이 함께 멈췄어요.':'제한시간과 작업이 함께 멈췄어요.';
  applyIcons(gameInstructionList);document.querySelector('.desktop-keys').textContent=spec.item?'방향키 / WASD 이동 · SPACE/J/E 작업 · L 아이템':'방향키 / WASD 이동 · SPACE/J/E 누르고 놓아 촬영 · 양옆 출입구로 공간 이동 · L 아이템';
- $('dpad').setAttribute('aria-label',spec.name+' 방향키');$('brief-sub').setAttribute('aria-label',spec.name+' 캐릭터');$('answer-input').value='';$('answer-help').textContent='완성한 그림 속 도구의 이름은 무엇일까요?';
+ $('dpad').setAttribute('aria-label',spec.name+' 방향키');$('brief-sub').setAttribute('aria-label',spec.name+' 캐릭터');$('answer-input').value='';
  if(place==='gym'){$('history-era').hidden=true;$('health-value').hidden=false;document.querySelector('.health-stat .hud-label').textContent='체력';syncCurrentPlaceHeaders();document.querySelector('.desktop-keys').textContent='방향키 / WASD 이동 · L 타임아웃 휘슬';document.querySelector('#pause-overlay .modal-lead').textContent='제한시간과 공이 함께 멈췄어요.';}
  if(place==='cinema'){$('health-value').hidden=true;document.querySelector('.health-stat .hud-label').textContent='상영 영화';syncCurrentPlaceHeaders();document.querySelector('.control-label span').textContent='방향키로 보기 선택';document.querySelector('.desktop-keys').textContent='방향키 보기 선택 · SPACE 결정 · L 영화 정보';document.querySelector('#pause-overlay .modal-lead').textContent='상영 중인 영화가 멈췄어요.';}
  if(place==='pursuit'){
@@ -2525,7 +2525,6 @@ async function prepareField(place){
   document.querySelector('.desktop-keys').textContent='방향키 / WASD 이동 · L 강아지 수 힌트';
   document.querySelector('#pause-overlay .modal-lead').textContent='동물들의 움직임과 시간이 함께 멈췄어요.';
   $('brief-sub').setAttribute('aria-label','캐릭터가 강아지, 고양이, 토끼를 살펴보는 모습');
-  $('answer-help').textContent='그림 속 진료 도구의 이름은 무엇일까요?';
   $('history-message').hidden=true;
  }
  if(place==='postal'){
@@ -2544,7 +2543,6 @@ async function prepareField(place){
   document.querySelector('.desktop-keys').textContent='렌즈 드래그 / 방향키 / WASD 이동 · SPACE/J/E 기록 · L 광각';
   document.querySelector('#pause-overlay .modal-lead').textContent='관측을 잠시 멈췄어요.';
   $('brief-sub').setAttribute('aria-label','캐릭터가 망원경으로 별자리를 관측하는 모습');
-  $('answer-help').textContent='그림 속 관측 기구의 이름은 무엇일까요?';
  }
 }
 async function enterField(place){
