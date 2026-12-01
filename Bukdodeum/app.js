@@ -111,7 +111,7 @@ function write(key, value, storage = localStorage) {
   try { storage.setItem(key, JSON.stringify(value)); return true; } catch { if (!localStorageWarning) { localStorageWarning = true; toast('이 브라우저에서는 진행 기록을 저장할 수 없어요.'); } return false; }
 }
 const CLASS_GUIDE = [
-  ['첫 수업 준비', '관리자 암호를 입력한 뒤 ‘반별 진행 기록’을 엽니다. 반 이름을 입력하고 ‘반 등록’을 누릅니다.'],
+  ['첫 수업 준비', '선생님 책상에서 ‘반별 진행 기록’을 엽니다. 반 이름을 입력하고 ‘반 등록’을 누릅니다.'],
   ['반과 활동 선택', '활동을 고른 뒤 해당 반의 ‘시작하기’를 누릅니다. 관리자 창이 닫히고 선택한 활동이 열립니다. 관리자 메뉴에서 현재 진행 중인 반을 확인할 수 있습니다.'],
   ['수업 중 저장', '문제를 풀거나 힌트를 열면 그 반의 기록에 자동으로 저장됩니다. 게임용의 당근·기억 점수와 수업용의 독서 도장도 함께 보관됩니다.'],
   ['다음 시간에 이어하기', '같은 기기와 브라우저에서 ‘반별 진행 기록’을 다시 엽니다. 같은 활동을 고르고 반 이름과 완료 수를 확인한 뒤 ‘이어하기’를 누릅니다.'],
@@ -142,7 +142,6 @@ function switchClass(name, mode) {
   if (name && !classLabel(name)) return adminClasses(mode.id,'이미 삭제된 반입니다.');
   if (!selectClass(name)) return;
   if (!name) return navigate('ptb.html', {}, true);
-  allow(mode);
   const visit = read(scopedKey('visit:' + mode.id), null);
   const route = visit && data.routes[visit.path];
   if (route?.mode === mode.id) {
@@ -249,8 +248,6 @@ const progress = mode => read(progressKey(mode), {});
 const metaKey = mode => scopedKey(`bdd_story_${mode.id}`);
 const meta = mode => read(metaKey(mode), {});
 const setMeta = (mode, patch) => write(metaKey(mode), {...meta(mode), ...patch});
-const allowed = mode => { try { return sessionStorage.getItem(`bdd_access_${mode.id}`) === 'yes'; } catch { return true; } };
-function allow(mode) { try { sessionStorage.setItem(`bdd_access_${mode.id}`, 'yes'); } catch {} }
 function restriction(mode) { return read(data.admin.storageKey, data.admin.defaults)[mode.id] || 0; }
 function announce(message) { $('#announcer').textContent = message; }
 function toast(message) {
@@ -352,7 +349,7 @@ function frame(content, cls = '') {
   $$('[data-portal-start]',APP).forEach(revealPortal);
   $$('[data-back]',APP).forEach(el=>el.addEventListener('click',()=>{chime();goBack(el.dataset.back)}));
   $$('[data-nav]',APP).forEach(el => el.addEventListener('click',()=>{ chime(); navigate(el.dataset.nav); }));
-  $$('[data-action="admin"]',APP).forEach(el=>el.addEventListener('click',adminLogin));
+  $$('[data-action="admin"]',APP).forEach(el=>el.addEventListener('click',adminPanel));
   $$('[data-action="record"]',APP).forEach(el=>el.addEventListener('click',()=>showRecord(currentMode)));
   $$('[data-action="sound"]',APP).forEach(el=>el.addEventListener('click',()=>{ soundOn=!soundOn; el.setAttribute('aria-pressed',soundOn); el.innerHTML=`${icon('volume')} 소리 ${soundOn?'켜짐':'꺼짐'}`; chime(); }));
   const title = $('h1',APP); if(title){title.tabIndex=-1; title.focus({preventScroll:true});}
@@ -368,7 +365,6 @@ function subtitle(text) { return `<span class="eyebrow">${esc(text)}</span>`; }
 function render() {
   currentRoute = getRoute(); currentMode = data.modes[currentRoute.mode] || null;
   document.title = currentMode?`${currentMode.title} · 북돋움`:'북돋움';
-  if(currentMode && !allowed(currentMode)) { renderGate(currentMode); return; }
   if(currentMode) write(scopedKey('bdd_last_visit'),{mode:currentMode.id,path:currentRoute.path,search:sceneURL().search});
   if (currentMode && activeClass) write(scopedKey('visit:' + currentMode.id),{path:currentRoute.path,search:sceneURL().search});
   const type = currentRoute.type;
@@ -423,9 +419,8 @@ function studentActivities(id, message='이어 할 활동을 골라 주세요.')
   }).join('')}</div>`);
   $$('[data-student-mode]',DIALOG).forEach(el => el.onclick = () => {
     const mode = data.modes[el.dataset.studentMode];
-    const start = () => classLabel(id) ? switchClass(id,mode) : studentResume();
-    if (read(scopedKey('visit:'+mode.id,id),null)) start();
-    else accessModal(mode,start);
+    if (classLabel(id)) switchClass(id,mode);
+    else studentResume();
   });
 }
 
@@ -435,12 +430,8 @@ function renderLanding() {
   $('#resume').onclick=studentResume;
 }
 function renderSelection() {
-  frame(`${header(null,{back:'index.html'})}<main id="main" class="selection-main"><div class="section-heading"><h1>활동에 맞는 책장을 골라주세요</h1></div><div class="section-label"><span>이야기를 따라가는 게임</span><i></i></div><div class="mode-list">${['rabbit','letter'].map(id=>{const m=data.modes[id];return `<button class="mode-card ${id}" data-mode="${id}"><div class="mode-art"><img src="${id==='rabbit'?art('rabbit-hub'):storyArtSource('library-emotion')}" alt="" loading="lazy"></div><div class="mode-copy"><small>${esc(m.audience)} · 게임</small><h2>${m.title}</h2><p>${id==='rabbit'?'보라토끼를 따라 거울 너머로':'책 속에 남겨진 기억과 편지'}</p><span class="mode-link">이야기 펼치기 ${icon('arrow')}</span></div></button>`}).join('')}</div><div class="section-label"><span>책과 함께하는 수업</span><i></i></div><div class="class-modes">${['eclass','mclass'].map(id=>`<button class="class-mode ${id}" data-mode="${id}"><span class="sticker-icon">${icon('book')}</span><small>독서 수업</small><h2>${id==='eclass'?'초등학생':'중·고등학생'}</h2><span>문제 책장 열기 ${icon('arrow')}</span></button>`).join('')}</div><p class="small-note">${icon('lock')} 선생님께 받은 접속 코드로 입장해요.</p></main>`,'selection-page');
-  $$('[data-mode]',APP).forEach(el=>el.onclick=()=>accessModal(data.modes[el.dataset.mode]));
-}
-function renderGate(mode) {
-  frame(`${header(mode,{showScore:false})}<main id="main" class="gate"><span class="large-seal">${icon(mode.track==='rabbit'?'rabbit':'mail')}</span>${subtitle(mode.audience)}<h1>${mode.title}</h1><p>선생님께 받은 접속 코드를 입력하고<br>책 속으로 들어오세요.</p><form id="gate-form"><label for="gate-code">접속 코드</label><input id="gate-code" type="password" inputmode="numeric" autocomplete="off" required maxlength="30"><p class="form-status" id="gate-status" role="status"></p><button class="button">책장 열기 ${icon('arrow')}</button></form></main>`);
-  $('#gate-form').onsubmit=e=>{e.preventDefault();if($('#gate-code').value.trim()===String(mode.entryCode)){allow(mode);render();}else{$('#gate-status').textContent='접속 코드를 다시 확인해 주세요.';chime('wrong');}};
+  frame(`${header(null,{back:'index.html'})}<main id="main" class="selection-main"><div class="section-heading"><h1>활동에 맞는 책장을 골라주세요</h1></div><div class="section-label"><span>이야기를 따라가는 게임</span><i></i></div><div class="mode-list">${['rabbit','letter'].map(id=>{const m=data.modes[id];return `<button class="mode-card ${id}" data-mode="${id}"><div class="mode-art"><img src="${id==='rabbit'?art('rabbit-hub'):storyArtSource('library-emotion')}" alt="" loading="lazy"></div><div class="mode-copy"><small>${esc(m.audience)} · 게임</small><h2>${m.title}</h2><p>${id==='rabbit'?'보라토끼를 따라 거울 너머로':'책 속에 남겨진 기억과 편지'}</p><span class="mode-link">이야기 펼치기 ${icon('arrow')}</span></div></button>`}).join('')}</div><div class="section-label"><span>책과 함께하는 수업</span><i></i></div><div class="class-modes">${['eclass','mclass'].map(id=>`<button class="class-mode ${id}" data-mode="${id}"><span class="sticker-icon">${icon('book')}</span><small>독서 수업</small><h2>${id==='eclass'?'초등학생':'중·고등학생'}</h2><span>문제 책장 열기 ${icon('arrow')}</span></button>`).join('')}</div></main>`,'selection-page');
+  $$('[data-mode]',APP).forEach(el=>el.onclick=()=>{const mode=data.modes[el.dataset.mode];navigate(mode.opening||mode.hub);});
 }
 function showDialog(title, html, {kind='', onClose} = {}) {
   closeDialog();returnFocus=document.activeElement;DIALOG.dataset.kind=kind;DIALOG.dataset.theme=kind!=='admin'&&currentMode?.id==='letter'?'letter':'';
@@ -450,13 +441,6 @@ function showDialog(title, html, {kind='', onClose} = {}) {
 }
 function closeDialog(){if(!DIALOG.open)return;const hint=DIALOG.dataset.kind==='hint';DIALOG.close();modalCleanup?.();modalCleanup=null;const focus=returnFocus?.isConnected?returnFocus:hint?$('#hint-button'):null;focus?.focus({preventScroll:true});}
 DIALOG.addEventListener('cancel',e=>{e.preventDefault();closeDialog();});
-function accessModal(mode, after) {
-  const finish=()=>{if(after)return after();navigate(mode.opening||mode.hub);};
-  if(allowed(mode))return finish();
-  showDialog('책장에 들어가기',`<div class="modal-seal">${icon(mode.track==='rabbit'?'rabbit':'mail')}</div><p class="dialog-lead">${esc(mode.title)}</p><form id="access-form"><label for="access-code">접속 코드</label><input id="access-code" type="password" inputmode="numeric" autocomplete="off" required maxlength="30" placeholder="선생님께 받은 코드"><p id="access-status" class="form-status" role="status"></p><button class="button">입장하기 ${icon('arrow')}</button></form>`);
-  DIALOG.dataset.theme=mode.id==='letter'?'letter':'';$('#access-code').focus();$('#access-form').onsubmit=e=>{e.preventDefault();if($('#access-code').value.trim()===String(mode.entryCode)){allow(mode);closeDialog();finish();}else{$('#access-status').textContent='접속 코드를 다시 확인해 주세요.';chime('wrong');}};
-}
-
 function slideArt(slide, ending=false, index=0) { return art((ending ? LETTER_ENDING : LETTER_OPENING)[index]); }
 function storyFlow(mode, {title, steps, onFinish, back=mode.hub, nextLabel='다음 이야기', prefix='이야기', param='s', onSkip, autoFinishCinema=false}) {
   steps = paginateStory(steps).map(s=>({...s,letter:s.letter||mode.id==='letter'}));
@@ -603,24 +587,6 @@ function adminView(title, html, {back = true, onClose} = {}) {
   const heading = $('#dialog-title');
   heading.tabIndex = -1;
   heading.focus({preventScroll:true});
-}
-function adminLogin() {
-  adminView('선생님 책상', `
-    <p class="admin-intro">관리자 암호를 입력하면 수업 자료와 게임 설정을 열 수 있어요.</p>
-    <form id="admin-access-form" class="admin-form" autocomplete="off">
-      <label for="teacher-access-code">관리자 암호</label>
-      <input id="teacher-access-code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
-      <p id="admin-status" class="form-status" role="status"></p>
-      <button class="button">관리자 메뉴 열기 ${icon('lock')}</button>
-    </form>`, {back:false});
-  const code = $('#teacher-access-code');
-  if (!CSS.supports('-webkit-text-security', 'disc')) code.type = 'password';
-  code.focus();
-  $('#admin-access-form').onsubmit = event => {
-    event.preventDefault();
-    if (code.value === String(data.admin.password)) adminPanel();
-    else $('#admin-status').textContent = '암호를 다시 확인해 주세요.';
-  };
 }
 function adminPanel() {
   const sections = [
