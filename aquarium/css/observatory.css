@@ -8,38 +8,6 @@
 #app.observatory-mode[data-screen="playing"]:has(#dpad .dir:disabled) #ocean {
   cursor: default;
 }
-#app.observatory-mode #game-ui .flash-control {
-  top: 47px;
-  right: 0;
-}
-#app.observatory-mode #game-ui #field-act {
-  top: 47px;
-  right: 48px;
-}
-#app.observatory-mode #field-act,
-#app.observatory-mode #tutorial-device [data-demo-control="field-act"] {
-  border: 2px solid #8eb4a5;
-  outline: none;
-  background: #eaf6ee;
-  color: #315b50;
-}
-#app.observatory-mode #field-act.action-ready,
-#app.observatory-mode #tutorial-device [data-demo-control="field-act"].action-ready {
-  border-color: #8aac8d;
-  background: #c2dfc6;
-  color: #315b50;
-}
-#app.observatory-mode #field-act:focus-visible {
-  outline: 3px solid #397766;
-}
-#app.observatory-mode #tutorial-device button.demo-pressed {
-  outline: 2px solid #e0f4e8 !important;
-  box-shadow: inset 0 3px 0 #278e8266, 0 0 0 3px #6fa18d !important;
-}
-#app.observatory-mode #tutorial-device button.demo-pressed::after {
-  background: #83b9a0;
-  box-shadow: 0 0 0 3px #e0f4e888;
-}
 #app.observatory-mode #history-message.danger {
   background: #fff0e4;
   color: #a83d37;

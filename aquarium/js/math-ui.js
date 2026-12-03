@@ -11,11 +11,11 @@ export class MathUI {
       <label class="math-answer-title"><span>정육면체 개수</span>
         <input class="math-guess" type="text" inputmode="none" maxlength="2" pattern="[0-9]{1,2}" autocomplete="off" value="0" aria-label="정육면체 개수">
       </label>
-      <button type="button" class="math-rotation" role="switch" aria-label="세로 회전" aria-checked="false">↔ 가로 회전</button>
       <div class="math-steps">
         <button type="button" data-math-delta="1" aria-label="개수 올리기">▴</button>
         <button type="button" data-math-delta="-1" aria-label="개수 내리기">▾</button>
       </div>
+      <button type="button" class="math-rotation" role="switch" aria-label="세로 회전" aria-checked="false">가로 회전</button>
       <button type="submit" class="math-submit">제출</button>
       <span class="math-feedback" role="status" aria-live="polite"></span>
     </form>`;
@@ -110,7 +110,7 @@ export class MathUI {
     const vertical = String(game.verticalRotation);
     if (this.rotation.getAttribute('aria-checked') !== vertical) {
       this.rotation.setAttribute('aria-checked', vertical);
-      this.rotation.textContent = game.verticalRotation ? '↕ 세로 회전' : '↔ 가로 회전';
+      this.rotation.textContent = game.verticalRotation ? '세로 회전' : '가로 회전';
     }
     if (newProblem || this.lastPainted !== game.value || document.activeElement !== this.input) {
       const value = String(game.value);
