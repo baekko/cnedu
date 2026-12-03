@@ -78,7 +78,7 @@ function sideColor(direction, low, high) {
   return 'rgb(' + low.map((v,i) => Math.round(v+(high[i]-v)*a)).join(',') + ')';
 }
 
-export function drawMathModel(c, rows, area, selectedLayer, yaw = 0, pitch = 0) {
+export function drawMathModel(c, rows, area, selectedLayer, yaw = 0, pitch = 0, framing = 0) {
   const m = modelGeometry(rows), cos = Math.cos(yaw), sin = Math.sin(yaw);
   const frontX = cos+sin, frontY = cos-sin;
   const elevation = baseElevation + pitch;
@@ -90,9 +90,11 @@ export function drawMathModel(c, rows, area, selectedLayer, yaw = 0, pitch = 0) 
   const zFace = sz > 0 ? 'top' : 'bottom';
   const projected = m.vertices.map(({x,y,z}) =>
     [horizontalUnit*(frontY*x-frontX*y), depth*(frontX*x+frontY*y)-rise*(z-m.centerZ)]);
-  // A tilted vertex moves at most one chord of its turning circle.
+  // Reserve the entire turning circle in vertical mode. The chord bound
+  // keeps vertices inside the frame while changing between the two views.
   const extraRoom = 2 * m.turnRadius * Math.abs(Math.sin(pitch / 2));
-  const yExtent = Math.min(m.turnRadius, m.uprightExtent + extraRoom);
+  const transitionExtent = m.uprightExtent + (m.turnRadius - m.uprightExtent) * framing;
+  const yExtent = Math.max(transitionExtent, Math.min(m.turnRadius, m.uprightExtent + extraRoom));
   const scale = Math.min((area.w-4)/(2*m.radius), (area.h-4)/(2*yExtent));
   c.save();
   c.translate(area.x+area.w/2, area.y+area.h/2);
@@ -179,8 +181,8 @@ export class MathRenderer extends FieldRenderer {
     c.drawImage(this.images.room,0,0,390,500);
     if (showModel) {
       const rows = game.problem.heights;
-      const {yaw, pitch} = game.modelAngles;
-      drawMathModel(c, rows, {x:51,y:92,w:288,h:game.hintShown?142:207}, game.demoLayer, yaw, pitch);
+      const {yaw, pitch, framing} = game.modelAngles;
+      drawMathModel(c, rows, {x:51,y:92,w:288,h:game.hintShown?142:207}, game.demoLayer, yaw, pitch, framing);
       if (game.hintShown) drawLayers(c, rows, {x:51,y:238,w:288});
     }
     this.hero(c, game, character);

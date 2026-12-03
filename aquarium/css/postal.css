@@ -1,86 +1,15 @@
 .postal-mode #game-ui #field-actions { display: none; }
 .postal-mode .postal-actions {
   position: absolute;
-  right: 13px;
-  bottom: 24px;
+  top: var(--dock-controls-top);
+  right: calc(var(--dock-control-size) + var(--dock-control-gap));
   display: flex;
-  gap: 8px;
   align-items: center;
+  gap: var(--dock-control-gap);
 }
-.postal-mode .flash-control {
-  inset: auto 13px 76px auto;
-  width: 140px;
-}
-.postal-mode .flash-button {
-  width: 140px;
-  height: 44px;
-  padding: 0 32px 0 10px;
-  flex-direction: row;
-  gap: 6px;
-  background: #ddeee1;
-  color: #30564d;
-  border: 1px solid #729888;
-  border-radius: 10px;
-  outline: none;
-  box-shadow: 0 2px 0 #264d445e;
-}
-.postal-mode .flash-button:active:not(:disabled) {
-  box-shadow: 0 1px 0 #264d445e;
-}
-.postal-mode .flash-button:disabled { opacity: .56; }
-.postal-mode .flash-button svg {
-  width: 19px;
-  height: 19px;
-  fill: none;
-  stroke: currentColor;
-}
-.postal-mode .flash-button b {
-  display: block;
-  margin: 0;
-  font-size: 13px;
-  white-space: nowrap;
-}
-.postal-mode .flash-count {
-  right: 7px;
-  bottom: 11px;
-  min-width: 24px;
-  padding: 1px 4px;
-  border: 0;
-  background: #3c6d60;
-  font-size: 10px;
-}
-.postal-mode .flash-count strong { font-size: 12px; }
-.postal-mode .flash-tip { display: none; }
-.postal-mode .controls-panel .control-label { display: none; }
+.postal-actions > .interact-action { position: static; }
+
 .postal-mode #history-era { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.postal-control.interact-action {
-  position: relative;
-  inset: auto;
-  width: 66px;
-  min-height: 44px;
-  font-size: 13px;
-  color: #30564d;
-  border: 1px solid #b5c9bc;
-  background: #f1eee2;
-  border-radius: 10px;
-  box-shadow: 0 2px 0 #264d445e;
-}
-#postal-map-button,
-#app.postal-mode .tutorial-device .demo-actions > [data-demo-control="postal-map-button"] {
-  padding-block: 0 2px;
-}
-.postal-control.interact-action:not(:focus-visible) { outline: none; }
-.postal-control.interact-action.action-ready {
-  background: #ddeee1;
-  border-color: #729888;
-  box-shadow: 0 0 0 2px #7abea134;
-}
-.postal-control.interact-action:disabled { opacity: .56; }
-#app.postal-mode button:focus-visible {
-  outline: 2px solid #367c72;
-  outline-offset: 2px;
-}
-#app.postal-mode #game-ui button:focus-visible { outline-color: #9ee4d3; }
 .postal-mode #history-message:not([hidden]) { color: #356454; background: #f8f4e8f5; }
 .postal-mode #history-message.postal-wrong:not([hidden]) {
   color: #8f352f;
@@ -115,44 +44,3 @@
 .postal-map-buttons > button { flex: 1; min-height: 44px; font-size: 14px; padding-block: 0 2px; }
 .postal-report .postal-miss { color: #963e37; margin: 3px 0 0; font-weight: 700; font-size: 15px; }
 .postal-report .postal-reward { margin: 12px 0 15px; color: #2d6150; font-size: 15px; font-weight: 800; }
-#app.postal-mode .tutorial-device .demo-actions > .postal-control {
-  border-color: #b5c9bc;
-  background: #f1eee2;
-  color: #30564d;
-  box-shadow: 0 2px 0 #264d445e;
-}
-#app.postal-mode .tutorial-device .demo-actions > .flash-button {
-  position: absolute !important;
-  top: -46px !important;
-  right: 0 !important;
-  width: 140px !important;
-  display: flex;
-  padding: 0 32px 0 10px;
-  border-radius: 10px;
-}
-#app.postal-mode .tutorial-device .demo-actions > .flash-button .game-icon {
-  width: 19px;
-  height: 19px;
-}
-#app.postal-mode .tutorial-device .demo-actions > .flash-button .flash-count {
-  right: 7px;
-  bottom: 11px;
-}
-#app.postal-mode .tutorial-device button.demo-pressed {
-  outline: 2px solid #70c0ac !important;
-  box-shadow: inset 0 3px 0 #278e8266 !important;
-}
-#app.postal-mode .tutorial-device button.demo-pressed::after {
-  background: #438d7c;
-  box-shadow: none;
-}
-#app.postal-mode .tutorial-arrow:not(:disabled) {
-  color: #30564d;
-  border-color: #8eb2a5;
-  background: #d8ebe2;
-  box-shadow: 0 3px 0 #83a99c;
-}
-#app.postal-mode .tutorial-arrow:active:not(:disabled) { box-shadow: 0 1px 0 #83a99c; }
-@media (prefers-reduced-motion: reduce) {
-  #app.postal-mode #tutorial-next.is-ready { outline-color: #367c72; }
-}

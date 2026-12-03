@@ -1,14 +1,13 @@
 #field-actions{display:none}
 .field-mode #field-actions{display:block}
-.field-mode .field-act{right:56px;top:44px;width:44px;height:44px;touch-action:none;font-size:12px;white-space:normal;line-height:1.2;padding:3px}
-.field-mode .field-act.action-ready{background:#c2dfc6;border-color:#eff9e6;color:#3b6d55;box-shadow:0 3px 0 #8aac8d}
+.field-mode .field-act{right:calc(var(--dock-control-size) + var(--dock-control-gap));touch-action:none;white-space:normal;line-height:1.2;padding:3px}
 .field-mode .health-pips{display:none}
 .field-mode .game-header h1{font-size:21px}
 .field-mode .history-message{font-size:11px;line-height:1.4;padding:5px 9px;background:#fff5dfee;color:#5e6f58;border-color:#c9c4a4}
 .field-mode #field-room-nav{position:absolute;left:12px;right:12px;top:calc(var(--scene-top) + 3px);height:44px;display:flex;gap:6px;align-items:center;z-index:9;pointer-events:auto}
 #field-room-nav[hidden]{display:none!important}
-#field-room-nav button{flex:none;width:44px;height:44px;border:1px solid #c0b18c;border-radius:9px;background:#fff2dbed;color:#8a785a;font-size:15px;font-weight:800;box-shadow:0 2px 0 #908d6e55;touch-action:manipulation}
-#field-room-nav button[aria-pressed=true]{background:#789d85;color:#fff5db;border-color:#eff4d7}
+#field-room-nav button{flex:none;width:44px;height:44px;border:1px solid var(--control-stroke);border-radius:9px;background:var(--control-fill);color:var(--control-ink);font-size:15px;font-weight:800;box-shadow:0 2px 0 #908d6e55;touch-action:manipulation}
+#field-room-nav button[aria-pressed=true]{background:var(--control-ready);color:var(--control-ink);border-color:var(--control-ready-stroke)}
 #field-room-name{margin-left:auto;background:#fff2dcdf;color:#68715b;border-radius:7px;padding:7px 9px;font-size:11px;font-weight:700}
 .photo-mode .piece-art,.photo-mode .puzzle-grid{background-image:url('./assets/photo-v117/clue.webp')}
 .garden-mode .piece-art,.garden-mode .puzzle-grid{background-image:url('./assets/garden-v117/clue.webp')}
@@ -24,7 +23,7 @@
 
 /* New room and close-work games share the common control dimensions. */
 #workshop-actions[hidden],#workshop-rotate[hidden]{display:none!important}
-#workshop-rotate{width:44px;height:44px;top:44px;right:108px;font-size:11px;line-height:1.2;padding:3px;touch-action:manipulation}
+#workshop-rotate{right:calc(2 * (var(--dock-control-size) + var(--dock-control-gap)));line-height:1.2;padding:3px;touch-action:manipulation}
 .datacenter-mode .piece-art,.datacenter-mode .puzzle-grid{background-image:url('./assets/datacenter-v128/entrance.webp')}
 .conservation-mode .piece-art,.conservation-mode .puzzle-grid{background-image:url('./assets/conservation-v128/entrance.webp')}
 #stage-screen[data-place=datacenter]{--chapter-paper:#edf0dc;--chapter-ink:#507c78;--chapter-wash:#a9c9bc;--chapter-line:#94afa6;background:linear-gradient(140deg,#d6e5db,#f0e7d0 70%,#b9d5cc)}

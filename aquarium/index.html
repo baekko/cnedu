@@ -7,7 +7,7 @@
   <meta name="description" content="작은 잠수함을 타고 50초 동안 상어를 피해 단서 카드를 모아 보세요. PLAY THE BOOK 수족관 미니게임.">
   <title>어서오세요, 이곳은 수족관입니다 · PLAY THE BOOK</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v335">
   <script type="importmap">
 {
   "imports": {
@@ -53,10 +53,10 @@
     "./js/layout.js?v214": "./js/layout.js?v331",
     "./js/literature-renderer.js?v307": "./js/literature-renderer.js?v331",
     "./js/math-bank.js": "./js/math-bank.js?v333",
-    "./js/math-core.js": "./js/math-core.js?v334",
+    "./js/math-core.js": "./js/math-core.js?v335",
     "./js/math-plans.js": "./js/math-plans.js?v332",
-    "./js/math-renderer.js": "./js/math-renderer.js?v334",
-    "./js/math-ui.js": "./js/math-ui.js?v334",
+    "./js/math-renderer.js": "./js/math-renderer.js?v335",
+    "./js/math-ui.js": "./js/math-ui.js?v335",
     "./js/monastery-core.js": "./js/monastery-core.js?v322",
     "./js/monastery-core.js?v228": "./js/monastery-core.js?v322",
     "./js/monastery-renderer.js?v313": "./js/monastery-renderer.js?v331",
@@ -184,8 +184,8 @@
           <div id="cityhall-actions"><button id="cityhall-prev" type="button" class="interact-action" hidden disabled aria-label="대화 이전">이전</button><button id="cityhall-act" type="button" class="interact-action" disabled aria-label="대화 다음">다음</button></div>
           <div id="field-actions"><button id="field-act" class="interact-action field-act" aria-label="촬영 또는 물길 조작">촬영</button></div><div id="ai-actions"><button id="ai-original" hidden class="interact-action ai-original" aria-label="스캐너로 돌아가기">다시</button><button id="ai-act" class="interact-action ai-act" aria-label="작업실 행동">스캔</button></div><div id="zoo-actions"><button id="zoo-act" class="museum-action zoo-act" aria-label="누르고 힘을 모아 먹이 던지기" data-game-icon="feed"></button></div><div id="literature-actions"><button id="literature-act" class="interact-action literature-act" aria-label="장면에 맞는 행동">행동</button></div><div id="dream-actions"><button id="dream-jump" class="museum-action dream-jump" aria-label="점프" data-game-icon="jump"></button><button id="dream-act" class="interact-action dream-act" aria-label="중력 반전">반전</button></div><div id="monastery-actions"><button id="monastery-balance" class="interact-action monastery-balance" aria-label="누르고 균형 잡기" aria-pressed="false"><b>균형</b><small>누르고 있기</small></button></div><div id="detective-actions"><button id="detective-hide" class="interact-action detective-hide" aria-label="가구 뒤에 숨기">숨기</button><button id="detective-act" class="interact-action detective-act" aria-label="누르고 조사하기">조사</button></div><div id="dessert-actions"><button id="dessert-act" class="interact-action dessert-act" aria-label="오븐에서 꺼내기">꺼내기</button></div><div id="newspaper-actions"><button id="newspaper-act" class="interact-action newspaper-act" aria-label="사진·제목 집기 또는 배치">작업</button></div><div id="language-actions"><button id="language-jump" class="museum-action language-jump" aria-label="점프" data-game-icon="jump"></button><button id="language-act" class="interact-action language-act" aria-label="글자 집기">집기</button></div><div id="writer-actions"><button id="writer-jump" class="museum-action writer-jump" aria-label="점프" data-game-icon="jump"></button><button id="writer-act" class="interact-action writer-act" aria-label="이야기 행동">행동</button></div><div id="space-actions"><button id="brake-button" class="interact-action space-brake" aria-label="제동">제동</button></div><div id="robot-actions"><button id="work-button" class="interact-action robot-work" aria-label="부품 집기 또는 로봇 수리">작업</button></div><div id="history-actions" hidden><button id="hammer-button" class="museum-action hammer-action" aria-label="망치로 내려치기"><span>⚒</span><b>망치</b></button><button id="interact-button" class="interact-action" disabled>탑승</button></div><div id="museum-actions" hidden><button id="jump-button" class="museum-action jump-action" aria-label="점프"><span>↥</span><b>점프</b></button><button id="shoot-button" class="museum-action shoot-action" aria-label="새총 발사"><span>Y</span><b>새총</b></button></div>
           <div id="postal-actions" class="postal-actions" hidden>
-            <button id="postal-map-button" class="interact-action postal-control" type="button" aria-haspopup="dialog">마을지도</button>
-            <button id="postal-deliver" class="interact-action postal-control" type="button" disabled>배달</button>
+            <button id="postal-map-button" class="interact-action" type="button" aria-label="마을지도" aria-haspopup="dialog">지도</button>
+            <button id="postal-deliver" class="interact-action" type="button" disabled>배달</button>
           </div>
           <button id="memory-revisit" class="flash-button memory-revisit" type="button" aria-label="원본 10초 더보기, 1회 남음" title="원본 10초 더보기" hidden disabled><span class="memory-item-name">원본<br>10초</span><span class="flash-count">×<strong id="memory-revisit-value">1</strong></span></button>
           <div class="flash-control"><button id="flash-button" class="flash-button" aria-label="빛 발사, 1회 남음"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="m9 25 9-9 9 9-9 9Z"/><path d="m15 14 5-5 13 13-5 5Z"/><path d="m26 7 3-4M32 12l5-2M35 18h4" class="rays"/></svg><b>빛 발사</b><span class="flash-count">×<strong id="flash-value">1</strong></span></button><span class="flash-tip">위험할 때 눌러요 · 1회 사용 가능</span></div>
@@ -318,16 +318,16 @@
     </div>
   </main>
   <link rel="stylesheet" href="./exchange.css">
-  <link rel="stylesheet" href="./responsive.css?v331">
+  <link rel="stylesheet" href="./responsive.css?v335">
   <link rel="stylesheet" href="./welcome.css">
-  <link rel="stylesheet" href="./monastery.css">
-  <link rel="stylesheet" href="./field.css?v228">
-  <link rel="stylesheet" href="./css/observatory.css?v324">
+  <link rel="stylesheet" href="./monastery.css?v335">
+  <link rel="stylesheet" href="./field.css?v335">
+  <link rel="stylesheet" href="./css/observatory.css?v335">
   <link rel="stylesheet" href="./cityhall.css?v=151">
   <link rel="stylesheet" href="./clue-puzzles.css?v330">
   <link rel="stylesheet" href="./gym.css?v=162">
-  <link rel="stylesheet" href="./cinema.css?v=164">
-  <link rel="stylesheet" href="./common-ui.css?v249"><link rel="stylesheet" href="./css/pursuit.css?v241"><link rel="stylesheet" href="./arcade.css?v249">
+  <link rel="stylesheet" href="./cinema.css?v335">
+  <link rel="stylesheet" href="./common-ui.css?v249"><link rel="stylesheet" href="./css/pursuit.css?v335"><link rel="stylesheet" href="./arcade.css?v249">
   <link rel="stylesheet" href="./arcade-choice-v246.css?v249">
   <link rel="stylesheet" href="./arcade-map-v246.css?v329">
   <link rel="stylesheet" href="./css/arcade-navigation.css?v268">
@@ -335,8 +335,8 @@
   <link rel="stylesheet" href="./place-entry-v246.css?v268">
   <link rel="stylesheet" href="./opening-v246.css?v249">
   <link rel="stylesheet" href="./css/hospital.css?v331">
-  <link rel="stylesheet" href="./css/postal.css?v331">
-  <link rel="stylesheet" href="./css/math.css?v334">
+  <link rel="stylesheet" href="./css/postal.css?v335">
+  <link rel="stylesheet" href="./css/math.css?v335">
   <script type="module" async>
     import('./js/app.js?v333').catch(async error => {
       const {showStartupError} = await import('./js/opening.js?v254');
