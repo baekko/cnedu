@@ -3,6 +3,9 @@ import {awardClue} from './clue-order.js';
 import {mathProblems, makeMathPlan, normalizeMathPlan} from './math-plans.js';
 
 export {makeMathPlan, normalizeMathPlan};
+const rotationSeconds = 22;
+export const mathRotationAngle = seconds => (seconds % rotationSeconds) * 2 * Math.PI / rotationSeconds;
+
 export const MATH = Object.freeze({
   duration: 140, flashes: 1, lockSeconds: 5, feedbackSeconds: .85,
   answer: '수달',
@@ -15,6 +18,7 @@ export class MathGame extends FieldGame {
     this.runPlan = normalizeMathPlan(runPlan ?? plan) || makeMathPlan(random);
     this.round = 0;
     this.problemStartedAt = 0;
+    this.rotation = {vertical: false, at: 0, yaw: 0, pitch: 0};
     this.answers = [];
     this.value = 0;
     this.phase = 'count';
@@ -27,6 +31,19 @@ export class MathGame extends FieldGame {
 
   get problem() { return mathProblems.get(this.runPlan[this.round]); }
   get problemAge() { return Math.max(0,this.elapsed - this.problemStartedAt); }
+  get verticalRotation() { return this.rotation.vertical; }
+  get modelAngles() {
+    const {vertical, at, yaw, pitch} = this.rotation;
+    const age = this.problemAge - at;
+    const turn = mathRotationAngle(age);
+    if (vertical) {
+      const angle = pitch - turn;
+      return {yaw, pitch: Math.atan2(Math.sin(angle), Math.cos(angle))};
+    }
+    const settleTime = .25 + Math.abs(pitch) / Math.PI * 1.25;
+    const left = 1 - Math.min(1, age / settleTime);
+    return {yaw: yaw + turn, pitch: pitch * left * left * (3 - 2 * left)};
+  }
   get canMove() { return false; }
   get canEdit() { return !this.ended && (this.phase === 'count' || this.phase === 'locked'); }
   get canAct() { return !this.ended && this.phase === 'count'; }
@@ -43,6 +60,12 @@ export class MathGame extends FieldGame {
   cancelAction() {}
   releaseAction() { return false; }
   beginAction() { return this.act(); }
+
+  toggleRotation() {
+    if (this.ended) return false;
+    this.rotation = {...this.modelAngles, vertical: !this.verticalRotation, at: this.problemAge};
+    return true;
+  }
 
   setAnswer(value) {
     if (!this.canEdit || !Number.isInteger(value)) return false;
@@ -103,6 +126,7 @@ export class MathGame extends FieldGame {
       }
       this.round++;
       this.problemStartedAt = this.elapsed;
+      this.rotation = {vertical: this.verticalRotation, at: 0, yaw: 0, pitch: 0};
       this.phase = 'count';
       this.hintShown = false;
       this.value = 0;
