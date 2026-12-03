@@ -14,6 +14,7 @@ export class MathGame extends FieldGame {
     super(MATH.duration, onEvent);
     this.runPlan = normalizeMathPlan(runPlan ?? plan) || makeMathPlan(random);
     this.round = 0;
+    this.problemStartedAt = 0;
     this.answers = [];
     this.value = 0;
     this.phase = 'count';
@@ -25,6 +26,7 @@ export class MathGame extends FieldGame {
   }
 
   get problem() { return mathProblems.get(this.runPlan[this.round]); }
+  get problemAge() { return Math.max(0,this.elapsed - this.problemStartedAt); }
   get canMove() { return false; }
   get canEdit() { return !this.ended && (this.phase === 'count' || this.phase === 'locked'); }
   get canAct() { return !this.ended && this.phase === 'count'; }
@@ -100,6 +102,7 @@ export class MathGame extends FieldGame {
         return;
       }
       this.round++;
+      this.problemStartedAt = this.elapsed;
       this.phase = 'count';
       this.hintShown = false;
       this.value = 0;

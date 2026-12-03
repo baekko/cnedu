@@ -1782,7 +1782,8 @@ function frame(timestamp) {
   }else if(state==='playing'&&!homeConfirmOpen){
     updatePlay(dt);if(arcadeMode)syncArcadeCoins();hud();
   }
-  renderer.draw(game,character,animationTime,['help','paused','panel','countdown'].includes(state)||(['failed','stopped'].includes(state)&&!isMuseum())?0:dt,isCinema()?state==='playing'&&!homeConfirmOpen&&!document.hidden:state==='playing');
+  if(isMath()&&['briefing','countdown'].includes(state))renderer.drawWaiting(game,character);
+  else renderer.draw(game,character,animationTime,['help','paused','panel','countdown'].includes(state)||(['failed','stopped'].includes(state)&&!isMuseum())?0:dt,isCinema()?state==='playing'&&!homeConfirmOpen&&!document.hidden:state==='playing');
   layout.present(game,activePlace,dt);
   if(isPursuit())renderer.presentZoom(game);
   const status=$('camera-status');status.hidden=!(isMuseum()&&game?.freezeLeft>0&&!game.ended);if(!status.hidden)status.textContent=`Ⅱ 몬스터만 정지 ${game.freezeLeft.toFixed(1)}초`;
