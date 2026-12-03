@@ -11,6 +11,7 @@ export class MathUI {
       <label class="math-answer-title"><span>정육면체 개수</span>
         <input class="math-guess" type="text" inputmode="none" maxlength="2" pattern="[0-9]{1,2}" autocomplete="off" value="0" aria-label="정육면체 개수">
       </label>
+      <button type="button" class="math-rotation" role="switch" aria-label="세로 회전" aria-checked="false">↔ 가로 회전</button>
       <div class="math-steps">
         <button type="button" data-math-delta="1" aria-label="개수 올리기">▴</button>
         <button type="button" data-math-delta="-1" aria-label="개수 내리기">▾</button>
@@ -19,6 +20,7 @@ export class MathUI {
       <span class="math-feedback" role="status" aria-live="polite"></span>
     </form>`;
     this.input = host.querySelector('input');
+    this.rotation = host.querySelector('.math-rotation');
     this.submit = host.querySelector('[type="submit"]');
     this.message = host.querySelector('.math-feedback');
     this.buttons = [...host.querySelectorAll('[data-math-delta]')];
@@ -32,6 +34,7 @@ export class MathUI {
     }
     this.input.id = 'math-guess';
     this.submit.id = 'math-submit';
+    this.rotation.addEventListener('click', () => this.perform(game => game.toggleRotation()));
     this.input.addEventListener('focus', () => this.input.select());
     this.input.addEventListener('input', () => {
       this.input.value = this.input.value.replace(/[^0-9]/g, '').slice(0,2);
@@ -104,6 +107,11 @@ export class MathUI {
     this.game = game;
     this.currentRound = game.round;
     this.host.hidden = false;
+    const vertical = String(game.verticalRotation);
+    if (this.rotation.getAttribute('aria-checked') !== vertical) {
+      this.rotation.setAttribute('aria-checked', vertical);
+      this.rotation.textContent = game.verticalRotation ? '↕ 세로 회전' : '↔ 가로 회전';
+    }
     if (newProblem || this.lastPainted !== game.value || document.activeElement !== this.input) {
       const value = String(game.value);
       if (this.input.value !== value) this.input.value = value;

@@ -1,37 +1,37 @@
 import {FieldRenderer, box, text} from './field-renderer.js?v245';
 import {beginScene} from './layout.js';
 import {drawExplorer} from './heroes.js?v=155';
+import {mathRotationAngle} from './math-core.js';
 import {mathProblems} from './math-plans.js';
 
 const geometry = new WeakMap();
-const rotationSeconds = 22;
-const rotationAngle = time => (time % rotationSeconds) * 2 * Math.PI / rotationSeconds;
-const lowElevation = 34 * Math.PI / 180;
-const highElevation = 55 * Math.PI / 180;
-const verticalUnit = 28 / Math.cos(Math.PI / 6);
+const baseElevation = Math.PI / 6;
+const horizontalUnit = 24;
+const baseRise = 28;
+const verticalUnit = baseRise / Math.cos(baseElevation);
 const faceCorners = {
   xp: [[1,0,0],[1,1,0],[1,1,1],[1,0,1]],
   xn: [[0,0,0],[0,1,0],[0,1,1],[0,0,1]],
   yp: [[0,1,0],[1,1,0],[1,1,1],[0,1,1]],
   yn: [[0,0,0],[1,0,0],[1,0,1],[0,0,1]],
   top: [[0,0,1],[1,0,1],[1,1,1],[0,1,1]],
+  bottom: [[0,0,0],[1,0,0],[1,1,0],[0,1,0]],
 };
 
 function modelGeometry(rows) {
   if (geometry.has(rows)) return geometry.get(rows);
   const height = rows.length, width = rows[0].length;
   const vertices = [], vertexIds = new Map(), cubes = [];
-  let radius = 0, minY = 0, maxY = 0;
+  // The original horizontal view was framed around the full footprint.
+  const radius = horizontalUnit * Math.SQRT2 * Math.hypot(width / 2, height / 2);
+  const maxY = radius / 2;
+  let minY = -maxY;
   function vertex(x, y, z) {
     const key = x + ',' + y + ',' + z;
     if (vertexIds.has(key)) return vertexIds.get(key);
     const dx = x - width / 2, dy = y - height / 2;
-    const r = 24 * Math.SQRT2 * Math.hypot(dx, dy);
-    const h = verticalUnit * z;
-    const steepestProjection = Math.max(lowElevation, Math.min(highElevation, Math.atan2(r,h)));
-    radius = Math.max(radius, r);
-    minY = Math.min(minY, -Math.sin(steepestProjection)*r - Math.cos(steepestProjection)*h);
-    maxY = Math.max(maxY, Math.sin(highElevation)*r - Math.cos(highElevation)*h);
+    const r = horizontalUnit * Math.SQRT2 * Math.hypot(dx, dy);
+    minY = Math.min(minY, -r / 2 - baseRise * z);
     const index = vertices.length;
     vertices.push({x:dx,y:dy,z});
     vertexIds.set(key, index);
@@ -49,20 +49,26 @@ function modelGeometry(rows) {
         if ((rows[y+1]?.[x] || 0) <= z) exposed.yp = face(x,y,z,'yp');
         if ((rows[y-1]?.[x] || 0) <= z) exposed.yn = face(x,y,z,'yn');
         if (rows[y][x] === z+1) exposed.top = face(x,y,z,'top');
+        if (z === 0) exposed.bottom = face(x,y,z,'bottom');
         cubes.push({x,y,z,exposed});
       }
     }
   }
 
-  // Along a viewing ray, indices along both camera-facing horizontal axes
-  // and the vertical axis increase. A fixed order per quadrant therefore
-  // resolves occlusion, including hidden supports, across the whole turn.
+  // The camera can pass under the model, so sort for both vertical directions.
   const orders = new Map();
-  for (const sx of [1,-1]) for (const sy of [1,-1]) {
-    const order = cubes.slice().sort((a,b) => sx*(a.x-b.x) + sy*(a.y-b.y) + a.z-b.z);
-    orders.set(sx+','+sy, order);
+  for (const sx of [1,-1]) for (const sy of [1,-1]) for (const sz of [1,-1]) {
+    const order = cubes.slice().sort((a,b) => sx*(a.x-b.x) + sy*(a.y-b.y) + sz*(a.z-b.z));
+    orders.set(`${sx},${sy},${sz}`, order);
   }
-  const model = {vertices, orders, radius, minY, maxY};
+  const centerZ = -(maxY + minY) / (2 * baseRise);
+  const uprightExtent = (maxY - minY) / 2;
+  let turnRadius = 0;
+  for (const {x,y,z} of vertices) {
+    const depth = horizontalUnit * Math.SQRT2 * Math.hypot(x,y);
+    turnRadius = Math.max(turnRadius, Math.hypot(depth, verticalUnit * (z - centerZ)));
+  }
+  const model = {vertices, orders, radius, centerZ, uprightExtent, turnRadius};
   geometry.set(rows, model);
   return model;
 }
@@ -72,19 +78,24 @@ function sideColor(direction, low, high) {
   return 'rgb(' + low.map((v,i) => Math.round(v+(high[i]-v)*a)).join(',') + ')';
 }
 
-export function drawMathModel(c, rows, area, selectedLayer, angle = 0) {
-  const m = modelGeometry(rows), cos = Math.cos(angle), sin = Math.sin(angle);
+export function drawMathModel(c, rows, area, selectedLayer, yaw = 0, pitch = 0) {
+  const m = modelGeometry(rows), cos = Math.cos(yaw), sin = Math.sin(yaw);
   const frontX = cos+sin, frontY = cos-sin;
-  const elevation = lowElevation + (highElevation-lowElevation) * cos*cos;
-  const depth = 24*Math.sin(elevation), rise = verticalUnit*Math.cos(elevation);
-  const sx = frontX >= 0 ? 1 : -1, sy = frontY >= 0 ? 1 : -1;
+  const elevation = baseElevation + pitch;
+  const sinElevation = Math.sin(elevation), cosElevation = Math.cos(elevation);
+  const depth = horizontalUnit * sinElevation, rise = verticalUnit * cosElevation;
+  const viewX = frontX * cosElevation, viewY = frontY * cosElevation;
+  const sx = viewX >= 0 ? 1 : -1, sy = viewY >= 0 ? 1 : -1, sz = sinElevation >= 0 ? 1 : -1;
   const xFace = sx > 0 ? 'xp' : 'xn', yFace = sy > 0 ? 'yp' : 'yn';
-  // Keep the same scale and pivot through the turn, including the raised view.
+  const zFace = sz > 0 ? 'top' : 'bottom';
   const projected = m.vertices.map(({x,y,z}) =>
-    [24*(frontY*x-frontX*y), depth*(frontX*x+frontY*y)-rise*z]);
-  const scale = Math.min((area.w-4)/(2*m.radius), (area.h-4)/(m.maxY-m.minY));
+    [horizontalUnit*(frontY*x-frontX*y), depth*(frontX*x+frontY*y)-rise*(z-m.centerZ)]);
+  // A tilted vertex moves at most one chord of its turning circle.
+  const extraRoom = 2 * m.turnRadius * Math.abs(Math.sin(pitch / 2));
+  const yExtent = Math.min(m.turnRadius, m.uprightExtent + extraRoom);
+  const scale = Math.min((area.w-4)/(2*m.radius), (area.h-4)/(2*yExtent));
   c.save();
-  c.translate(area.x+area.w/2, area.y+(area.h-(m.maxY-m.minY)*scale)/2-m.minY*scale);
+  c.translate(area.x+area.w/2, area.y+area.h/2);
   c.scale(scale,scale);
   c.lineJoin = 'round';
   function paint(corners, fill) {
@@ -100,12 +111,15 @@ export function drawMathModel(c, rows, area, selectedLayer, angle = 0) {
   const upper = colorPair([245,184,93],[209,130,53]);
   const bottom = colorPair([222,164,90],[181,112,56]);
   const highlight = colorPair([153,190,154],[92,143,116]);
-  for (const {z,exposed} of m.orders.get(sx+','+sy)) {
+  for (const {z,exposed} of m.orders.get(`${sx},${sy},${sz}`)) {
     const selected = z === selectedLayer;
     const [colorX,colorY] = selected ? highlight : z === 0 ? bottom : upper;
-    if (Math.abs(frontX)>1e-9 && exposed[xFace]) paint(exposed[xFace], colorX);
-    if (Math.abs(frontY)>1e-9 && exposed[yFace]) paint(exposed[yFace], colorY);
-    if (exposed.top) paint(exposed.top, selected ? '#d3e8c5' : z === 0 ? '#edbf7f' : '#ffda89');
+    if (Math.abs(viewX)>1e-9 && exposed[xFace]) paint(exposed[xFace], colorX);
+    if (Math.abs(viewY)>1e-9 && exposed[yFace]) paint(exposed[yFace], colorY);
+    if (Math.abs(sinElevation)>1e-9 && exposed[zFace]) {
+      const fill = selected ? '#d3e8c5' : sz < 0 ? '#c58a48' : z === 0 ? '#edbf7f' : '#ffda89';
+      paint(exposed[zFace], fill);
+    }
   }
   c.restore();
 }
@@ -165,7 +179,8 @@ export class MathRenderer extends FieldRenderer {
     c.drawImage(this.images.room,0,0,390,500);
     if (showModel) {
       const rows = game.problem.heights;
-      drawMathModel(c, rows, {x:51,y:92,w:288,h:game.hintShown?142:207}, game.demoLayer, rotationAngle(game.problemAge));
+      const {yaw, pitch} = game.modelAngles;
+      drawMathModel(c, rows, {x:51,y:92,w:288,h:game.hintShown?142:207}, game.demoLayer, yaw, pitch);
       if (game.hintShown) drawLayers(c, rows, {x:51,y:238,w:288});
     }
     this.hero(c, game, character);
@@ -178,7 +193,7 @@ export class MathRenderer extends FieldRenderer {
     const retreat = Math.max(0, Math.min(1, (phase - 4.9) / .7));
     const moving = (approach > 0 && approach < 1) || (retreat > 0 && retreat < 1);
     const selectedLayer = phase >= 1.2 && phase < 4.6 ? Number(phase >= 2.9) : undefined;
-    drawMathModel(c, mathProblems.get('A02').heights, {x:60,y:15,w:115,h:88}, selectedLayer, rotationAngle(time));
+    drawMathModel(c, mathProblems.get('A02').heights, {x:60,y:15,w:115,h:88}, selectedLayer, mathRotationAngle(time));
     drawExplorer(c, this.images, character, {
       x:32+18*(approach-retreat), y:102, dir:retreat > 0 && phase < 5.8 ? 'left' : 'right',
       moving, walk:.7*(retreat || approach), hammerAge:99,
