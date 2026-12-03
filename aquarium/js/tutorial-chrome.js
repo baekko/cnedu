@@ -26,6 +26,17 @@ export class TutorialChrome{
  fit(){const host=this.root.parentElement;const scale=Math.min(Math.max(1,host.clientWidth-88)/390,host.clientHeight/this.height);this.root.style.transform=`translate(-50%,-50%) scale(${scale})`;}
  render(){const {lesson:t,place,source}=this,g=t.game;this.finishing?.render(g);
   if(this.exchange){for(const id of ['ex-year','ex-capital','ex-round','ex-next','ex-previous','ex-double','ex-special']){const src=source.querySelector('#'+id),dst=this.find(id);dst.innerHTML=src.innerHTML;dst.disabled=src.disabled;}}
+  else if(place==='math'){
+   const seconds=Math.max(0,Math.ceil(g.remaining));
+   this.text('time-value',String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'));
+   this.find('time-fill').style.transform=`scaleX(${g.remaining/this.duration})`;
+   this.find('time-value').closest('.timer').classList.toggle('urgent',seconds<=10);
+   this.text('history-era',`${g.round+1} / 9`);
+   this.text('clue-value',g.banked.size);
+   this.text('flash-value',g.flashes);
+   const item=this.find('flash-button');item.disabled=!g.canHint;
+   for(const button of this.dock.querySelectorAll('.dir'))button.disabled=!g.canEdit;
+  }
   else if(place==='hospital'){
    this.text('time-value','00:'+String(Math.ceil(g.remaining)).padStart(2,'0'));
    this.find('time-fill').style.transform=`scaleX(${g.remaining/30})`;

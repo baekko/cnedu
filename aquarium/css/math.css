@@ -1,0 +1,63 @@
+.math-mode #field-actions, #app.math-mode #tutorial-device [data-demo-control="field-act"] { display: none; }
+
+.math-answer-layer {
+  position: absolute;
+  left: 50%;
+  top: calc(max(0px, (100% - 500px) / 2) + 327px);
+  transform: translateX(-50%);
+  width: 231px;
+  z-index: 4;
+  pointer-events: auto;
+}
+
+.math-answer-layer[hidden] { display: none; }
+.math-answer-layer.demo-math-layer { pointer-events: none; }
+
+.math-answer-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 62px;
+  grid-template-rows: 18px 90px 17px;
+  column-gap: 6px;
+  row-gap: 3px;
+  box-sizing: border-box;
+  padding: 7px 10px 5px;
+  margin: 0;
+  color: #324a3f;
+  background: #fffbef;
+  border: 1px solid #9eaf9e;
+  border-radius: 10px;
+  box-shadow: 0 2px 4px #3f4b3e2b;
+}
+.math-answer-title { display: contents; }
+.math-answer-title > span {
+  grid-column: 1 / -1; grid-row: 1;
+  display: grid; align-items: center;
+  font-size: 13px; font-weight: 750; line-height: 1;
+}
+.math-guess {
+  grid-column: 1; grid-row: 2;
+  align-self: center; width: 100%; height: 52px; min-width: 0;
+  box-sizing: border-box; padding: 0 3px;
+  font: 750 20px/1 system-ui,sans-serif;
+  text-align: center; font-variant-numeric: tabular-nums;
+  color: #284f44; background: white; border: 1px solid #a4baab; border-radius: 6px;
+}
+.math-steps {
+  grid-column: 2; grid-row: 2;
+  display: grid; grid-template-rows: 1fr 1fr; gap: 2px;
+}
+.math-answer-form button {
+  box-sizing: border-box; margin: 0; min-width: 0; min-height: 0;
+  display: grid; place-items: center; padding: 0;
+  line-height: 1; font-weight: 700; touch-action: manipulation;
+  border: 1px solid #9bb3a6; border-radius: 5px;
+}
+.math-steps button { color: #29574b; background: #e1eee4; font-size: 17px; user-select: none; }
+.math-answer-form .math-submit { grid-column: 3; grid-row: 2; align-self: center; height: 52px; font-size: 14px; background: #356555; color: #fff; }
+.math-guess:focus-visible, .math-answer-form button:focus-visible { outline: 2px solid #266c5c; outline-offset: 1px; }
+.math-answer-form button:disabled { opacity: .6; }
+.math-feedback {
+  grid-column: 1 / -1; grid-row: 3; display: grid; place-items: center;
+  min-width: 0; color: #894b3b; font-weight: 700; font-size: 12px; line-height: 1;
+}
+.math-answer-layer[data-state="feedback"] .math-feedback { color: #2d6652; }

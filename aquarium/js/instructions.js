@@ -4,6 +4,12 @@ import {arcadeCopy} from './arcade-copy.js?v315';
 
 // Button-first help shared by the opening explanation and in-game help.
 export const BUTTON_INSTRUCTIONS=Object.freeze({
+ math:[
+  ['@층','쌓기나무 세기','돌아가는 모형을 아래층부터 한 층씩 세어요. 안쪽에 가려진 받침도 포함해요.'],
+  ['move','개수 입력 · 제출','화면의 화살표나 방향키로 개수를 맞춘 뒤 제출을 눌러요.'],
+  ['@다시','같은 문제 다시 풀기','틀리면 5초 뒤에 같은 문제의 답을 다시 제출할 수 있어요.'],
+  ['mathLayers','층별 보기 · 1회 사용 가능','각 층을 위에서 본 그림으로 확인해요.'],
+ ],
  hospital:[
   ['move','방향키로 이동 · 동물 세기',`${HOSPITAL.roundTime}초 동안 방과 복도를 오가며 동물을 종류별로 세어요.`],
   ['memorySearch','동물을 눌러 크게 보기','동물의 생김새를 자세히 확인할 수 있어요.'],

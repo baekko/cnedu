@@ -1,3 +1,4 @@
+import {MathGame} from './math-core.js';
 import {HospitalGame} from './hospital-core.js?v301';
 import {PursuitGame} from './pursuit-game.js?v252';
 import {PostalGame,postalDepartureMountTime} from './postal-core.js?v305';
@@ -33,7 +34,7 @@ import {AITutorial} from './ai-tutorial.js';
 import {MonasteryGame,LANTERN_ROUTE,TEMPLE_BELLS,bellPassage} from './monastery-core.js?v228';
 import {awardClue} from './clue-order.js';
 
-export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital'];
+export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital','math'];
 export class PlayTutorial{
  constructor(game,titles){this.game=game;this.titles=titles;this.total=titles.length;this.seq=[];this.i=0;this.age=0;this.ageHere=0;this.step=0;this.caption='';this.control='';this.done=false;this.fade=0;this.events=[];game.onEvent=e=>{this.events.push(e);this.onEvent?.(e);};}
  get title(){return this.titles[this.step];}
@@ -515,6 +516,42 @@ function postal(characterId){
   .hold(4,'배달할 시간이 10초 늘어나요.',1.65);
  return t;
 }
+function math(characterId){
+ const runPlan=['A02','A03','A04','B01','B02','B03','C01','C02','C03'];
+ const g=new MathGame({characterId,runPlan});
+ const t=new PlayTutorial(g,['층마다 나누어 세기','개수 입력 · 제출','다시 풀기','층별 보기']);
+ const setLayer=layer=>{g.demoLayer=layer;};
+ const nudge=(step,direction,vector)=>{
+  t.add(step,'화살표를 눌러 개수를 맞춰요.',{
+   fn:()=>g.movePlayer(1/60,vector),press:direction,
+  }).add(step,'입력한 수를 확인해요.',{sec:.36,press:direction})
+    .act(step,'방향키를 놓아요.',()=>g.movePlayer(1/60,{x:0,y:0}),'');
+ };
+ t.act(0,'아래층부터 세어 봐요.',()=>setLayer(0),'')
+  .hold(0,'아래층에는 아홉 개가 있어요.',2.3)
+  .act(0,'다음은 위층이에요.',()=>setLayer(1),'')
+  .hold(0,'위층 두 개까지 더하면 모두 열한 개예요.',2.2)
+  .act(0,'모형 전체를 다시 보세요.',()=>setLayer(undefined),'')
+  .hold(0,'아홉 개와 두 개를 더해요.',.8);
+ nudge(1,'right',{x:1,y:0});
+ nudge(1,'up',{x:0,y:-1});
+ t.hold(1,'열한 개를 입력했어요.',.7)
+  .act(1,'제출을 눌러요.',()=>g.act(),'제출')
+  .until(1,'다음 모형이 나와요.',()=>g.round===1,{},3)
+  .hold(1,'새 모형도 같은 방법으로 세어요.',.7);
+ nudge(2,'right',{x:1,y:0});
+ t.act(2,'다른 수를 제출하면 같은 모형이 남아요.',()=>g.act(),'제출')
+  .hold(2,'같은 모형을 다시 세어 봐요.',.8);
+ nudge(2,'up',{x:0,y:-1});
+ nudge(2,'up',{x:0,y:-1});
+ t.until(2,'열두 개로 고치고 제출을 기다려요.',()=>g.phase==='count',{},6)
+  .act(2,'제출을 다시 눌러요.',()=>g.act(),'제출')
+  .until(2,'다음 모형으로 넘어가요.',()=>g.round===2,{},3);
+ t.act(3,'층별 보기로 각 층의 모양을 펼쳐 봐요.',()=>g.flash(),'층별 보기')
+  .hold(3,'위에서 본 그림의 칸을 층마다 세어 봐요.',3);
+ return t;
+}
+
 function hospital(characterId){
  const runPlan=[14,38,52].map(seed=>({counts:[3,3,3],seed}));
  const g=new HospitalGame({runPlan,characterId});
@@ -535,5 +572,5 @@ function hospital(characterId){
   .still(1,'맞힌 종류마다 단서를 한 장 받아요.',1.6);
  return t;
 }
-const factories={hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
+const factories={math,hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
 export function createTutorial(place,character='haru'){if(place==='ai')return observeTutorial(groupTutorial(new AITutorial(),place),place);const f=factories[place];if(!f)throw Error('No tutorial for '+place);return observeTutorial(groupTutorial(extendExamples(f(character),place),place),place);}
