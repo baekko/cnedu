@@ -39,7 +39,7 @@ export async function buildPages(directory, dependencyPath) {
   if (!script || !style) throw new Error("화면 파일을 만들지 못했습니다.");
   await copyFile(join(source, "favicon.svg"), join(assets, "favicon.svg"));
   for (const page of ["host", "gest"]) {
-    const title = (page === "host" ? "진행자석 · " : "") + "2026 충남교육청 사서직 두뇌왕";
+    const title = (page === "host" ? "진행자석 · " : "") + "2026 충남교육청 사서 두뇌왕";
     const html = `<!doctype html>
 <html lang="ko">
 <head>

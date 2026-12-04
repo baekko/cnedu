@@ -40,9 +40,9 @@ function Cover({ onEnter }: { onEnter: () => void }) {
     <main className="participant-cover">
       <div className="p-wordmark"><BookMark /><span>PLAY THE BOOK</span></div>
       <div className="p-cover-poster">
-        <h1 className="p-title" aria-label="2026 충남교육청 사서직 두뇌왕">
+        <h1 className="p-title" aria-label="2026 충남교육청 사서 두뇌왕">
           <span className="p-title-edition">2026 충남교육청</span>
-          <span className="p-title-main">사서직 <em>두뇌왕</em></span>
+          <span className="p-title-main">사서 <em>두뇌왕</em></span>
         </h1>
         <div className="p-cover-art" aria-hidden="true"><ContestArt /></div>
       </div>
@@ -55,7 +55,7 @@ function Cover({ onEnter }: { onEnter: () => void }) {
 
 function Mast({ who, onHome, busy }: { who?: string; onHome?: () => void; busy?: boolean }) {
   return <header className="p-mast">
-    <div className="p-mast-brand"><BookMark /><span>사서직 두뇌왕</span></div>
+    <div className="p-mast-brand"><BookMark /><span>사서 두뇌왕</span></div>
     {onHome && <button type="button" className="p-home" onClick={onHome} disabled={busy}>처음으로</button>}
     {who && <span className="p-mast-name"><UserRound size={15} aria-hidden="true" />{who}</span>}
   </header>;
