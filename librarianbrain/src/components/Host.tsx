@@ -1,12 +1,12 @@
 "use client";
 
-import {useCallback, useEffect, useRef, useState, type FormEvent} from "react";
-import {Gamepad2, MonitorPlay, Smartphone, LockKeyhole} from "lucide-react";
+import {useCallback, useEffect, useRef, useState} from "react";
+import {Gamepad2, MonitorPlay, Smartphone} from "lucide-react";
 import {BookMark} from "./Identity";
 import Projector from "./Projector";
 import {formatRaceTime} from "@/game/format-time";
 import {useContest} from "@/game/client";
-import {connectHost, forgetHost, guestUrl, hasHostSession, hostRequest} from "@/game/network";
+import {guestUrl, hostRequest} from "@/game/network";
 import type {Action, ContestResponse, ContestState} from "@/game/contract";
 
 const steps = ["참가자 입장", "세기 1번", "세기 2번", "찾기 1판", "찾기 2판", "찾기 3판"];
@@ -61,14 +61,11 @@ function Confirmation({approval,busy,onCancel,onConfirm}:{approval:Approval;busy
 async function hostData(path:string,init?:RequestInit){
   const res=await hostRequest(path,init);
   const data=await res.json().catch(()=>null) as (ContestResponse & {error?:string}) | null;
-  if(!res.ok || !data) throw Object.assign(new Error(data?.error || "요청을 완료하지 못했습니다. 다시 시도해 주세요."),{status:res.status});
+  if(!res.ok || !data) throw new Error(data?.error || "요청을 완료하지 못했습니다. 다시 시도해 주세요.");
   return data;
 }
 
 function Controller({onChoose,onProject}:{onChoose:()=>void;onProject:()=>void}){
-  const [verified,setVerified]=useState(false);
-  const [checked,setChecked]=useState(false);
-  const [code,setCode]=useState("");
   const [saved,setSaved]=useState<ContestState|null>(null);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
@@ -79,17 +76,11 @@ function Controller({onChoose,onProject}:{onChoose:()=>void;onProject:()=>void})
   const lock=useRef(false);
   const createId=useRef("");
   const room=saved?.room || "";
-  const live=useContest(verified ? room : "");
+  const live=useContest(room);
   const s=live.state?.room===room && saved && live.state.serverNow>=saved.serverNow ? live.state : saved;
-  const closeControls=useCallback(()=>{
-    forgetHost();setCode("");setVerified(false);setSaved(null);setApproval(null);setError("");
-  },[]);
-
-  useEffect(()=>{setVerified(hasHostSession());setChecked(true);},[]);
   const failure=useCallback((e:unknown)=>{
-    if(e && typeof e==="object" && "status" in e && (e.status===401 || e.status===403))closeControls();
     setError(e instanceof Error?e.message:"인터넷 연결을 확인하고 다시 시도해 주세요.");
-  },[closeControls]);
+  },[]);
 
   const latest=useCallback(async(signal?:AbortSignal)=>{
     setLoading(true);setError("");
@@ -100,18 +91,9 @@ function Controller({onChoose,onProject}:{onChoose:()=>void;onProject:()=>void})
     finally{if(!signal?.aborted)setLoading(false);}
   },[failure]);
   useEffect(()=>{
-    if(!verified)return;
     const ctl=new AbortController();void latest(ctl.signal);
     return ()=>ctl.abort();
-  },[verified,latest]);
-  async function login(e:FormEvent){
-    e.preventDefault();
-    if(lock.current || !code.trim())return;
-    lock.current=true;setBusy(true);setError("");
-    try{await connectHost(code.trim());setCode("");setVerified(true);setLoading(true);}
-    catch(e){setError(e instanceof Error?e.message:"진행자 암호를 확인해 주세요.");}
-    finally{lock.current=false;setBusy(false);}
-  }
+  },[latest]);
   async function run(action:"create"|"advance"|"force",scope?:"round"|"game"){
     if(lock.current || (action!=="create" && !s))return;
     lock.current=true;setBusy(true);setError("");
@@ -136,15 +118,6 @@ function Controller({onChoose,onProject}:{onChoose:()=>void;onProject:()=>void})
     catch{setShowAddress(true);setCopyMessage("아래 참가 주소를 복사해 주세요.");}
   }
 
-  if(!checked)return <main className="desk-page"><Mast onChoose={onChoose}/><p role="status">조종석을 여는 중입니다.</p></main>;
-  if(!verified)return <main className="desk-page"><Mast onChoose={onChoose}/><section className="desk-dialog">
-    <span className="desk-icon"><LockKeyhole aria-hidden="true"/></span><h1>진행자 조종석</h1>
-    <form className="desk-login" onSubmit={login}><label htmlFor="host-key">진행자 암호</label>
-      <input className="field" id="host-key" type="password" value={code} onChange={e=>setCode(e.target.value)} autoComplete="current-password" required/>
-      <p className="desk-help">이 기기는 다음에도 조종석을 열 수 있습니다.</p>
-      {error && <p className="desk-error" role="alert">{error}</p>}
-      <button className="btn" disabled={!code.trim()||busy}>조종석 열기</button>
-    </form></section></main>;
   if(!s)return <main className="desk-page"><Mast onChoose={onChoose}/><section className="desk-dialog">
     <span className="desk-icon"><Gamepad2 aria-hidden="true"/></span><h1>진행자 조종석</h1>
     {loading?<p role="status">대회를 불러오는 중입니다.</p>:<>
@@ -175,8 +148,7 @@ function Controller({onChoose,onProject}:{onChoose:()=>void;onProject:()=>void})
       <button className="btn secondary" onClick={()=>void copyJoin()}>참가 주소 복사</button></div>
       {copyMessage && <p role="status">{copyMessage}</p>}{showAddress && <input className="field" readOnly aria-label="참가 주소" value={joinedUrl} onFocus={e=>e.target.select()}/>}
    </section>
-   <footer className="desk-foot"><button className="desk-link" disabled={busy} onClick={()=>setApproval({action:"create",room,round:s.round})}>새 대회 만들기</button>
-    <button className="desk-link" disabled={busy} onClick={closeControls}>조종석 잠그기</button></footer>
+   <footer className="desk-foot"><button className="desk-link" disabled={busy} onClick={()=>setApproval({action:"create",room,round:s.round})}>새 대회 만들기</button></footer>
   </main>;
 }
 
