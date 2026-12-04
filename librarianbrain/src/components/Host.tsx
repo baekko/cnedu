@@ -1,7 +1,7 @@
 "use client";
 
 import {useCallback, useEffect, useRef, useState} from "react";
-import {Gamepad2, MonitorPlay, Smartphone} from "lucide-react";
+import {Gamepad2, MonitorPlay} from "lucide-react";
 import {BookMark} from "./Identity";
 import Projector from "./Projector";
 import {formatRaceTime} from "@/game/format-time";
@@ -12,21 +12,17 @@ import type {Action, ContestResponse, ContestState} from "@/game/contract";
 const steps = ["참가자 입장", "세기 1번", "세기 2번", "찾기 1판", "찾기 2판", "찾기 3판"];
 const stageNames = ["참가자 입장", "세기 첫 번째 문제", "세기 두 번째 문제", "찾기 첫 번째 그림", "찾기 두 번째 그림", "찾기 세 번째 그림"];
 const phases = {lobby:"입장 중", count:"정답 접수 중", reveal:"정답 공개", study:"그림 외우기", countdown:"찾기 준비", find:"그림 찾는 중", roundEnd:"이번 판 종료", final:"최종 순위"};
-type Mode = "choose" | "control" | "screen";
 type Approval = {action:"create"|"force";room:string;round:number;scope?:"round"|"game"};
 
-function readMode(): Mode {
-  const view=new URLSearchParams(location.search).get("view");
-  return view==="screen" || view==="control" ? view : "choose";
-}
-
-function Mast({onChoose}:{onChoose?:()=>void}){
+function Mast({onProject}:{onProject:()=>void}){
   return <header className="desk-mast"><span className="desk-brand"><BookMark />Play the Book</span>
-    {onChoose && <button type="button" className="desk-link" onClick={onChoose}>화면 선택</button>}</header>;
+    <button type="button" className="btn secondary desk-project-button" onClick={onProject}>
+      <MonitorPlay aria-hidden="true" size={18}/>큰 화면 보기
+    </button></header>;
 }
 
 function stageNote(s:ContestState){
-  if(s.phase==="lobby")return "참가자들이 입장하면 첫 문제를 시작하세요.";
+  if(s.phase==="lobby")return "준비가 되면 게임 시작을 눌러 첫 문제를 여세요.";
   if(s.phase==="count")return "세 번째 정답자가 나오면 큰 화면에 순위가 뜹니다.";
   if(s.phase==="reveal" && s.nextRound===3)return "참가자에게 게임선택하기를 누른 뒤 찾기로 들어가도록 안내하세요.";
   if(s.phase==="reveal")return "결과를 안내한 뒤 다음 문제를 시작하세요.";
@@ -65,7 +61,7 @@ async function hostData(path:string,init?:RequestInit){
   return data;
 }
 
-function Controller({onChoose,onProject}:{onChoose:()=>void;onProject:()=>void}){
+function Controller({onProject}:{onProject:()=>void}){
   const [saved,setSaved]=useState<ContestState|null>(null);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
@@ -85,7 +81,10 @@ function Controller({onChoose,onProject}:{onChoose:()=>void;onProject:()=>void})
   const latest=useCallback(async(signal?:AbortSignal)=>{
     setLoading(true);setError("");
     try{
-      const data=await hostData("/api/contest?host=1",{cache:"no-store",signal});
+      const data=await hostData("/api/contest",{
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"openLobby"}),signal
+      });
+      if(!data.state)throw new Error("대기방을 열지 못했습니다. 다시 시도해 주세요.");
       if(!signal?.aborted)setSaved(data.state);
     }catch(e){if(!signal?.aborted)failure(e);}
     finally{if(!signal?.aborted)setLoading(false);}
@@ -118,16 +117,15 @@ function Controller({onChoose,onProject}:{onChoose:()=>void;onProject:()=>void})
     catch{setShowAddress(true);setCopyMessage("아래 참가 주소를 복사해 주세요.");}
   }
 
-  if(!s)return <main className="desk-page"><Mast onChoose={onChoose}/><section className="desk-dialog">
+  if(!s)return <main className="desk-page"><Mast onProject={onProject}/><section className="desk-dialog">
     <span className="desk-icon"><Gamepad2 aria-hidden="true"/></span><h1>진행자 조종석</h1>
-    {loading?<p role="status">대회를 불러오는 중입니다.</p>:<>
-      <p>{error || "대회를 만들면 노트북 큰 화면에 참가용 QR이 뜹니다."}</p>
-      <button className="btn" disabled={busy} onClick={()=>error && !createId.current?void latest():void run("create")}>{error && !createId.current?"다시 불러오기":"대회 만들기"}</button>
+    {loading?<p role="status">대기방을 여는 중입니다.</p>:<>
+      <p role="alert">{error}</p><button className="btn" onClick={()=>void latest()}>다시 불러오기</button>
     </>}</section></main>;
   const next=s.nextRound;
   const active=["count","study","countdown","find"].includes(s.phase);
   const rows=s.phase==="final"?s.top:s.round<=2?s.winners:[];
-  return <main className="desk-page"><Mast onChoose={onChoose}/>
+  return <main className="desk-page"><Mast onProject={onProject}/>
    <div className="desk-title"><h1>진행자 조종석</h1><span className="desk-attendance">참가 <strong>{s.joined}</strong>명</span></div>
    <ol className="desk-track" aria-label="진행 순서">{steps.slice(1).map((v,i)=><li key={v} aria-current={s.round===i+1?"step":undefined} data-past={s.round>i+1}><i aria-hidden="true"/>{v}</li>)}</ol>
    <section className="desk-control">
@@ -135,7 +133,7 @@ function Controller({onChoose,onProject}:{onChoose:()=>void;onProject:()=>void})
      <h2>{s.phase==="final"?"찾기 최종 순위":stageNames[s.round]}</h2><p>{stageNote(s)}</p>
      {s.phase==="count" && <p className="desk-value">정답자 <strong>{s.winners.length} / 3</strong></p>}
      {s.phase==="reveal" && <p className="desk-value">정답 <strong>{s.answer}개</strong></p>}
-     {next!==null && s.canAdvance && <button className="btn desk-go" disabled={busy} onClick={()=>void run("advance")}>{stageNames[next]} 시작</button>}
+     {next!==null && s.canAdvance && <button className="btn desk-go" disabled={busy} onClick={()=>void run("advance")}>{s.phase==="lobby"?"게임 시작":stageNames[next]+" 시작"}</button>}
      {s.round>0 && s.phase!=="final" && <div className="desk-force">
        {active && s.round!==2 && s.round!==5 && <button className="btn secondary" disabled={busy} onClick={()=>setApproval({action:"force",room,round:s.round,scope:"round"})}>{s.round<3?"이번 문제 강제 종료":"이번 판 강제 종료"}</button>}
        {(s.round>2 || (s.forced!=="game" && (s.round===1 || active))) && <button className="btn secondary" disabled={busy} onClick={()=>setApproval({action:"force",room,round:s.round,scope:"game"})}>{s.round<=2?"세기 종료 · 찾기로":"찾기 대회 종료"}</button>}
@@ -144,8 +142,7 @@ function Controller({onChoose,onProject}:{onChoose:()=>void;onProject:()=>void})
    </section>
    {guard && <Confirmation approval={guard} busy={busy} onCancel={()=>setApproval(null)} onConfirm={()=>void run(guard.action,guard.scope)}/>}
    {rows.length>0 && <ol className="desk-results" aria-label="참가자 순위">{rows.map(r=><li key={r.rank}><b>{r.rank}위</b><span>{r.name}</span>{r.score!==undefined && <em>{r.score}개</em>}<time>{formatRaceTime(r.elapsedMs)}</time></li>)}</ol>}
-   <section className="desk-utilities"><div className="desk-actions"><button className="btn secondary" onClick={onProject}><MonitorPlay aria-hidden="true" size={18}/>큰 화면으로 전환</button>
-      <button className="btn secondary" onClick={()=>void copyJoin()}>참가 주소 복사</button></div>
+   <section className="desk-utilities"><div className="desk-actions"><button className="btn secondary" onClick={()=>void copyJoin()}>참가 주소 복사</button></div>
       {copyMessage && <p role="status">{copyMessage}</p>}{showAddress && <input className="field" readOnly aria-label="참가 주소" value={joinedUrl} onFocus={e=>e.target.select()}/>}
    </section>
    <footer className="desk-foot"><button className="desk-link" disabled={busy} onClick={()=>setApproval({action:"create",room,round:s.round})}>새 대회 만들기</button></footer>
@@ -153,21 +150,35 @@ function Controller({onChoose,onProject}:{onChoose:()=>void;onProject:()=>void})
 }
 
 export default function Host(){
-  const [mode,setMode]=useState<Mode>("choose");
+  const [projecting,setProjecting]=useState<boolean|null>(null);
   useEffect(()=>{
-    const update=()=>setMode(readMode());update();
-    window.addEventListener("popstate",update);return ()=>window.removeEventListener("popstate",update);
+    function restoreView(){
+      const url=new URL(location.href);
+      const legacyView=url.searchParams.get("view");
+      if(legacyView!==null){
+        url.searchParams.delete("view");
+        url.searchParams.delete("room");
+        history.replaceState({...history.state,brainProjection:legacyView==="screen" ? "bookmark" : null},"",url);
+      }
+      setProjecting(Boolean(history.state?.brainProjection));
+    }
+    restoreView();
+    window.addEventListener("popstate",restoreView);
+    return ()=>window.removeEventListener("popstate",restoreView);
   },[]);
-  const choose=(next:Mode)=>{
-    const url=new URL(location.href);url.searchParams.delete("room");
-    if(next==="choose")url.searchParams.delete("view");else url.searchParams.set("view",next);
-    history.replaceState(null,"",url);setMode(next);
-  };
-  if(mode==="screen")return <Projector onBack={()=>choose("choose")}/>;
-  if(mode==="control")return <Controller onChoose={()=>choose("choose")} onProject={()=>choose("screen")}/>;
-  return <main className="desk-page"><Mast/><section className="desk-dialog desk-picker">
-    <h1>진행 화면 선택</h1><p>2026 충남교육청 사서직 두뇌왕</p>
-    <div className="desk-options"><button onClick={()=>choose("control")}><Smartphone aria-hidden="true"/><strong>휴대폰 조종석</strong><span>문제 시작 · 종료</span></button>
-      <button onClick={()=>choose("screen")}><MonitorPlay aria-hidden="true"/><strong>노트북 큰 화면</strong><span>참가용 QR · 문제 상영</span></button></div>
-  </section></main>;
+
+  function showProjection(){
+    history.pushState({...history.state,brainProjection:"fromDesk"},"",location.href);
+    setProjecting(true);
+  }
+  function showControls(){
+    if(history.state?.brainProjection==="fromDesk"){
+      history.back();
+      return;
+    }
+    history.replaceState({...history.state,brainProjection:null},"",location.href);
+    setProjecting(false);
+  }
+  if(projecting===null)return <main className="desk-page"><p role="status">대회 화면을 불러오는 중입니다.</p></main>;
+  return projecting ? <Projector onBack={showControls}/> : <Controller onProject={showProjection}/>;
 }
