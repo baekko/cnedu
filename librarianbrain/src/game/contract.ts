@@ -23,6 +23,7 @@ export type ContestState = {
   me: { name: string; countRank: number | null; countRetryAt: number | null; attempts: number; found: Found[]; total: number; elapsedMs: number | null; rounds: FindRoundResult[] | null } | null;
 };
 export type Action =
+  | { action: "openLobby" }
   | { action: "create"; requestId: string }
   | { action: "join"; room: string; name: string; requestId: string }
   | { action: "enterFind"; room: string }
