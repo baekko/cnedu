@@ -40,11 +40,10 @@ function Cover({ onEnter }: { onEnter: () => void }) {
     <main className="participant-cover">
       <div className="p-wordmark"><BookMark /><span>PLAY THE BOOK</span></div>
       <div className="p-cover-poster">
-        <h1 className="p-title" aria-label="2026 충남교육청 사서직 두뇌왕">
+        <h1 className="p-title" aria-label="2026 충남교육청 사서 두뇌왕">
           <span className="p-title-edition">2026 충남교육청</span>
-          <span className="p-title-main">사서직 <em>두뇌왕</em></span>
+          <span className="p-title-main">사서 <em>두뇌왕</em></span>
         </h1>
-        <p className="p-cover-program">정육면체 세기 <span aria-hidden="true">·</span> 달라진 그림 찾기</p>
         <div className="p-cover-art" aria-hidden="true"><ContestArt /></div>
       </div>
       <div className="p-cover-foot">
@@ -56,7 +55,7 @@ function Cover({ onEnter }: { onEnter: () => void }) {
 
 function Mast({ who, onHome, busy }: { who?: string; onHome?: () => void; busy?: boolean }) {
   return <header className="p-mast">
-    <div className="p-mast-brand"><BookMark /><span>사서직 두뇌왕</span></div>
+    <div className="p-mast-brand"><BookMark /><span>사서 두뇌왕</span></div>
     {onHome && <button type="button" className="p-home" onClick={onHome} disabled={busy}>처음으로</button>}
     {who && <span className="p-mast-name"><UserRound size={15} aria-hidden="true" />{who}</span>}
   </header>;
@@ -75,7 +74,6 @@ function NameForm({ onJoin, onHome, busy, feedback }: {
     <form className="p-entry-form" onSubmit={submit}>
       <div className="p-entry-content">
         <h1 className="p-heading">이름을<br />입력해 주세요.</h1>
-        <p className="p-lead">순위에 표시할 이름을 적어 주세요.</p>
         <div className="p-field-row">
           <label htmlFor="p-name">참가자 이름</label>
           <input id="p-name" className="field" value={name} onChange={e => setName(e.target.value)}
@@ -95,13 +93,12 @@ function Menu({ player, onSelect, busy, feedback }: {
     <Mast who={player.name} />
     <section className="p-menu">
       <h1 className="p-heading">게임 선택</h1>
-      <p className="p-lead">진행자의 안내에 따라 게임을 골라 주세요.</p>
       <div className="p-choices">
         <button type="button" className="p-choice p-count-choice" onClick={() => onSelect("count")} disabled={busy}>
-          <GameIcon kind="count" /><strong>세기</strong><span>정육면체 2문제</span>
+          <GameIcon kind="count" /><strong>세기</strong>
         </button>
         <button type="button" className="p-choice p-find-choice" onClick={() => onSelect("find")} disabled={busy}>
-          <GameIcon kind="find" /><strong>찾기</strong><span>달라진 그림 3판</span>
+          <GameIcon kind="find" /><strong>찾기</strong>
         </button>
       </div>
       <p className="p-feedback" role="status">{feedback}</p>
@@ -114,9 +111,6 @@ function Waiting({ lane, ended }: { lane: Lane; ended: boolean }) {
   return <div className="p-wait">
     {count ? <GameIcon kind="count" /> : <GameIcon kind="find" />}
     <h2>{ended ? "세기 대회가 끝났습니다." : "잠시 기다려 주세요."}</h2>
-    <p>{ended ? "진행자의 안내에 따라 게임선택하기를 누르세요." :
-      count ? "진행자가 시작하면 정육면체 문제가 열립니다. 정답을 먼저 맞힌 세 명의 이름이 공개됩니다." :
-        "진행자가 시작하면 그림을 20초 동안 외웁니다. 3초 뒤 바뀐 그림에서 여섯 곳을 찾아보세요."}</p>
   </div>;
 }
 
