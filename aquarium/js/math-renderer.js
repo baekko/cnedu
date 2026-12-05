@@ -9,6 +9,7 @@ const baseElevation = Math.PI / 6;
 const horizontalUnit = 24;
 const baseRise = 28;
 const verticalUnit = baseRise / Math.cos(baseElevation);
+const outlineWidth = 1.45;
 const faceCorners = {
   xp: [[1,0,0],[1,1,0],[1,1,1],[1,0,1]],
   xn: [[0,0,0],[0,1,0],[0,1,1],[0,0,1]],
@@ -78,6 +79,14 @@ function sideColor(direction, low, high) {
   return 'rgb(' + low.map((v,i) => Math.round(v+(high[i]-v)*a)).join(',') + ')';
 }
 
+function projectedStroke(u, v, framing) {
+  const area = Math.abs(u[0]*v[1] - u[1]*v[0]);
+  const thickness = area / Math.max(Math.hypot(...u), Math.hypot(...v));
+  // Leave the face color visible when its two borders approach each other.
+  const thinStroke = Math.min(outlineWidth, thickness * .75);
+  return outlineWidth + (thinStroke - outlineWidth) * framing;
+}
+
 export function drawMathModel(c, rows, area, selectedLayer, yaw = 0, pitch = 0, framing = 0) {
   const m = modelGeometry(rows), cos = Math.cos(yaw), sin = Math.sin(yaw);
   const frontX = cos+sin, frontY = cos-sin;
@@ -88,8 +97,14 @@ export function drawMathModel(c, rows, area, selectedLayer, yaw = 0, pitch = 0, 
   const sx = viewX >= 0 ? 1 : -1, sy = viewY >= 0 ? 1 : -1, sz = sinElevation >= 0 ? 1 : -1;
   const xFace = sx > 0 ? 'xp' : 'xn', yFace = sy > 0 ? 'yp' : 'yn';
   const zFace = sz > 0 ? 'top' : 'bottom';
+  const alongX = [horizontalUnit * frontY, depth * frontX];
+  const alongY = [-horizontalUnit * frontX, depth * frontY];
+  const alongZ = [0, -rise];
   const projected = m.vertices.map(({x,y,z}) =>
-    [horizontalUnit*(frontY*x-frontX*y), depth*(frontX*x+frontY*y)-rise*(z-m.centerZ)]);
+    [alongX[0]*x+alongY[0]*y, alongX[1]*x+alongY[1]*y+alongZ[1]*(z-m.centerZ)]);
+  const strokeX = projectedStroke(alongY, alongZ, framing);
+  const strokeY = projectedStroke(alongX, alongZ, framing);
+  const strokeZ = projectedStroke(alongX, alongY, framing);
   // Reserve the entire turning circle in vertical mode. The chord bound
   // keeps vertices inside the frame while changing between the two views.
   const extraRoom = 2 * m.turnRadius * Math.abs(Math.sin(pitch / 2));
@@ -100,15 +115,19 @@ export function drawMathModel(c, rows, area, selectedLayer, yaw = 0, pitch = 0, 
   c.translate(area.x+area.w/2, area.y+area.h/2);
   c.scale(scale,scale);
   c.lineJoin = 'round';
-  function paint(corners, fill) {
+  function paint(corners, fill, strokeWidth) {
     c.beginPath();
     corners.forEach((v,i) => {
       const [x,y] = projected[v];
       if (i === 0) c.moveTo(x,y); else c.lineTo(x,y);
     });
-    c.closePath(); c.fillStyle=fill; c.fill(); c.stroke();
+    c.closePath(); c.fillStyle=fill; c.fill();
+    if (strokeWidth > 0) {
+      c.lineWidth = strokeWidth;
+      c.stroke();
+    }
   }
-  c.strokeStyle='#684722'; c.lineWidth=1.45;
+  c.strokeStyle='#684722';
   const colorPair = (light, dark) => [sideColor(sx*frontY,light,dark), sideColor(-sy*frontX,light,dark)];
   const upper = colorPair([245,184,93],[209,130,53]);
   const bottom = colorPair([222,164,90],[181,112,56]);
@@ -116,11 +135,11 @@ export function drawMathModel(c, rows, area, selectedLayer, yaw = 0, pitch = 0, 
   for (const {z,exposed} of m.orders.get(`${sx},${sy},${sz}`)) {
     const selected = z === selectedLayer;
     const [colorX,colorY] = selected ? highlight : z === 0 ? bottom : upper;
-    if (Math.abs(viewX)>1e-9 && exposed[xFace]) paint(exposed[xFace], colorX);
-    if (Math.abs(viewY)>1e-9 && exposed[yFace]) paint(exposed[yFace], colorY);
+    if (Math.abs(viewX)>1e-9 && exposed[xFace]) paint(exposed[xFace], colorX, strokeX);
+    if (Math.abs(viewY)>1e-9 && exposed[yFace]) paint(exposed[yFace], colorY, strokeY);
     if (Math.abs(sinElevation)>1e-9 && exposed[zFace]) {
       const fill = selected ? '#d3e8c5' : sz < 0 ? '#c58a48' : z === 0 ? '#edbf7f' : '#ffda89';
-      paint(exposed[zFace], fill);
+      paint(exposed[zFace], fill, strokeZ);
     }
   }
   c.restore();
