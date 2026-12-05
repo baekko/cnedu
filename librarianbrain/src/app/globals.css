@@ -132,4 +132,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,[
   .board-projector .board-round-end { align-self: end; justify-self: start; margin: 0 0 1.3rem 2rem; }
 }
 @media (max-width: 600px) { body { background: var(--paper); } }
+.board-star-outcome, .board-projector .board-star-outcome {
+  grid-template: auto / minmax(0,1fr); align-items: center;
+}
+.board-star-outcome .board-backdrop, .board-star-outcome .board-result { grid-area: 1/1; }
+.board .board-star-outcome .board-backdrop { width: 100%; background: transparent; }
+.board .board-star-outcome .board-result { width: min(92%,34em); margin: 0; justify-self: center; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }

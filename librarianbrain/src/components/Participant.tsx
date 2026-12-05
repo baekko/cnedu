@@ -4,12 +4,15 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { UserRound } from "lucide-react";
 import { BookMark, ContestArt, GameIcon } from "./Identity";
 import ContestBoard from "./ContestBoard";
+import StarMap from "./StarMap";
 import { callContest, contestTime, getEntryRoom, useContest } from "@/game/client";
 import type { Action, ContestResponse } from "@/game/contract";
 
-type Lane = "menu" | "count" | "find";
+// Keep the original picture lane key for participants returning on the same phone.
+type Lane = "menu" | "count" | "find" | "stars";
+type Sport = Exclude<Lane, "menu">;
 type Player = { room: string; token: string; name: string; lane: Lane };
-type AnswerAction = Extract<Action, { action: "count" | "tap" }>;
+type AnswerAction = Extract<Action, { action: "count" | "tap" | "starTap" }>;
 type JoinAttempt = { room: string; name: string; requestId: string };
 const storageKey = (room: string) => "brain2026:player:" + room;
 const joinKey = (room: string) => "brain2026:joining:" + room;
@@ -25,7 +28,7 @@ function remove(key: string) {
 function storedPlayer(room: string) {
   const player = read<Player>(storageKey(room));
   if (!player || player.room !== room || !player.name || !player.token) return null;
-  if (!["menu", "count", "find"].includes(player.lane)) player.lane = "menu";
+  if (!["menu", "count", "find", "stars"].includes(player.lane)) player.lane = "menu";
   return player;
 }
 function errorText(error: unknown) {
@@ -86,31 +89,30 @@ function NameForm({ onJoin, onHome, busy, feedback }: {
   </main>;
 }
 
-function Menu({ player, onSelect, busy, feedback }: {
-  player: Player; onSelect: (lane: "count" | "find") => void; busy: boolean; feedback: string;
+function Menu({ player, legacy, onSelect, busy, feedback }: {
+  player: Player; legacy: boolean; onSelect: (lane: Sport) => void; busy: boolean; feedback: string;
 }) {
+  const sports: Sport[] = legacy ? ["count", "find"] : ["count", "find", "stars"];
+  const labels = { count: "세기", find: legacy ? "찾기" : "외우기", stars: "찾기" };
   return <main className="p-page">
     <Mast who={player.name} />
     <section className="p-menu">
       <h1 className="p-heading">게임 선택</h1>
-      <div className="p-choices">
-        <button type="button" className="p-choice p-count-choice" onClick={() => onSelect("count")} disabled={busy}>
-          <GameIcon kind="count" /><strong>세기</strong>
-        </button>
-        <button type="button" className="p-choice p-find-choice" onClick={() => onSelect("find")} disabled={busy}>
-          <GameIcon kind="find" /><strong>찾기</strong>
-        </button>
+      <div className={"p-choices" + (legacy ? "" : " p-three-choices")}>
+        {sports.map(lane => <button key={lane} type="button" className={`p-choice p-${lane}-choice`}
+          onClick={() => onSelect(lane)} disabled={busy}>
+          <GameIcon kind={lane} /><strong>{labels[lane]}</strong>
+        </button>)}
       </div>
       <p className="p-feedback" role="status">{feedback}</p>
     </section>
   </main>;
 }
 
-function Waiting({ lane, ended }: { lane: Lane; ended: boolean }) {
-  const count = lane === "count";
+function Waiting({ lane, endedLabel }: { lane: Sport; endedLabel: string | null }) {
   return <div className="p-wait">
-    {count ? <GameIcon kind="count" /> : <GameIcon kind="find" />}
-    <h2>{ended ? "세기 대회가 끝났습니다." : "잠시 기다려 주세요."}</h2>
+    <GameIcon kind={lane} />
+    <h2>{endedLabel ? `${endedLabel} 대회가 끝났습니다.` : "잠시 기다려 주세요."}</h2>
   </div>;
 }
 
@@ -237,7 +239,10 @@ export default function Participant() {
         correct: "정답입니다!", wrong: "정답이 아닙니다.",
         hit: "찾았습니다!", miss: "이곳은 달라지지 않았어요.", repeat: "이미 찾은 곳입니다.",
       };
-      if (reply.feedback) setFeedback(message[reply.feedback]);
+      if (action.action === "starTap") {
+        if (reply.feedback === "miss") setFeedback("다른 별자리입니다.");
+        if (reply.feedback === "hit") setFeedback("기록했습니다.");
+      } else if (reply.feedback) setFeedback(message[reply.feedback]);
       if (reply.feedback === "wrong") {
         setAnswer("");
         const result = reply.state;
@@ -248,7 +253,7 @@ export default function Participant() {
       if (code === "participant_auth") resetSession();
       else {
         setFeedback(code === "cooldown" ? "" : errorText(problem));
-        if (code === "cooldown" && state) setCheckingLock(state.serverNow);
+        if (action.action === "count" && code === "cooldown" && state) setCheckingLock(state.serverNow);
         const serverError = typeof problem === "object" && problem !== null && "status" in problem && Number(problem.status) >= 500;
         setRetry(!code || code === "network" || serverError ? action : null);
         void refresh();
@@ -260,13 +265,18 @@ export default function Participant() {
     return page === "cover" ? <Cover onEnter={() => { setFeedback(""); setPage("name"); }} /> :
       <NameForm onJoin={join} onHome={() => setPage("cover")} busy={busy} feedback={feedback} />;
   }
-  if (player.lane === "menu") return <Menu player={player} onSelect={select} busy={busy} feedback={feedback} />;
+  const legacy = state?.format === 1;
+  if (player.lane === "menu") return <Menu player={player} legacy={legacy} onSelect={select} busy={busy || !state} feedback={feedback || error} />;
 
   const count = player.lane === "count";
-  const mine = !!state && (count ? state.round === 1 || state.round === 2 : state.round >= 3);
-  const currentTurn = state && mine ? (count ? state.round : state.round - 2) : null;
-  const countOpen = state?.phase === "count" && mine;
-  const findOpen = state?.phase === "find" && mine;
+  const memory = player.lane === "find";
+  const stars = player.lane === "stars";
+  const mine = !!state && (count ? state.stage === "count" : memory ? state.stage === "memory" : state.stage === "constellation");
+  const endedLabel = count && (state?.stage === "memory" || state?.stage === "constellation") ? "세기" :
+    memory && state?.stage === "constellation" ? "외우기" : null;
+  const countOpen = mine && state?.phase === "count";
+  const findOpen = mine && state?.phase === "find";
+  const starsOpen = mine && state?.phase === "race";
   const used = state?.me?.attempts ?? 0;
   const remaining = Math.max(0, 6 - used);
   const submitAnswer = (event: FormEvent) => {
@@ -278,20 +288,28 @@ export default function Participant() {
     if (!player || !state || !findOpen || !remaining || retry) return;
     void submit({ action: "tap", room: player.room, round: state.round, x, y, requestId: crypto.randomUUID() });
   }
+  const starFound = state?.me?.starFound ?? 0;
+  const pending = retry?.action === "starTap" && retry.step !== starFound ? null : retry;
+  function recordStar(x: number, y: number) {
+    if (!player || !state?.me || !starsOpen || pending || starFound >= 10) return;
+    void submit({ action: "starTap", room: player.room, round: 6, step: starFound, x, y, requestId: crypto.randomUUID() });
+  }
   const answerLocked = busy || !!retry || retrySeconds > 0 || confirmingAnswerLock || !state?.me;
-  const retryable = !!retry && state?.round === retry.round && ((countOpen && !retrySeconds && !confirmingAnswerLock) || findOpen);
+  const retryable = pending && state?.round === pending.round && ((countOpen && !retrySeconds && !confirmingAnswerLock) || findOpen || starsOpen);
   return <main className="p-page p-competition">
     <Mast who={player.name} />
     <section className="p-game">
       <div className="p-game-head">
-        <h1>{count ? "정육면체 세기" : "달라진 그림 찾기"}</h1>
-        {currentTurn && <span>{currentTurn} / {count ? "2문제" : "3판"}</span>}
+        <h1>{count ? "정육면체 세기" : memory ? (legacy ? "달라진 그림 찾기" : "달라진 그림 외우기") : "별자리 찾기"}</h1>
+        {mine && !stars && (memory || legacy) && <span>{state.stageRound} / {count ? "2문제" : "3판"}</span>}
       </div>
       {!state && <div className="p-wait" role="status"><h2>{error ? "대회에 연결할 수 없습니다." : "대회를 불러오는 중입니다."}</h2>
         {error && <button className="btn secondary" onClick={() => void refresh()}>다시 연결</button>}</div>}
-      {state && !mine && <Waiting lane={player.lane} ended={count && state.round > 2} />}
+      {state && !mine && <Waiting lane={player.lane} endedLabel={endedLabel} />}
       {state && mine && <>
-        <ContestBoard state={state} verticalAxis={count ? verticalAxis : undefined} onTap={count ? undefined : tap} disabled={busy || !!retry || remaining === 0} />
+        {starsOpen
+          ? <StarMap state={state} onRecord={recordStar} disabled={busy || !!pending || !state.me} />
+          : <ContestBoard state={state} verticalAxis={count ? verticalAxis : undefined} onTap={memory ? tap : undefined} disabled={busy || !!retry || remaining === 0} />}
         {countOpen && (state.me?.countRank ? <p className="p-your-score" role="status"><strong>{state.me.countRank}등</strong>으로 정답을 맞혔습니다.</p> :
           <form className="p-answer-form" onSubmit={submitAnswer}>
             <label htmlFor="p-answer">정육면체는 모두 몇 개일까요?</label>
@@ -302,12 +320,12 @@ export default function Participant() {
               value={answer} disabled={answerLocked} maxLength={5} autoComplete="off" enterKeyHint="send" onChange={e => setAnswer(e.target.value.replace(/\D/g, ""))} placeholder="개수 입력" />
               <button className="btn" disabled={!answer || answerLocked} type="submit">{retrySeconds > 0 ? `${retrySeconds}초` : confirmingAnswerLock ? "확인 중" : "제출"}</button></div>
           </form>)}
-        {!count && state.me && (state.phase === "find" || state.phase === "roundEnd" || state.phase === "final") &&
+        {memory && state.me && (state.phase === "find" || state.phase === "roundEnd" || state.phase === "memoryResult" || state.phase === "final") &&
           <div className="p-find-stats"><span>이번 판 <strong>{state.me.found.length} / 6</strong></span>
             <span>{findOpen ? <>남은 기회 <strong>{remaining}회</strong></> : <>누적 <strong>{state.me.total} / 18</strong></>}</span></div>}
         {findOpen && remaining === 0 && <p className="p-note">이번 판의 찾기 기회를 모두 사용했습니다.</p>}
-        <p className="p-feedback p-game-feedback" role="status">{countOpen && retrySeconds > 0 ? "정답이 아닙니다. 남은 시간이 지나면 다시 입력할 수 있습니다." : feedback}</p>
-        {retryable && <button className="btn secondary" type="button" disabled={busy} onClick={() => void submit(retry!)}>다시 전송</button>}
+        <p className="p-feedback p-game-feedback" role="status">{countOpen && retrySeconds > 0 ? "정답이 아닙니다. 남은 시간이 지나면 다시 입력할 수 있습니다." : stars && !starsOpen ? "" : feedback}</p>
+        {!!retryable && pending && <button className="btn secondary" type="button" disabled={busy} onClick={() => void submit(pending)}>다시 전송</button>}
       </>}
       {state && error && <p className="p-note" role="status">연결을 확인하고 있습니다.</p>}
     </section>

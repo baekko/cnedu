@@ -1,4 +1,5 @@
-export type Phase = "lobby" | "count" | "reveal" | "study" | "countdown" | "find" | "roundEnd" | "final";
+export type Phase = "lobby" | "count" | "reveal" | "study" | "countdown" | "find" | "roundEnd" | "memoryResult" | "race" | "final";
+export type Stage = "lobby" | "count" | "memory" | "constellation";
 export type FindRoundResult = { score: number; elapsedMs: number | null };
 export type Standing = { rank: number; name: string; score?: number; elapsedMs: number; rounds?: FindRoundResult[] };
 export type ForceScope = "round" | "game";
@@ -6,7 +7,10 @@ export type Found = { id: number; x: number; y: number };
 export type SceneView = { title: string; width: number; height: number; original?: string; changed?: string };
 export type ContestState = {
   room: string;
-  round: number; // 0 lobby, 1–2 counting, 3–5 finding
+  format: 1 | 2;
+  stage: Stage;
+  stageRound: number;
+  round: number; // 0 lobby, 1 count (2 in older rooms), 3–5 memory, 6 constellation
   phase: Phase;
   serverNow: number;
   startedAt: number;
@@ -20,7 +24,8 @@ export type ContestState = {
   answer: number | null;
   heights: number[][] | null;
   scene: SceneView | null;
-  me: { name: string; countRank: number | null; countRetryAt: number | null; attempts: number; found: Found[]; total: number; elapsedMs: number | null; rounds: FindRoundResult[] | null } | null;
+  race: { seed: string; targets: string[] } | null;
+  me: { starFound: number; starRetryAt: number | null; starRank: number | null; name: string; countRank: number | null; countRetryAt: number | null; attempts: number; found: Found[]; total: number; elapsedMs: number | null; rounds: FindRoundResult[] | null } | null;
 };
 export type Action =
   | { action: "openLobby" }
@@ -30,6 +35,7 @@ export type Action =
   | { action: "advance"; room: string; round: number }
   | { action: "force"; room: string; round: number; scope: ForceScope }
   | { action: "count"; room: string; round: number; answer: number; requestId: string }
+  | { action: "starTap"; room: string; round: 6; step: number; x: number; y: number; requestId: string }
   | { action: "tap"; room: string; round: number; x: number; y: number; requestId: string };
 export type ContestResponse = {
   state: ContestState | null;
