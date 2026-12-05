@@ -59,7 +59,8 @@ export default function Projector({room:explicitRoom="",onBack}:{room?:string;on
     <div className="projection-qr"><RoomQR url={guestUrl(state.room)}/></div>
     {(error || discoveryError) && <p className="projection-net" role="status">{error || discoveryError}</p>}
   </main>;
-  const heading=state.stage==="count"?"정육면체 세기":state.stage==="memory"?(state.format===1?"달라진 그림 찾기":"외우기 · 달라진 그림"):"별자리 찾기";
+  const retiredCount=state.format===2 && state.round===2;
+  const heading=retiredCount?"외우기 대기":state.stage==="count"?"정육면체 세기":state.stage==="memory"?(state.format===1?"달라진 그림 찾기":"외우기 · 달라진 그림"):"별자리 찾기";
   return <main className={"projection projection-game projection-"+state.phase}>
     <header className="projection-head"><h1>{heading}</h1>
       {state.stage==="memory" && <span>그림 {state.stageRound} / 3</span>}

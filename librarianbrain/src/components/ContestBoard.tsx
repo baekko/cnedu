@@ -91,7 +91,9 @@ export default function ContestBoard({state:s,projector=false,onTap,disabled=fal
   const finished=s.phase==="reveal" || s.phase==="memoryResult" || s.phase==="final";
   const roundEnd=s.phase==="roundEnd";
   let body;
-  if(s.stage==="constellation"){
+  if(s.format===2 && s.round===2){
+    body=<div className="board-cover" role="status"><h2>세기 종료</h2><p>진행자가 외우기 1판을 시작할 때까지 기다려 주세요.</p></div>;
+  } else if(s.stage==="constellation"){
     body=finished?<div className="board-outcome board-star-outcome">
       <div className="board-backdrop" aria-hidden="true"><StarMap state={s} projector/></div>
       <Results state={s} projector={projector}/>

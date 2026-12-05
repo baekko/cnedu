@@ -132,6 +132,7 @@ function Controller({onProject}:{onProject:()=>void}){
       <p role="alert">{error}</p><button className="btn" onClick={()=>void latest()}>다시 불러오기</button>
     </>}</section></main>;
   const next=s.nextRound;
+  const retiredCount=s.format===2 && s.round===2;
   const steps=stepsFor(s.format);
   const nextStep=steps.find(step=>step.round===next);
   const memoryActive=s.phase==="study" || s.phase==="countdown" || s.phase==="find";
@@ -151,20 +152,22 @@ function Controller({onProject}:{onProject:()=>void}){
    <div className="desk-title"><h1>진행자 조종석</h1><span className="desk-attendance">참가 <strong>{s.joined}</strong>명</span></div>
    <ol className="desk-track" aria-label="진행 순서">{steps.map(step=><li key={step.round} aria-current={s.round===step.round?"step":undefined} data-past={s.round>step.round}><i aria-hidden="true"/>{step.name}</li>)}</ol>
    <section className="desk-control">
+     {retiredCount?<><h2>세기 종료</h2><p>참가자에게 게임선택하기를 누른 뒤 외우기에 들어가도록 안내하세요.</p></>:<>
      <p className="desk-status">{s.forced?"진행자가 마감 · ":""}{phases[s.phase]}</p>
      <h2>{stageName}</h2><p>{stageNote(s)}</p>
      {s.phase==="count" && <p className="desk-value">정답자 <strong>{s.winners.length} / 3</strong></p>}
      {s.phase==="reveal" && <p className="desk-value">정답 <strong>{s.answer}개</strong></p>}
      {s.phase==="race" && <p className="desk-value">10개 기록 완료 <strong>{s.winners.length} / 3명</strong></p>}
+     </>}
      {nextStep && s.canAdvance && <button className="btn desk-go" disabled={busy} onClick={()=>void run("advance")}>{s.phase==="lobby"?"게임 시작":nextStep.name+" 시작"}</button>}
-     {(forceRound || forceGame) && <div className="desk-force">
+     {!retiredCount && (forceRound || forceGame) && <div className="desk-force">
        {forceRound && <button className="btn secondary" disabled={busy} onClick={()=>setApproval({action:"force",room,round:s.round,scope:"round"})}>{s.stage==="count"?"이번 문제 강제 종료":"이번 판 강제 종료"}</button>}
        {forceGame && <button className="btn secondary" disabled={busy} onClick={()=>setApproval({action:"force",room,round:s.round,scope:"game"})}>{s.stage==="count"?"세기":s.stage==="memory"?memoryName:"찾기"} 강제 종료</button>}
      </div>}
      {(error || live.error) && <p className="desk-error" role="alert">{error || live.error}</p>}
    </section>
    {guard && <Confirmation approval={guard} format={s.format} busy={busy} onCancel={()=>setApproval(null)} onConfirm={()=>void run(guard.action,guard.scope)}/>}
-   {rows.length>0 && <ol className="desk-results" aria-label="참가자 순위">{rows.map(r=><li key={r.rank}><b>{r.rank}위</b><span>{r.name}</span>{r.score!==undefined && <em>{r.score}개</em>}<time>{formatRaceTime(r.elapsedMs)}</time></li>)}</ol>}
+   {!retiredCount && rows.length>0 && <ol className="desk-results" aria-label="참가자 순위">{rows.map(r=><li key={r.rank}><b>{r.rank}위</b><span>{r.name}</span>{r.score!==undefined && <em>{r.score}개</em>}<time>{formatRaceTime(r.elapsedMs)}</time></li>)}</ol>}
    <section className="desk-utilities"><div className="desk-actions"><button className="btn secondary" onClick={()=>void copyJoin()}>참가 주소 복사</button></div>
       {copyMessage && <p role="status">{copyMessage}</p>}{showAddress && <input className="field" readOnly aria-label="참가 주소" value={joinedUrl} onFocus={e=>e.target.select()}/>}
    </section>
