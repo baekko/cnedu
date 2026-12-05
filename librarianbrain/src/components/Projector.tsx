@@ -59,10 +59,12 @@ export default function Projector({room:explicitRoom="",onBack}:{room?:string;on
     <div className="projection-qr"><RoomQR url={guestUrl(state.room)}/></div>
     {(error || discoveryError) && <p className="projection-net" role="status">{error || discoveryError}</p>}
   </main>;
-  const count=state.round<=2;
+  const heading=state.stage==="count"?"정육면체 세기":state.stage==="memory"?(state.format===1?"달라진 그림 찾기":"외우기 · 달라진 그림"):"별자리 찾기";
   return <main className={"projection projection-game projection-"+state.phase}>
-    <header className="projection-head"><h1>{count?"정육면체 세기":"달라진 그림 찾기"}</h1>
-      <span>{count?`문제 ${state.round} / 2`:`그림 ${state.round-2} / 3`}</span>{controls}</header>
+    <header className="projection-head"><h1>{heading}</h1>
+      {state.stage==="memory" && <span>그림 {state.stageRound} / 3</span>}
+      {state.stage==="count" && state.format===1 && <span>문제 {state.stageRound} / 2</span>}
+      {controls}</header>
     <div className="projection-board"><ContestBoard state={state} projector/></div>
     {(error || discoveryError) && <p className="projection-net" role="status">{error || discoveryError}</p>}
   </main>;

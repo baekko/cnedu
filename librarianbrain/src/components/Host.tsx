@@ -9,10 +9,16 @@ import {useContest} from "@/game/client";
 import {guestUrl, hostRequest} from "@/game/network";
 import type {Action, ContestResponse, ContestState} from "@/game/contract";
 
-const steps = ["참가자 입장", "세기 1번", "세기 2번", "찾기 1판", "찾기 2판", "찾기 3판"];
-const stageNames = ["참가자 입장", "세기 첫 번째 문제", "세기 두 번째 문제", "찾기 첫 번째 그림", "찾기 두 번째 그림", "찾기 세 번째 그림"];
-const phases = {lobby:"입장 중", count:"정답 접수 중", reveal:"정답 공개", study:"그림 외우기", countdown:"찾기 준비", find:"그림 찾는 중", roundEnd:"이번 판 종료", final:"최종 순위"};
+const phases:Record<ContestState["phase"],string> = {lobby:"입장 중", count:"정답 접수 중", reveal:"정답 공개", study:"그림 외우는 중", countdown:"달라진 그림 준비", find:"달라진 곳 찾는 중", roundEnd:"이번 판 종료", memoryResult:"외우기 결과", race:"별자리 관측 중", final:"최종 순위"};
 type Approval = {action:"create"|"force";room:string;round:number;scope?:"round"|"game"};
+
+function stepsFor(format:ContestState["format"]){
+  const memoryName=format===1?"찾기":"외우기";
+  const memory=[1,2,3].map(n=>({round:n+2,name:`${memoryName} ${n}판`}));
+  return format===1
+    ? [{round:1,name:"세기 1번"},{round:2,name:"세기 2번"},...memory]
+    : [{round:1,name:"세기"},...memory,{round:6,name:"찾기"}];
+}
 
 function Mast({onProject}:{onProject:()=>void}){
   return <header className="desk-mast"><span className="desk-brand"><BookMark />Play the Book</span>
@@ -24,23 +30,27 @@ function Mast({onProject}:{onProject:()=>void}){
 function stageNote(s:ContestState){
   if(s.phase==="lobby")return "준비가 되면 게임 시작을 눌러 첫 문제를 여세요.";
   if(s.phase==="count")return "세 번째 정답자가 나오면 큰 화면에 순위가 뜹니다.";
-  if(s.phase==="reveal" && s.nextRound===3)return "참가자에게 게임선택하기를 누른 뒤 찾기로 들어가도록 안내하세요.";
+  if(s.phase==="reveal" && s.nextRound===3)return s.format===1?"참가자에게 게임선택하기를 누른 뒤 찾기에 들어가도록 안내하세요.":"참가자에게 게임선택하기를 누른 뒤 외우기에 들어가도록 안내하세요.";
   if(s.phase==="reveal")return "결과를 안내한 뒤 다음 문제를 시작하세요.";
   if(s.phase==="roundEnd")return "결과를 안내한 뒤 다음 그림을 시작하세요.";
-  if(s.phase==="final")return "찾은 개수와 세 판의 합산 시간으로 순위를 정했습니다.";
+  if(s.phase==="memoryResult")return "순위를 발표한 뒤 참가자에게 게임선택하기를 눌러 찾기에 들어가도록 안내하세요.";
+  if(s.phase==="race")return "별자리 10개를 모두 기록한 사람이 세 명 나오면 순위가 공개됩니다.";
+  if(s.phase==="final")return s.stage==="constellation"?"별자리 10개를 모두 기록한 참가자의 순위입니다.":"찾은 개수와 세 판의 합산 시간으로 순위를 정했습니다.";
   return "외우기 20초, 준비 3초, 찾기 30초로 진행됩니다.";
 }
 
-function approvalCopy(a:Approval){
+function approvalCopy(a:Approval,format:ContestState["format"]){
+  const memoryName=format===1?"찾기":"외우기";
   if(a.action==="create")return {title:"새 대회를 만들까요?",detail:"새 QR과 새 참가 명단으로 시작합니다. 큰 화면도 새 대회를 표시합니다.",yes:"새 대회 만들기"};
-  if(a.scope==="game" && a.round<=2)return {title:"세기 게임을 끝낼까요?",detail:"지금까지의 정답자를 발표합니다. 안내를 마친 뒤 찾기 첫 판을 시작할 수 있습니다.",yes:"세기 게임 종료"};
-  if(a.scope==="game" || a.round===5)return {title:"찾기 대회를 끝낼까요?",detail:"지금까지의 기록으로 최종 순위를 발표합니다.",yes:"찾기 대회 종료"};
+  if(a.scope==="game" && a.round<=2)return {title:"세기를 끝낼까요?",detail:`지금까지의 정답자를 발표합니다. 이어서 ${memoryName} 첫 판을 시작할 수 있습니다.`,yes:"세기 종료"};
+  if(a.round===6)return {title:"찾기를 끝낼까요?",detail:"별자리 10개를 모두 기록한 참가자까지 순위에 올리고 대회를 마칩니다.",yes:"찾기 종료"};
+  if(a.scope==="game")return {title:`${memoryName}를 끝낼까요?`,detail:`지금까지의 기록으로 ${memoryName} 순위를 발표합니다.`,yes:memoryName+" 종료"};
   return {title:a.round<=2?"이 문제를 마칠까요?":"이번 판을 마칠까요?",detail:a.round<=2?"현재까지의 정답자로 순위를 발표합니다.":"그림 찾기를 마감하고 현재까지의 기록을 반영합니다.",yes:"지금 종료"};
 }
 
-function Confirmation({approval,busy,onCancel,onConfirm}:{approval:Approval;busy:boolean;onCancel:()=>void;onConfirm:()=>void}){
+function Confirmation({approval,format,busy,onCancel,onConfirm}:{approval:Approval;format:ContestState["format"];busy:boolean;onCancel:()=>void;onConfirm:()=>void}){
   const ref=useRef<HTMLDialogElement>(null);
-  const copy=approvalCopy(approval);
+  const copy=approvalCopy(approval,format);
   useEffect(()=>{
     const element=ref.current;
     if(element && !element.open)element.showModal();
@@ -110,7 +120,6 @@ function Controller({onProject}:{onProject:()=>void}){
     }catch(e){failure(e);if(room)void live.refresh();}
     finally{lock.current=false;setBusy(false);}
   }
-  const guard=approval && s && approval.room===s.room && approval.round===s.round ? approval : null;
   const joinedUrl=room?guestUrl(room):"";
   async function copyJoin(){
     try{await navigator.clipboard.writeText(joinedUrl);setCopyMessage("참가 주소를 복사했습니다.");}
@@ -123,24 +132,38 @@ function Controller({onProject}:{onProject:()=>void}){
       <p role="alert">{error}</p><button className="btn" onClick={()=>void latest()}>다시 불러오기</button>
     </>}</section></main>;
   const next=s.nextRound;
-  const active=["count","study","countdown","find"].includes(s.phase);
-  const rows=s.phase==="final"?s.top:s.round<=2?s.winners:[];
+  const steps=stepsFor(s.format);
+  const nextStep=steps.find(step=>step.round===next);
+  const memoryActive=s.phase==="study" || s.phase==="countdown" || s.phase==="find";
+  const memoryResults=s.phase==="memoryResult" || (s.stage==="memory" && s.phase==="final");
+  const raceResults=s.stage==="constellation" && s.phase==="final";
+  const memoryName=s.format===1?"찾기":"외우기";
+  let stageName=steps.find(step=>step.round===s.round)?.name || "참가자 입장";
+  if(s.stage==="constellation")stageName=raceResults?"찾기 최종 순위":"별자리 찾기";
+  if(s.stage==="count" && s.format===2)stageName="정육면체 세기";
+  if(memoryResults)stageName=memoryName+" 최종 순위";
+  const rows=memoryResults || raceResults?s.top:s.stage==="count" || s.stage==="constellation"?s.winners:[];
+  const forceRound=(memoryActive && s.stageRound<3) || (s.format===1 && s.phase==="count" && s.round===1);
+  const forceGame=s.phase==="count" || (s.format===1 && s.phase==="reveal" && s.nextRound===2) || memoryActive || s.phase==="roundEnd" || s.phase==="race";
+  const guard=approval && approval.room===s.room && approval.round===s.round &&
+    (approval.action==="create" || (approval.scope==="game"?forceGame:forceRound)) ? approval : null;
   return <main className="desk-page"><Mast onProject={onProject}/>
    <div className="desk-title"><h1>진행자 조종석</h1><span className="desk-attendance">참가 <strong>{s.joined}</strong>명</span></div>
-   <ol className="desk-track" aria-label="진행 순서">{steps.slice(1).map((v,i)=><li key={v} aria-current={s.round===i+1?"step":undefined} data-past={s.round>i+1}><i aria-hidden="true"/>{v}</li>)}</ol>
+   <ol className="desk-track" aria-label="진행 순서">{steps.map(step=><li key={step.round} aria-current={s.round===step.round?"step":undefined} data-past={s.round>step.round}><i aria-hidden="true"/>{step.name}</li>)}</ol>
    <section className="desk-control">
-     <p className="desk-status">{s.forced && (s.phase==="reveal" || s.phase==="roundEnd" || s.phase==="final")?"진행자가 마감 · ":""}{phases[s.phase]}</p>
-     <h2>{s.phase==="final"?"찾기 최종 순위":stageNames[s.round]}</h2><p>{stageNote(s)}</p>
+     <p className="desk-status">{s.forced?"진행자가 마감 · ":""}{phases[s.phase]}</p>
+     <h2>{stageName}</h2><p>{stageNote(s)}</p>
      {s.phase==="count" && <p className="desk-value">정답자 <strong>{s.winners.length} / 3</strong></p>}
      {s.phase==="reveal" && <p className="desk-value">정답 <strong>{s.answer}개</strong></p>}
-     {next!==null && s.canAdvance && <button className="btn desk-go" disabled={busy} onClick={()=>void run("advance")}>{s.phase==="lobby"?"게임 시작":stageNames[next]+" 시작"}</button>}
-     {s.round>0 && s.phase!=="final" && <div className="desk-force">
-       {active && s.round!==2 && s.round!==5 && <button className="btn secondary" disabled={busy} onClick={()=>setApproval({action:"force",room,round:s.round,scope:"round"})}>{s.round<3?"이번 문제 강제 종료":"이번 판 강제 종료"}</button>}
-       {(s.round>2 || (s.forced!=="game" && (s.round===1 || active))) && <button className="btn secondary" disabled={busy} onClick={()=>setApproval({action:"force",room,round:s.round,scope:"game"})}>{s.round<=2?"세기 종료 · 찾기로":"찾기 대회 종료"}</button>}
+     {s.phase==="race" && <p className="desk-value">10개 기록 완료 <strong>{s.winners.length} / 3명</strong></p>}
+     {nextStep && s.canAdvance && <button className="btn desk-go" disabled={busy} onClick={()=>void run("advance")}>{s.phase==="lobby"?"게임 시작":nextStep.name+" 시작"}</button>}
+     {(forceRound || forceGame) && <div className="desk-force">
+       {forceRound && <button className="btn secondary" disabled={busy} onClick={()=>setApproval({action:"force",room,round:s.round,scope:"round"})}>{s.stage==="count"?"이번 문제 강제 종료":"이번 판 강제 종료"}</button>}
+       {forceGame && <button className="btn secondary" disabled={busy} onClick={()=>setApproval({action:"force",room,round:s.round,scope:"game"})}>{s.stage==="count"?"세기":s.stage==="memory"?memoryName:"찾기"} 강제 종료</button>}
      </div>}
      {(error || live.error) && <p className="desk-error" role="alert">{error || live.error}</p>}
    </section>
-   {guard && <Confirmation approval={guard} busy={busy} onCancel={()=>setApproval(null)} onConfirm={()=>void run(guard.action,guard.scope)}/>}
+   {guard && <Confirmation approval={guard} format={s.format} busy={busy} onCancel={()=>setApproval(null)} onConfirm={()=>void run(guard.action,guard.scope)}/>}
    {rows.length>0 && <ol className="desk-results" aria-label="참가자 순위">{rows.map(r=><li key={r.rank}><b>{r.rank}위</b><span>{r.name}</span>{r.score!==undefined && <em>{r.score}개</em>}<time>{formatRaceTime(r.elapsedMs)}</time></li>)}</ol>}
    <section className="desk-utilities"><div className="desk-actions"><button className="btn secondary" onClick={()=>void copyJoin()}>참가 주소 복사</button></div>
       {copyMessage && <p role="status">{copyMessage}</p>}{showAddress && <input className="field" readOnly aria-label="참가 주소" value={joinedUrl} onFocus={e=>e.target.select()}/>}

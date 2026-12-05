@@ -2,6 +2,7 @@
 
 import {useEffect, useState} from "react";
 import Cube from "./Cube";
+import StarMap from "./StarMap";
 import {contestTime} from "../game/client";
 import {assetUrl} from "../game/network";
 import {formatRaceTime} from "../game/format-time";
@@ -18,27 +19,30 @@ function RoundDetails({rounds}:{rounds:RoundRecord[]}) {
 }
 
 function Results({state:s,projector}:{state:ContestState;projector:boolean}) {
-  const counting=s.phase==="reveal";
+  const counting=s.stage==="count";
+  const memory=s.stage==="memory";
+  const title=counting?"세기 결과":memory && s.format===2?"외우기 최종 순위":"찾기 최종 순위";
   const rows=counting?s.winners:s.top;
-  const ownSummary=!counting && !projector && s.me?.rounds;
-  return <section className={"board-result "+(counting?"board-count-result":"board-find-result")} aria-label={counting?"세기 결과":"찾기 최종 순위"}>
+  const ownSummary=memory && !projector && s.me?.rounds;
+  return <section className={"board-result "+(memory?"board-find-result":"board-count-result")} aria-label={title}>
     <header className="board-result-head">
-      <h2>{counting?<><span>정답</span> <b>{s.answer}개</b></>:"찾기 최종 순위"}</h2>
-      {!counting && <p>찾은 개수순 · 동점은 합산 시간이 짧은 순</p>}
+      <h2>{counting?<><span>정답</span> <b>{s.answer}개</b></>:title}</h2>
+      {memory && <p>찾은 개수순 · 동점은 합산 시간이 짧은 순</p>}
+      {s.stage==="constellation" && <p>별자리 10개를 모두 기록한 순서</p>}
     </header>
     {rows.length ? <div className="board-ranking">
-      <div className={`board-rank-line board-rank-label ${counting?"counting":"finding"}`} aria-hidden="true">
+      <div className={`board-rank-line board-rank-label ${memory?"finding":"counting"}`} aria-hidden="true">
         <span>순위</span><span>이름</span>
-        {!counting && <><span>정답</span><span className="board-round-cell">1회전</span><span className="board-round-cell">2회전</span><span className="board-round-cell">3회전</span></>}
-        <span>{counting?"걸린 시간":"합산 시간"}</span>
+        {memory && <><span>정답</span><span className="board-round-cell">1회전</span><span className="board-round-cell">2회전</span><span className="board-round-cell">3회전</span></>}
+        <span>{memory?"합산 시간":"걸린 시간"}</span>
       </div>
       <ol className="board-standings">{rows.map(row=><li key={row.rank}>
-        <RankLine row={row} counting={counting} />
-        {!counting && !projector && row.rounds && <details className="board-row-detail">
+        <RankLine row={row} memory={memory} />
+        {memory && !projector && row.rounds && <details className="board-row-detail">
           <summary>{row.name} 회전별 기록</summary><RoundDetails rounds={row.rounds}/>
         </details>}
       </li>)}</ol>
-    </div>:<p className="board-no-rank">{counting?"이 문제의 정답자가 없습니다.":"찾기 참가 기록이 없습니다."}</p>}
+    </div>:<p className="board-no-rank">{counting?"이 문제의 정답자가 없습니다.":memory?(s.format===2?"외우기":"찾기")+" 참가 기록이 없습니다.":"별자리 10개를 모두 기록한 참가자가 없습니다."}</p>}
     {ownSummary && s.me && <div className="board-my-rounds">
       <h3>내 기록 <span>{s.me.total}개 · {formatRaceTime(s.me.elapsedMs)}</span></h3>
       <RoundDetails rounds={ownSummary} />
@@ -46,11 +50,11 @@ function Results({state:s,projector}:{state:ContestState;projector:boolean}) {
   </section>;
 }
 
-function RankLine({row,counting}:{row:Standing;counting:boolean}) {
-  return <div className={`board-rank-line ${counting?"counting":"finding"}`}>
+function RankLine({row,memory}:{row:Standing;memory:boolean}) {
+  return <div className={`board-rank-line ${memory?"finding":"counting"}`}>
     <span className={`board-place place-${row.rank}`}>{row.rank}<small>위</small></span>
     <strong className="board-rankname">{row.name}</strong>
-    {!counting && <><strong>{row.score}개</strong>{[0,1,2].map(i=>{
+    {memory && <><strong>{row.score}개</strong>{[0,1,2].map(i=>{
       const r=row.rounds?.[i];
       return <span className="board-round-cell" key={i}>{r && r.elapsedMs!==null ? <>{r.score}개 <small>{formatRaceTime(r.elapsedMs)}</small></> : "—"}</span>;
     })}</>}
@@ -84,20 +88,25 @@ export default function ContestBoard({state:s,projector=false,onTap,disabled=fal
     if(preload){const img=new Image();img.src=assetUrl(preload);}
   },[s.phase,s.scene?.original,s.scene?.changed]);
   const now=contestTime(s);
-  const finished=s.phase==="reveal" || s.phase==="final";
+  const finished=s.phase==="reveal" || s.phase==="memoryResult" || s.phase==="final";
   const roundEnd=s.phase==="roundEnd";
   let body;
-  if(finished || roundEnd){
+  if(s.stage==="constellation"){
+    body=finished?<div className="board-outcome board-star-outcome">
+      <div className="board-backdrop" aria-hidden="true"><StarMap state={s} projector/></div>
+      <Results state={s} projector={projector}/>
+    </div>:<StarMap state={s} projector/>;
+  } else if(finished || roundEnd){
     body=<div className={"board-outcome "+(s.phase==="reveal"?"board-cubes-outcome":"board-picture-outcome")}>
       <div className="board-backdrop" aria-hidden="true">
         {s.heights && <Cube key={s.round} heights={s.heights} allowSwitch={false}/>}
         {s.scene?.changed && <SceneImage scene={s.scene} url={s.scene.changed}/>}
       </div>
-      {finished?<Results state={s} projector={projector}/>:<div className="board-round-end" role="status"><h2>{s.round-2}회전 종료</h2></div>}
+      {finished?<Results state={s} projector={projector}/>:<div className="board-round-end" role="status"><h2>{s.stageRound}회전 종료</h2></div>}
     </div>;
   } else if(s.phase==="count" && s.heights) {
     body=<div className="board-cube-puzzle"><Cube key={s.round} heights={s.heights} allowSwitch={!projector} verticalAxis={projector?undefined:verticalAxis}/></div>;
-  } else if(s.round>=3 && s.scene) {
+  } else if(s.stage==="memory" && s.scene) {
     const elapsed=now-s.startedAt;
     const countdown=(s.phase==="study" || s.phase==="countdown") && elapsed>=20000 && elapsed<23000;
     if(elapsed<0) body=<div className="board-cover"><h2>그림을 준비합니다</h2></div>;
