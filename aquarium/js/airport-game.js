@@ -160,7 +160,7 @@ export class AirportGame extends FieldGame {
   get canUsePass() { return this.canEdit && this.lookups.size === AIRPORT.freeWords && this.flashes > 0 && !this.passArmed; }
   get itemKind() { return 'airportWord'; }
   get itemLabel() { return '단어권'; }
-  get itemTip() { return `무료 단어 ${AIRPORT.freeWords}개를 확인한 뒤 한 단어 더 보기 · ${AIRPORT.flashes}회 사용 가능`; }
+  get itemTip() { return `단어 ${AIRPORT.freeWords}개의 뜻을 확인한 뒤 한 단어 더 보기 · ${AIRPORT.flashes}회 사용 가능`; }
   get actionLabel() {
     if (this.cursorArea === 'words') return '뜻 보기';
     return this.selected === null ? '보기' : '건네기';
@@ -245,7 +245,7 @@ export class AirportGame extends FieldGame {
     const knownSpelling = this.lookups.has(part.key);
     if (!knownSpelling && this.lookups.size >= AIRPORT.freeWords && !this.passArmed) {
       this.feedback = this.lookups.size > AIRPORT.freeWords ? '이 손님에게서 볼 수 있는 뜻을 모두 확인했어요.' :
-        this.flashes ? '한 단어를 더 보려면 단어권을 눌러요.' : `이번 손님의 무료 단어 ${AIRPORT.freeWords}개를 모두 확인했어요.`;
+        this.flashes ? '한 단어를 더 보려면 단어권을 눌러요.' : `이번 손님의 단어 ${AIRPORT.freeWords}개 뜻을 모두 확인했어요.`;
       return false;
     }
     if (!knownSpelling && this.passArmed) {
@@ -641,7 +641,7 @@ export class AirportUI {
       this.glosses.append(chip);
     }
     if (!game.lookups.size) this.glosses.append(node('span', 'airport-empty-gloss', '손님의 말에서 뜻이 궁금한 단어를 눌러요.'));
-    this.free.textContent = `무료 단어 ${Math.min(game.lookups.size, AIRPORT.freeWords)} / ${AIRPORT.freeWords}`;
+    this.free.textContent = `뜻을 본 단어 ${Math.min(game.lookups.size, AIRPORT.freeWords)} / ${AIRPORT.freeWords}`;
     this.feedback.textContent = game.feedback;
     this.revealWord();
     for (const button of this.optionNodes) {
