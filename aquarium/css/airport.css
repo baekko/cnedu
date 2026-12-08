@@ -41,15 +41,28 @@
 }
 .airport-guest svg, .airport-exchange-object svg { width: 100%; height: 100%; display: block; }
 .airport-guest.is-arriving { animation: airport-arrival .5s ease-out both; }
-.airport-ui[data-phase="handoff"] .airport-guest { animation: airport-departure .95s ease-in forwards; }
+.airport-guest.is-departing { animation: airport-departure .65s ease-in forwards; }
+.airport-reply {
+  position: absolute; z-index: 1; top: 5px; left: 68px;
+  min-width: 96px; max-width: min(252px, calc(100% - 76px));
+  margin: 0; padding: 4px 10px; border: 1px solid #90a998; border-radius: 9px;
+  background: #fffdf4; color: #275641; text-align: center;
+  font-size: 15px; line-height: 1.3; overflow-wrap: anywhere;
+}
+.airport-reply::after {
+  content: ""; position: absolute; bottom: -5px; left: 51px; width: 8px; height: 8px;
+  background: inherit; border-right: inherit; border-bottom: inherit; transform: rotate(45deg);
+}
+.airport-reply:empty { padding: 0; border: 0; }
+.airport-reply:empty::after { content: none; }
+.airport-ui[data-phase="wrong"] .airport-reply { color: #923d31; }
 .airport-exchange-object {
   display: none; position: absolute; bottom: 35px; left: 212px; width: 33px; height: 33px;
 }
 .airport-ui[data-phase="handoff"] .airport-exchange-object { display: block; animation: airport-transfer .86s ease-in-out both; }
 @keyframes airport-arrival { from { transform: translateX(-100px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes airport-departure {
-  0%, 45% { transform: none; opacity: 1; }
-  56% { transform: translateY(2px); opacity: 1; }
+  from { transform: none; opacity: 1; }
   100% { transform: translateX(-72px); opacity: 0; }
 }
 @keyframes airport-transfer {
