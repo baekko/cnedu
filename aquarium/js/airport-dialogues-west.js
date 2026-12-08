@@ -1,0 +1,87 @@
+// Each row follows the order of the illustrated item types.
+const kinds = ['suitcase', 'umbrella', 'backpack', 'bottle', 'wallet', 'scarf', 'camera', 'cap', 'notebook', 'pouch'];
+
+const stories = {
+  en: [
+    "[I|저는] [heard|들었어요] [the|그] [wheels|바퀴] [rattle|달그락거리는 소리를] [all|온통 · 내내] [the|그] [way|가는 길] [to|~까지] [the|그] [lift|엘리베이터]. [My|제] [blue|파란색] [suitcase|여행 가방에는] [has|있어요] [a|하나의] [star|별무늬] [on|~에] [the|그] [front|앞면]. [I|저는] [painted|그렸어요] [the|그] [white|흰색] [dots|물방울무늬를] [myself|직접].",
+    "[Did|~했나요] [anyone|누군가] [bring in|가져와 맡기다] [an|하나의] [umbrella|우산] [after|~한 뒤] [the|그] [rain|비]? [Mine|제 것은] [is|~예요] [blue|파란색], [with|~이 있는] [a|하나의] [straight|곧은] [handle|손잡이] [and|그리고] [a|하나의] [heart|하트 무늬].",
+    "[Before|…에 들어가기 전에] [security|보안 검색대] [I|저는] [checked|확인했어요] [both|두 곳 다] [front|앞쪽] [pockets|주머니를]. [Now|이제] [my|제] [red|빨간색] [backpack|배낭이] [is|~이다] [missing|사라진]. [Look for|찾다] [a|하나의] [moon|달무늬].",
+    "[That|저] [star|별무늬] [looks|~처럼 보여요] [familiar|눈에 익은]. [I|저는] [filled|채웠어요] [my|제] [red|빨간색] [bottle|물병을] [by|~옆에서] [the|그] [gate|탑승구]. [It|그 물병에는] [has|가지고 있어요] [no|하나도 없는] [handle|손잡이가].",
+    "[I|저는] [paid for|값을 냈어요] [a|하나의] [sandwich|샌드위치] [and|그리고] [left|두고 왔어요] [my|제] [wallet|지갑을] [on|…위에] [the|그] [counter|계산대]. [It|그건] [is|~예요] [green|초록색], [and|그리고] [you|직원분은] [can|~할 수 있다] [see|보다] [a|하나의] [heart|하트 무늬] [and|그리고] [a|하나의] [strap|끈] [on|~위에] [it|그것].",
+    "[My|제] [scarf|목도리는] [has|있어요] [a|하나의] [moon|달무늬], [but|그런데] [no|없는] [fringe|술 장식]. [I|저는] [think|~인 것 같아요] [I|제가] [dropped|떨어뜨렸다고] [it|그것을] [while|~하는 동안] [boarding|탑승]. [The|그] [green|초록색] [one|것이] [is|~이다] [mine|내 것].",
+    "[We|우리는] [were|~하고 있었어요] [taking|찍는 중인] [photos|사진을] [of|~의] [a|하나의] [plane|비행기]. [Our|우리] [purple|보라색] [camera|카메라에는] [has|있어요] [a|하나의] [star|별무늬]. [We|우리는] [use|사용해요] [it|그것을] [without|~없이] [a|하나의] [strap|끈].",
+    "[My|제] [son|아들이] [fell|~한 상태가 되었어요] [asleep|잠든] [on|~에서] [a|하나의] [bench|벤치]. [His|아이의] [purple|보라색] [knit|뜨개] [cap|모자에는] [has|있어요] [a|하나의] [pompom|방울 장식] [on|~위에] [top|꼭대기] [and|그리고] [a|하나의] [heart|하트 무늬] [below|그 아래에]. [There’s|있어요] [a|하나의] [white|흰색] [stripe|가로띠가] [on|…에] [the|그] [cuff|모자의 접힌 단].",
+    "[I|저는] [wrote down|적어 두었어요] [the|그] [flight|항공편] [number|번호를] [in|~에] [a|하나의] [notebook|공책]. [Mine|제 것은] [is|~예요] [blue|파란색], [with|~이 있는] [a|하나의] [star|별무늬] [on|~에] [the|그] [cover|표지] [and|그리고] [a|하나의] [spiral|나선형 철사] [along|~을 따라] [the|그] [edge|가장자리].",
+    "[I|저는] [keep|넣어 두어요] [my|제] [earphones|이어폰을] [in|~에] [a|하나의] [blue|파란색] [pouch|파우치]. [The|그] [heart|하트 무늬] [makes|~하게 해요] [it|그것을] [easy|쉽게] [to|~하도록] [spot|발견하다]. [There|무엇이 있는지 말할 때 쓰는 말] [is|있다] [no|없는] [wrist|손목] [strap|끈이].",
+  ],
+  es: [
+    "[Al|~에 · ~할 때] [llegar|도착하다] [al|~에] [hotel|호텔] [me|나에게 · 나를] [di|여기서는 ‘알아차렸어요’의 일부] [cuenta|‘darse cuenta’에서 알아차림] [de|~의 · ~에서] [que|~라는 것] [faltaba|없어졌다는] [mi|제] [maleta|여행 가방이]. [Es|~예요] [azul|파란색], [lleva|달려 있어요] [un|하나의] [corazón|하트 무늬] [y|그리고] [no|~않아요] [tiene|가지고 있어요] [ruedas|바퀴가]. [También|또한] [tiene|있어요] [una|하나의] [franja|띠] [blanca|흰색의] [cerca|가까이] [de|~의 · ~에서] [la|그] [base|밑부분].",
+    "[Busco|찾고 있어요] [un|하나의] [paraguas|우산] [rojo|빨간색]. [Mi|나의] [hija|딸] [reconocería|알아볼 거예요] [la|그] [luna|달무늬] [enseguida|금세]. [El|그] [mango|손잡이] [es|~예요] [curvo|굽은 모양].",
+    "[Guardé|넣었어요] [el|그] [billete|탑승권] [en|~안에] [el|그] [único|단 하나의] [bolsillo|주머니] [delantero|앞쪽의]. [Mi|제] [mochila|배낭은] [es|~예요] [roja|빨간색] [y|그리고] [tiene|있어요] [una|하나의] [estrella|별무늬].",
+    "¿[Han|~한 적이 있나요] [visto|보았던] [una|하나의] [botella|물병] [verde|초록색] [por|~쯤에 · ~근처에서] [aquí|여기]? [La|그것을] [agarraba|잡고 있었어요] [por|~을 잡고] [el|그] [asa|손잡이]. [Tiene|있어요] [un|하나의] [corazón|하트 무늬] [dibujado|그려진].",
+    "[Iba|~하려던 참이었어요] [a|~하려고] [pagar|값을 내다] [el|그] [café|커피] [cuando|~했을 때] [noté|알아차렸어요] [que|~라는 것을] [faltaba|없어졌다는] [mi|나의] [cartera|지갑]. [Es|~예요] [verde|초록색] [con|~이 있는] [una|하나의] [luna|달무늬], [sin|~없는] [correa|끈].",
+    "[En|~에서] [el|그] [avión|비행기] [hacía|~했어요] [frío|추웠어요]. [Me|나에게 · 나를] [puse|걸쳤어요] [una|하나의] [bufanda|목도리] [morada|보라색] [con|~이 있는] [una|하나의] [estrella|별무늬]. [No|~않아요] [lleva|달고 있어요] [flecos|술 장식이].",
+    "[Mi|나의] [cámara|카메라] [tiene|있어요] [una|하나의] [correa|끈] [para|~에 걸] [el|그] [cuello|목]. [Es|~예요] [morada|보라색] [y|그리고] [se|~된다는 뜻을 더해요] [distingue|구별해요] [por|~덕분에] [el|그] [corazón|하트 무늬]. [Tengo|제게는 있어요] [la|그] [última|마지막] [foto|사진이] [en|~에] [mi|나의] [teléfono|전화기].",
+    "[A|~에게 · ~로] [mi|나의] [hermano|남자 형제] [le|그 사람에게] [encanta|아주 마음에 들어요] [el|그] [pompón|방울 장식] [de|~의] [su|그 사람의] [gorro|털모자]. [Perdió|잃어버렸어요] [el|그] [azul|파란색] [con|~이 있는] [una|하나의] [estrella|별무늬] [cerca|가까이] [de|~의 · ~에서] [la|그] [salida|출구]. [Los|그] [puntitos|작은 점무늬] [blancos|흰색의] [del|~의] [borde|가장자리] [se|~된다는 뜻을 더해요] [ven|보여요] [bien|잘].",
+    "[Apunté|적었어요] [la|그] [dirección|주소] [en|~에] [un|하나의] [cuaderno|공책]. [La|그] [tapa|표지] [es|~예요] [azul|파란색] [con|~이 있는] [un|하나의] [corazón|하트 무늬]. [El|그] [mío|내 것] [no|~않아요] [tiene|가지고 있어요] [espiral|나선형 철사가].",
+    "[Al|~에 · ~할 때] [subir|올라타다] [al|~에] [autobús|버스] [se|동작이 저절로 일어남을 나타내요] [me|나에게 · 나를] [cayó|떨어졌어요] [una|하나의] [bolsita|작은 파우치] [roja|빨간색]. [Tiene|있어요] [una|하나의] [luna|달무늬] [y|그리고] [una|하나의] [correa|끈] [para|~에 거는] [la|그] [muñeca|손목].",
+  ],
+  fr: [
+    "[Je|저는] [descendais|내리고 있었어요] [de|…에서] [la|그] [navette|셔틀버스] [quand|~했을 때] [j’ai|제가 ~했어요] [perdu|잃어버린] [ma|나의] [valise|여행 가방] [rouge|빨간색]. [Ses|그것의] [roues|바퀴] [faisaient|내고 있었어요] [du|얼마간의] [bruit|소리] [sur|~에서] [le|그] [trottoir|보도]. [Une|하나의] [lune|달무늬] [décore|장식해요] [le|그] [devant|앞쪽].",
+    "[En|~하면서] [sortant|나오면서] [du|~의 · ~에서] [terminal|터미널], [j’ai|제가 ~했어요] [oublié|잊고 두고 온] [mon|나의] [parapluie|우산]. [Il|거기에는] [a|있어요] [un|하나의] [manche|손잡이] [droit|곧은]. [Je|저는] [cherche|찾고 있어요] [le|그] [rouge|빨간색] [avec|~이 있는] [une|하나의] [étoile|별무늬].",
+    "[J’ai|제가 ~했어요] [fouillé|뒤져 본] [les|그] [deux|둘] [poches|주머니를] [de|~의 · ~에서] [devant|앞쪽] [avant|~전에] [de|~하기] [partir|떠나다]. [Mon|나의] [sac à dos|배낭] [est|~예요] [vert|초록색]. [Il|그것] [porte|달고 있어요] [un|하나의] [cœur|하트 무늬].",
+    "[Ma|나의] [gourde|물병], [je|저는] [l’avais|그것을 ~해 두었어요] [posée|놓아둔] [près|가까이] [de|~의 · ~에서] [la|그] [fontaine|식수대]. [Elle|그건] [est|~예요] [verte|초록색], [avec|~이 있는] [une|하나의] [lune|달무늬] [et|그리고] [sans|~없는] [anse|손잡이]. [De|몇몇의] [petits|작은] [pois|물방울무늬가] [blancs|흰색의] [décorent|장식해요] [le|그] [bas|아랫부분].",
+    "[Au|~할 때에] [moment|순간] [de|~하려고] [payer|돈을 내다], [plus|더는 없는] [de|뒤에 없는 대상을 이어요] [portefeuille|지갑이] ! [Le|그] [mien|내 것] [est|~예요] [violet|보라색] [avec|~이 있는] [une|하나의] [étoile|별무늬]. [Il|그것에는] [n’a|가지고 있지] [pas|~않아요] [de|부정문에서 대상을 가리켜요] [dragonne|손목끈].",
+    "[Les|그] [franges|술 장식] [de|~의] [mon|나의] [écharpe|목도리] [dépassaient|삐져나와 있었어요] [de|~에서] [ma|나의] [poche|주머니]. [Elle|그건] [est|~예요] [violette|보라색] [et|그리고] [on|누구나] [voit|봐요] [un|하나의] [cœur|하트 무늬] [dessus|그 위에].",
+    "[J’ai|제가 ~했어요] [pris|찍은] [une|하나의] [photo|사진] [du|~의 · ~에서] [ciel|하늘] [avant|~전에] [le|그] [départ|출발]. [Mon|나의] [appareil photo|카메라] [est|~예요] [bleu|파란색] [avec|~이 있는] [une|하나의] [étoile|별무늬]. [Sa|그것의] [sangle|끈] [se|앞의 대상을 다시 가리켜요] [porte|착용해요] [autour|둘레에] [du|~의] [cou|목].",
+    "[Mon|나의] [bonnet|털모자] [n’a|가지고 있지] [pas|~않아요] [de|부정문에서 대상을 가리켜요] [pompon|방울 장식]. [Je|저는] [me|나 자신을] [souviens|기억해요] [du|~의 · ~에서] [cœur|하트 무늬] [parce que|왜냐하면] [ma|나의] [sœur|여자 형제] [a|~했어요] [choisi|고른] [ce|이] [bonnet|털모자] [bleu|파란색]. [Le|그] [revers|모자의 접힌 단] [a|있어요] [une|하나의] [bande|띠] [blanche|흰색의].",
+    "[Où|어디에] [ai-je|제가 ~했을까요] [laissé|두고 온] [mon|나의] [carnet|공책] [à|~에 · ~이 달린] [spirale|나선형 철사] ? [J’y|제가 거기에] [note|적어요] [mes|나의] [voyages|여행]. [La|그] [couverture|표지] [est|~예요] [rouge|빨간색] [avec|~이 있는] [une|하나의] [lune|달무늬].",
+    "[Ma|나의] [pochette|파우치] [contient|들어 있어요] [mes|나의] [écouteurs|이어폰]. [On|누구나] [reconnaît|알아봐요] [la|그] [rouge|빨간색] [à|~로] [son|그것의] [étoile|별무늬]. [Elle|그것에는] [n’a|가지고 있지] [pas|~않아요] [de|부정문에서 대상을 가리켜요] [dragonne|손목끈].",
+  ],
+  de: [
+    "[Ich|저는] [musste|~해야 했어요] [meinen|제] [roten|빨간색] [Koffer|여행 가방을] [die|그] [Treppe|계단] [hinauftragen|들고 올라가다]. [Er|그 가방에는] [hat|있어요] [einen|하나의] [Stern|별무늬], [aber|하지만] [keine|없는] [Rollen|바퀴]. [Unten|아랫부분에] [ist|있어요] [ein|하나의] [weißer|흰색] [Querstreifen|가로띠가].",
+    "[Sehen|보세요] [Sie|당신] [bitte|부탁이에요] [bei|~중에서] [den|그] [Schirmen|우산들] [nach|살펴봐 달라는 표현]. [Meiner|제 것은] [ist|~예요] [grün|초록색] [und|그리고] [hat|있어요] [ein|하나의] [Herz|하트 무늬] [sowie|그리고] [einen|하나의] [gebogenen|굽은] [Griff|손잡이가].",
+    "[Meine|나의] [Karte|표] [steckt|들어 있어요] [in|~에] [der|그] [einzigen|단 하나의] [Vordertasche|앞주머니]. [Der|그] [Rucksack|배낭] [ist|~예요] [grün|초록색] [und|그리고] [trägt|달고 있어요] [einen|하나의] [Mond|달무늬].",
+    "[Beim|~할 때] [Einsteigen|탑승] [hatte|가지고 있었어요] [ich|저는] [die|그] [Flasche|물병] [noch|아직]. [Sie|그 물병은] [ist|~예요] [lila|보라색], [mit|~이 있는] [einem|하나의] [Stern|별무늬] [und|그리고] [ohne|~없는] [Henkel|손잡이]. [Am|~에] [unteren|아래쪽의] [Rand|가장자리] [sind|있어요] [weiße|흰색의] [Punkte|물방울무늬가].",
+    "[Meine|나의] [Geldbörse|지갑] [ist|…예요] [lila|보라색] [und|그리고] [hat|달려 있어요] [eine|하나의] [Schlaufe|고리끈]. [Das|그] [Herz|하트 무늬] [darauf|그 위에 있는] [gefällt|마음에 들어요] [meiner|나의] [Tochter|딸].",
+    "[Der|그] [Wind|바람] [hat|~했어요] [meinen|제] [blauen|파란색] [Schal|목도리를] [von|~에서] [der|그] [Bank|벤치] [geweht|날려 버렸어요]. [Er|그것에는] [hat|있어요] [Fransen|술 장식이] [an|~에] [den|그] [Enden|양 끝] [und|그리고] [einen|하나의] [Stern|별무늬].",
+    "[Die|그] [Kamera|카메라] [habe|~했어요] [ich|제가] [am|~에] [Fenster|창문] [liegen|놓여 있다] [lassen|그대로 두다]. [Es|그것] [ist|~이에요] [die|그] [blaue|파란색인 것] [mit|~이 있는] [dem|그] [Herzmotiv|하트 무늬]. [Einen|하나의] [Trageriemen|카메라 끈] [hat|있어요] [sie|그것에] [nicht|않아요].",
+    "[Mein|나의] [Bruder|남자 형제] [sucht|찾고 있어요] [seine|그의] [Mütze|털모자] [mit|~이 있는] [dem|그] [Bommel|방울 장식]. [Sie|그것은] [ist|~예요] [rot|빨간색]. [Vorne|앞에는] [sieht|봐요] [man|사람들이] [einen|하나의] [Mond|달무늬].",
+    "[Ich|저는] [wollte|~하려고 했어요] [die|그] [Uhrzeit|시간] [notieren|적다]. [Mein|제] [rotes|빨간색] [Notizbuch|공책에는] [hat|있어요] [einen|하나의] [Stern|별무늬] [auf|~에] [dem|그] [Umschlag|표지], [aber|하지만] [keine|없는] [Spirale|나선형 철사].",
+    "[Meine|나의] [Schlüssel|열쇠] [sind|있어요] [in|~안에] [einem|어떤] [grünen|초록색] [Täschchen|작은 파우치]. [Das|그] [Herz|하트 무늬] [darauf|그 위에 있는] [und|그리고] [die|그] [Handschlaufe|손목끈] [fallen|여기서는 ‘눈에 띄다’의 일부] [auf|눈에 띈다는 동사의 뒷부분].",
+  ],
+  sw: [
+    "[Nilivuta|끌고 갔어요] [sanduku|여행 가방을] [langu|제] [la|~의 · ~로 된] [kijani|초록색] [hadi|~까지] [mlangoni|출입문에]. [Lina|거기에는 있어요] [magurudumu|바퀴] [na|그리고] [mchoro|그림이] [wa|~의 · ~로 된] [moyo|하트 무늬].",
+    "[Mvua|비가] [ilinyesha|내렸어요] [tulipotoka|우리가 나올 때] [nje|밖으로]. [Nimepoteza|잃어버렸어요] [mwavuli|우산을] [wa|~의 · ~로 된] [kijani|초록색] [wenye|~이 있는] [mchoro|그림] [wa|~의 · ~로 된] [mwezi|달무늬]. [Mpini|손잡이는] [wake|그것의] [umenyooka|곧게 뻗었어요].",
+    "[Pasipoti|여권] [yangu|제] [imo|들어 있어요] [katika|~안에] [mfuko|주머니] [wa|~의 · ~로 된] [mbele|앞쪽]. [Mkoba|가방은] [wangu|제] [wa|~의 · ~로 된] [mgongoni|등에] [ni|~예요] [wa|~의 · ~로 된] [zambarau|보라색] [na|그리고] [una|거기에는 있어요] [nyota|별무늬가]. [Una|거기에는 있어요] [mfuko|주머니가] [mmoja|하나] [tu|~만] [mbele|앞에].",
+    "[Nilijaza|채웠어요] [chupa|물병에] [yangu|제] [maji|물을] [kabla|~전에] [ya|~의 · ~로 된] [safari|여행]. [Ni|~예요] [ya|~의 · ~로 된] [zambarau|보라색] [na|그리고] [ina|거기에는 있어요] [kishikio|손잡이가]. [Utaona|보일 거예요] [mchoro|그림이] [wa|~의 · ~로 된] [moyo|하트 무늬] [na|그리고] [mstari|띠가] [mweupe|흰색의] [chini|아래쪽에].",
+    "[Nilipotaka|~하려고 했을 때] [kulipa|돈을 내다], [sikuona|찾을 수 없었어요] [pochi|지갑을] [yangu|제] [ya|~의 · ~로 된] [pesa|돈]. [Ni|~예요] [ya|~의 · ~로 된] [bluu|파란색], [ina|거기에는 있어요] [kamba|끈] [na|그리고] [mchoro|그림이] [wa|~의 · ~로 된] [nyota|별무늬].",
+    "[Kwenye|~위에] [shali|목도리] [yangu|제] [ya|~의 · ~로 된] [bluu|파란색] [kuna|있어요] [moyo|하트 무늬가]. [Niliivaa|그것을 둘렀어요] [ndani|안] [ya|~의 · ~로 된] [ndege|비행기]. [Haina|그것에는 없어요] [nyuzi|실 가닥이] [zinazoning’inia|늘어뜨려진] [pembeni|가장자리에].",
+    "[Nilipiga|찍었어요] [picha|사진을] [karibu|가까이] [na|~에 · ~와] [dirisha|창문]. [Kamera|카메라는] [yangu|제] [ni|~예요] [nyekundu|빨간색] [na|그리고] [ina|거기에는 있어요] [mchoro|그림이] [wa|~의 · ~로 된] [mwezi|달무늬]. [Kamba|끈은] [yake|그것의] [ni|~예요] [ya|~의 · ~로 된] [shingoni|목에].",
+    "[Mwanangu|제 아이가] [aliacha|두고 갔어요] [kofia|모자를] [yake|자기] [ya|~의 · ~로 된] [sufu|양털] [kwenye|~위에] [kiti|의자]. [Ni|~예요] [nyekundu|빨간색] [na|그리고] [ina|거기에는 있어요] [nyota|별무늬가]. [Haina|그것에는 없어요] [mpira|방울이] [wa|~의 · ~로 된] [uzi|실] [juu|꼭대기에], [lakini|하지만] [ina|있어요] [mstari|띠가] [mweupe|흰색의] [chini|아래쪽에].",
+    "[Niliandika|적었어요] [jina|이름을] [la|~의 · ~로 된] [hoteli|호텔] [katika|~에] [daftari|공책] [langu|제]. [Jalada|표지는] [ni|~예요] [la|~의 · ~로 된] [kijani|초록색] [na|그리고] [lina|거기에는 있어요] [moyo|하트 무늬가]. [Kurasa|종이들은] [zimefungwa|묶여 있어요] [kwa|~로] [waya|철사] [wa|~의 · ~로 된] [mzunguko|둥글게 감긴 모양].",
+    "[Nafikiri|~인 것 같아요] [niliacha|제가 두고 온] [kifuko|작은 파우치를] [changu|제] [cha|~의 · ~로 된] [kijani|초록색] [kwenye|~에서] [basi|버스]. [Kina|거기에는 있어요] [mchoro|그림이] [wa|~의 · ~로 된] [mwezi|달무늬], [lakini|하지만] [hakina|거기에는 없어요] [kamba|끈이] [ya|~의 · ~로 된] [mkononi|손에 · 손목에].",
+  ],
+  id: [
+    "[Saya|저는] [harus|~해야 했어요] [mengangkat|들어 올리다] [koper|여행 가방을] [itu|그] [sampai|~까지] [ke|~로] [halte|정류장]. [Koper|여행 가방은] [saya|제] [hijau|초록색이고] [dengan|~이 있는] [gambar|그림] [bulan|달] [dan|그리고] [tidak|~않다] [punya|가지다] [roda|바퀴가]. [Di|…에] [bagian|부분] [bawahnya|그 아래쪽] [ada|있어요] [bintik-bintik|물방울무늬가] [putih|흰색의].",
+    "[Begitu|~하자마자] [hujan|비가] [berhenti|그쳤어요], [saya|저는] [melipat|접었어요] [payung|우산을] [ungu|보라색]. [Ada|있어요] [gambar|무늬가] [bintang|별 모양의] [di|~에] [atasnya|그 위]. [Gagangnya|그 손잡이는] [lurus|곧아요].",
+    "[Tadi|아까] [saya|저는] [menaruh|넣었어요] [tiket|표를] [di|~안에] [salah satu|여럿 중 하나] [dari|~중에서] [dua|두 개의] [kantong|주머니] [depan|앞쪽]. [Ransel|배낭은] [saya|제] [ungu|보라색이고] [dan|그리고] [bergambar|그려져 있어요] [hati|하트가].",
+    "[Saya|저는] [ingat|기억해요] [mengangkat|들어 올렸던 걸] [botol|물병을] [itu|그] [dengan|…으로] [pegangannya|그 손잡이] [saat|~할 때] [antre|줄 서 있었어요]. [Botol|물병은] [saya|제] [biru|파란색이고] [dan|그리고] [ada|있어요] [gambar|무늬가] [bintang|별 모양의]. [Saya|저는] [menghias|꾸몄어요] [bagian|부분] [bawahnya|그 아래쪽] [dengan|…으로] [bintik-bintik|물방울무늬] [putih|흰색의].",
+    "[Waktu|~할 때] [mau|~하려고 했어요] [membeli|사다] [roti|빵을], [dompet|지갑이] [saya|제] [sudah|이미] [hilang|사라졌어요]. [Warnanya|그 색은] [biru|파란색이고] [dengan|~이 있는] [gambar|그림] [hati|하트]. [Dompet|지갑에는] [itu|그] [tidak|~않다] [punya|가지다] [tali|끈이].",
+    "[Syal|목도리에는] [merah|빨간색] [saya|제] [berjumbai|술 장식이 달려 있어요] [di|~에] [ujungnya|그 끝]. [Kalau|만약] [melihat|본다면] [gambar|그림을] [bulan|달 모양의], [itu|그것이] [milik|물건이에요] [saya|제].",
+    "[Kami|우리는] [memotret|사진을 찍었어요] [pesawat|비행기의] [dari|~에서] [jendela|창가]. [Kamera|카메라는] [kami|우리] [merah|빨간색이고] [dan|그리고] [bergambar|그려져 있어요] [bintang|별이]. [Tidak|~않다] [ada|있다] [tali|끈이] [di|~에] [kamera|카메라] [itu|그].",
+    "[Anak|아이가] [saya|제] [tertidur|잠들었어요] [di|~에서] [ruang tunggu|대기실]. [Topi|모자는] [rajutnya|아이의 뜨개] [hijau|초록색이고], [bergambar|그려져 있어요] [hati|하트가], [dan|그리고] [memiliki|달려 있어요] [pompon|방울 장식이] [di|~에] [atas|위].",
+    "[Saya|저는] [mencatat|적었어요] [nomor|번호를] [penerbangan|항공편의] [di|~에] [buku catatan|공책]. [Sampulnya|그 표지는] [hijau|초록색이고] [dengan|~이 있는] [gambar|그림] [bulan|달]. [Buku|공책은] [itu|그] [tidak|~않다] [memakai|사용해요] [jilid|제본] [spiral|나선형 철사].",
+    "[Saat|~할 때] [mengambil|꺼냈어요] [paspor|여권을], [kantong|파우치가] [kecil|작은] [saya|제] [terjatuh|떨어졌어요]. [Kantong|파우치는] [ungu|보라색] [itu|그] [bergambar|그려져 있어요] [bintang|별이]. [Tidak|~않다] [ada|있다] [tali|끈이] [pergelangan tangan|손목].",
+  ],
+};
+
+export default Object.entries(stories).flatMap(([lang, lines], offset) =>
+  lines.map((line, index) => ({
+    id: lang + '-' + kinds[index],
+    lang,
+    kind: kinds[index],
+    target: (index + offset) % 8,
+    line,
+  }))
+);

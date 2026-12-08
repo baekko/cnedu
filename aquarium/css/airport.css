@@ -1,0 +1,181 @@
+/* The common timer and stage header stay above the counter. The touch panel
+   uses the remainder of the same logical 390 px column in place of the d-pad. */
+#app.airport-mode #game-viewport {
+  bottom: var(--safe-bottom, 0px);
+  background: #e9efdf;
+  overflow: hidden;
+}
+#app.airport-mode #game-surface { min-height: 0; align-items: start; }
+#app.airport-mode #game-ui .controls-panel,
+#app.airport-mode #game-ui #field-actions { display: none; }
+
+.airport-ui {
+  box-sizing: border-box;
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  grid-template-rows: var(--airport-room-h, 150px) minmax(157px, 1fr) auto 28px;
+  padding: 0 10px;
+  gap: 5px;
+  overflow: hidden;
+  color: #294941;
+  font-family: system-ui, -apple-system, "Malgun Gothic", sans-serif;
+  font-weight: 600;
+  line-height: 1.35;
+  pointer-events: auto;
+  user-select: none;
+}
+.airport-ui[hidden], .airport-ui [hidden] { display: none !important; }
+.airport-ui *, .airport-ui *::before, .airport-ui *::after { box-sizing: border-box; }
+.airport-ui button {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+  min-height: 0;
+  min-width: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.airport-ui button:focus-visible { outline: 3px solid #216b8d; outline-offset: -2px; }
+.airport-ui button:disabled { cursor: default; }
+.airport-people {
+  position: relative; min-height: 0; overflow: hidden; pointer-events: none;
+}
+.airport-guest {
+  position: absolute; left: 106px; bottom: 16px; width: 42px; height: 55px;
+  transform-origin: 50% 100%;
+}
+.airport-guest svg, .airport-exchange-object svg { width: 100%; height: 100%; display: block; }
+.airport-guest.is-arriving { animation: airport-arrival .5s ease-out both; }
+.airport-ui[data-phase="handoff"] .airport-guest { animation: airport-departure .95s ease-in forwards; }
+.airport-ui[data-phase="wrong"] .airport-guest { animation: airport-shake .46s ease; }
+.airport-exchange-object {
+  display: none; position: absolute; bottom: 35px; left: 212px; width: 33px; height: 33px;
+}
+.airport-ui[data-phase="handoff"] .airport-exchange-object { display: block; animation: airport-transfer .86s ease-in-out both; }
+@keyframes airport-arrival { from { transform: translateX(-100px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes airport-departure {
+  0%, 45% { transform: none; opacity: 1; }
+  56% { transform: translateY(2px); opacity: 1; }
+  100% { transform: translateX(-72px); opacity: 0; }
+}
+@keyframes airport-transfer {
+  0% { transform: translate(0, 2px); opacity: 0; }
+  12% { opacity: 1; } 60% { transform: translate(-58px, -2px); opacity: 1; }
+  100% { transform: translate(-83px, 8px); opacity: 0; }
+}
+@keyframes airport-shake { 25%,75% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
+
+.airport-letter, .airport-cabinet {
+  position: relative;
+  min-width: 0;
+  border: 1px solid #90a998;
+  border-radius: 11px;
+  background: #fffdf4;
+  box-shadow: 0 2px 0 #9fad9036;
+}
+.airport-letter {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto auto;
+  padding: 8px 11px;
+  gap: 5px;
+}
+.airport-letter::before {
+  content: ""; position: absolute; top: -6px; left: 125px; width: 10px; height: 10px;
+  border-left: 1px solid #90a998; border-top: 1px solid #90a998;
+  background: #fffdf4; transform: rotate(45deg);
+}
+.airport-person, .airport-cabinet > header, .airport-word-tools {
+  display: flex; align-items: center; justify-content: space-between; gap: 7px;
+}
+.airport-person > div { display: flex; gap: 8px; align-items: baseline; }
+.airport-name { color: #304f43; font-size: 16px; line-height: 1.2; }
+.airport-country { font-size: 11px; color: #526c5e; }
+.airport-language {
+  color: #30584f; background: #e2efe3; border-radius: 5px;
+  padding: 2px 7px; font-size: 11px; white-space: nowrap;
+}
+.airport-request {
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  padding: 1px 2px 3px; text-align: start;
+  color: #253d36; font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.8;
+  scrollbar-width: thin; scrollbar-color: #9cb2a3 transparent;
+}
+.airport-word {
+  display: inline; vertical-align: baseline; max-width: 100%;
+  padding: 3px 1px; background: transparent; border: 0; border-radius: 3px;
+  text-align: inherit; font-size: inherit; line-height: inherit;
+  text-decoration: underline dotted #a2afa4; text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
+.airport-word[aria-pressed="true"] {
+  color: #19584e; background: #dcefe6; text-decoration: underline solid #398477;
+}
+.airport-glosses { display: flex; flex-wrap: wrap; align-content: start; align-items: baseline; gap: 3px 5px; }
+.airport-gloss {
+  padding: 1px 5px; font-size: 11px; line-height: 1.5; color: #294c45;
+  background: #e9f3e6; border-radius: 4px; max-width: 100%; overflow-wrap: anywhere;
+}
+.airport-gloss bdi { font-weight: 780; }
+.airport-empty-gloss { font-size: 11px; color: #617268; }
+.airport-word-tools {
+  padding-top: 5px; border-top: 1px dashed #ccd5c2;
+  font-size: 11px; color: #53685c;
+}
+.airport-ui .airport-word-tools button {
+  min-height: 29px; padding: 2px 10px; border: 1px solid #6e9989; border-radius: 6px;
+  background: #deeee2; font-size: 12px; font-weight: 730;
+}
+.airport-ui .airport-word-tools button:disabled { background: #eef0e5; color: #65766b; border-color: #bac7b6; }
+.airport-ui .airport-word-tools button[aria-pressed="true"] { color: #126054; border-color: #3c9684; background: #dbefe6; }
+
+.airport-cabinet { padding: 6px 8px 8px; background: #e4ece1; }
+.airport-cabinet > header { padding: 1px 2px 5px; }
+.airport-cabinet > header strong { font-size: 13px; }
+.airport-cabinet > header span { font-size: 11px; color: #536a5f; }
+.airport-options {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px;
+}
+.airport-ui .airport-option {
+  position: relative; display: grid; place-items: center; height: clamp(73px, calc(var(--airport-room-h, 150px) * .48), 102px);
+  padding: 2px 4px 5px; border: 1px solid #a5b6a4; border-bottom: 3px solid #97aa97;
+  border-radius: 6px; background: #fcf9ed;
+}
+.airport-ui .airport-option:active { background: #dceddf; }
+.airport-object { display: block; height: 100%; max-width: 100%; aspect-ratio: 1; }
+.airport-object svg, .airport-zoom svg { width: 100%; height: 100%; display: block; }
+.airport-ticket {
+  position: absolute; right: 3px; bottom: 2px; padding: 0 3px;
+  color: #5f7362; background: #edf0e5e6; border-radius: 2px; font-size: 9px; font-variant-numeric: tabular-nums;
+}
+.airport-option.is-rejected { opacity: .46; }
+.airport-option.is-rejected::after {
+  content: "×"; position: absolute; top: 1px; right: 5px; color: #903d39; font-size: 15px;
+}
+.airport-feedback {
+  align-self: start; margin: 0; padding: 2px 4px; text-align: center; color: #3d5d4c;
+  font-size: 12px; line-height: 1.3;
+}
+.airport-ui[data-phase="wrong"] .airport-feedback { color: #923d31; }
+.airport-ui[data-phase="handoff"] .airport-feedback { color: #1b6953; }
+.airport-inspect {
+  position: absolute; z-index: 6; inset: 0; padding: 15px;
+  display: grid; place-items: center; background: #294b4654;
+}
+.airport-inspect-card {
+  width: 238px; max-width: 100%; padding: 14px; border: 2px solid #8ba393; border-radius: 14px;
+  background: #fffdf2; box-shadow: 0 5px 0 #344e3f2a; text-align: center;
+}
+.airport-inspect-card > strong { display: block; font-size: 15px; }
+.airport-zoom { width: 156px; height: 156px; margin: 3px auto 10px; }
+.airport-inspect-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.airport-ui .airport-inspect-actions button {
+  height: 39px; padding: 0 4px; border: 1px solid #88a797; border-radius: 6px;
+  font-size: 14px; font-weight: 750; background: #e4eee4; color: #31594a;
+}
+.airport-ui .airport-inspect-actions [data-action="deliver"] { color: #fff; border-color: #3d7363; background: #437f6b; }
+@media (prefers-reduced-motion: reduce) {
+  .airport-ui .airport-guest, .airport-ui .airport-exchange-object { animation: none !important; }
+}

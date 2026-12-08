@@ -4,6 +4,12 @@ import {arcadeCopy} from './arcade-copy.js?v315';
 
 // Button-first help shared by the opening explanation and in-game help.
 export const BUTTON_INSTRUCTIONS=Object.freeze({
+ airport:[
+  ['@말','여행객의 말 읽기','물건의 색, 모양, 장식을 설명하는 말을 찾아요.'],
+  ['@뜻','낱말 뜻 보기','여행객 한 명당 낱말 두 개의 뜻을 볼 수 있어요. 본 낱말은 다시 눌러도 돼요.'],
+  ['airportWord','단어권 · 3회 사용 가능','세 번째 낱말이 궁금하면 단어권을 누른 뒤 그 낱말을 선택하세요.'],
+  ['@전달','물건 골라 돌려주기','선반에서 물건을 골라 전달하세요. 잘못 고르면 같은 여행객의 설명을 다시 읽어요.'],
+ ],
  math:[
   ['@층','쌓기나무 세기','돌아가는 모형을 아래층부터 한 층씩 세어요. 안쪽에 가려진 받침도 포함해요.'],
   ['move','개수 입력 · 제출','화면의 화살표나 방향키로 개수를 맞춘 뒤 제출을 눌러요.'],

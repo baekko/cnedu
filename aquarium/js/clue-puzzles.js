@@ -14,6 +14,7 @@ export const CLUE_PUZZLES=Object.freeze({
  memory:{image:'sheep.webp',answer:'양',hints:['풀을 먹고, 몸이 복슬복슬한 털로 덮여 있어요.','매애 하고 울고, 이 동물의 털로 따뜻한 옷을 만들어요.']},
  pursuit:{image:'horse.webp',answer:'말',hints:['목 뒤로 긴 갈기가 늘어지고, 발굽이 있어요.','사람을 등에 태우고 달릴 수 있고, 히힝 하고 울어요.']},
  postal:{image:'duck.webp',answer:'오리',hints:['부리가 납작하고, 물갈퀴가 있어 헤엄을 잘 쳐요.','꽥꽥 울고, 땅 위에서는 뒤뚱뒤뚱 걸어요.']},
+ airport:{asset:'airport/luggage-label.webp',answer:'수하물표',aliases:['수하물 표','수하물 태그','수하물태그','수하물 택','수하물택','수하물 꼬리표','수하물꼬리표','짐표','baggage tag','luggage tag'],prompt:'그림 속 여행 가방에 매단 표의 이름은 무엇일까요?',hints:['도착지와 바코드가 적혀 있어 맡긴 짐을 찾을 때 쓰는 표예요.','비행기에 맡긴 짐을 뜻하는 ‘수하물’ 뒤에 ‘표’를 붙여 보세요.']},
  math:{image:'otter.webp',answer:'수달',hints:['강이나 냇가에서 살며 헤엄을 잘 쳐요.','갈색 털에 긴 꼬리가 있고, 물속에서 물고기를 잡아먹어요.']},
  hospital:{image:'cat.webp',answer:'고양이',hints:['뾰족한 귀와 긴 수염이 있고 발걸음이 조용해요.','야옹 하고 울고, 앞발로 물건을 톡톡 건드리기도 해요.']},
 });
@@ -22,7 +23,7 @@ export function applyCluePuzzle(root,place){
  const spec=CLUE_PUZZLES[place];
  root.classList.toggle('configured-puzzle',!!spec);
  if(spec){
-  const image=new URL('../assets/animal-clues/'+spec.image,import.meta.url);
+  const image=new URL('../assets/'+(spec.asset||'animal-clues/'+spec.image),import.meta.url);
   root.style.setProperty('--configured-clue-image',`url("${image.href}")`);
  }else root.style.removeProperty('--configured-clue-image');
 }
