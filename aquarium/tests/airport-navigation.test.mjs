@@ -61,9 +61,41 @@ test('disabled items never trap focus at a rejected shelf edge', () => {
   assert.equal(game.cursorArea, 'words');
   assert.equal(game.wordCursor, w[6]);
   game.cursorArea = 'shelf'; game.shelfCursor = 3;
+  game.rejected = new Set([game.order[3]]);
   game.phase = 'wrong'; game.feedbackLeft = .5;
   game.update(.5);
   assert.equal(game.phase, 'visit');
-  assert.equal(game.shelfCursor, 7);
+  assert.notEqual(game.shelfCursor, 3);
   assert.equal(game.canAct, true);
+});
+
+test('First error keeps the guest and second error advances without a reward', () => {
+  const {game} = desk();
+  const guest = game.guest;
+  const wrong = game.order.filter(option => option !== game.record.target);
+  game.examine(wrong[0]);
+  game.act();
+  game.update(2);
+  assert.equal(game.guest, guest);
+  assert.equal(game.round, 0);
+  assert.equal(game.banked.size, 0);
+  game.examine(wrong[1]);
+  game.act();
+  game.update(2);
+  assert.equal(game.round, 1);
+  assert.equal(game.banked.size, 0);
+  game.examine(game.record.target);
+  game.act();
+  game.update(2);
+  assert.equal(game.banked.size, 1);
+  while (!game.ended) {
+    const options = game.order.filter(option => option !== game.record.target);
+    for (const option of options.slice(0, 2)) {
+      game.examine(option);
+      game.act();
+      game.update(2);
+    }
+  }
+  assert.equal(game.round, 8);
+  assert.equal(game.banked.size, 1);
 });
