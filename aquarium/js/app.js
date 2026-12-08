@@ -699,7 +699,9 @@ async function selectArcadePlace(place){
    await loadAquarium();
    board();
   }else await openPlaceBriefing(place,true);
-  if(state==='arcade-map'||state==='arcade-result')throw Error('게임 화면을 준비하지 못했어요.');
+  if(state!=='briefing'||!game||placeId(activePlace)!==place){
+   throw Error('선택한 게임 화면을 준비하지 못했어요. · '+place);
+  }
  }catch(error){
   console.error(error);
   showArcadeMap({notice:'게임을 불러오지 못했어요. 장소를 다시 눌러 주세요.'});
@@ -1125,6 +1127,9 @@ function startFromInstructions(){
  if(state==='help'){resumeFromHelp();return;}
  if(!['briefing','tutorial'].includes(state))return;
  if(state==='tutorial'&&returnFromHowTo())return;
+ if(arcadeMode&&(!game||placeId(activePlace)!==arcadePlace)){
+  showArcadeMap({notice:'선택한 게임을 열지 못했어요. 목록에서 다시 눌러 주세요.'});return;
+ }
  if(arcadeMode==='challenge'&&!arcadeRuns.begin(arcadePlace)){
   showArcadeMap({notice:'이미 진행한 게임이에요.'});return;
  }
@@ -2127,7 +2132,9 @@ function prepareAquarium(){
  document.querySelector('#pause-overlay .modal-lead').textContent='시간과 상어도 함께 멈췄어요.';syncCharacters();
 }
 async function preparePlayablePlace(place){
- if(place==='cityhall')await prepareCityHall();else if(place==='exchange')await prepareExchange();else if(FIELD[place])await prepareField(place);else if(place==='monastery')await prepareMonastery();else if(place==='detective')await prepareDetective();else if(place==='dessert')await prepareDessert();else if(place==='ai')await prepareAI();else if(place==='zoo')await prepareZoo();else if(place==='literature')await prepareLiterature();else if(place==='dream')await prepareDream();else if(place==='newspaper')await prepareNewspaper();else if(place==='language')await prepareLanguage();else if(place==='writer')await prepareWriter();else if(place==='space')await prepareSpace();else if(place==='robot')await prepareRobot();else if(place==='temple')await prepareTemple();else if(place==='history')await prepareHistory();else if(place==='art')await prepareMuseum();else{await loadAquarium();prepareAquarium();}
+ if(place==='cityhall')await prepareCityHall();else if(place==='exchange')await prepareExchange();else if(FIELD[place])await prepareField(place);else if(place==='monastery')await prepareMonastery();else if(place==='detective')await prepareDetective();else if(place==='dessert')await prepareDessert();else if(place==='ai')await prepareAI();else if(place==='zoo')await prepareZoo();else if(place==='literature')await prepareLiterature();else if(place==='dream')await prepareDream();else if(place==='newspaper')await prepareNewspaper();else if(place==='language')await prepareLanguage();else if(place==='writer')await prepareWriter();else if(place==='space')await prepareSpace();else if(place==='robot')await prepareRobot();else if(place==='temple')await prepareTemple();else if(place==='history')await prepareHistory();else if(place==='art')await prepareMuseum();
+ else if(place==='aquarium'){await loadAquarium();prepareAquarium();}
+ else throw Error('등록되지 않은 게임 장소: '+place);
 }
 async function openPlaceBriefing(place,fresh=false){
  journey.stage=place;persistJourney();
