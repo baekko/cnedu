@@ -397,19 +397,6 @@ html,body,#viewport,#app{background:var(--shell-color)}
 .detective-mode .detective-hide.action-ready{background:#c5dcb7;border-color:#8cad83}.detective-mode .detective-act:not(:disabled){background:#efcf8b;border-color:#b39054}
 #stage-screen[data-place=detective]{--chapter-paper:#eee7d5;--chapter-ink:#735f42;--chapter-wash:#c9c9ae;--chapter-line:#a7aa89;background:radial-gradient(ellipse at 80% 15%,#fff4d9 0,transparent 54%),linear-gradient(140deg,#e4e9da,#f0e3c9 65%,#d7c8ac)}
 
-.arcade-map [data-arcade-place="airport"] .arcade-map-icon {
-  color: #584463;
-  background: #eee6f2;
-}
-.arcade-map [data-arcade-place="photo"] .arcade-map-icon {
-  background: #f4e7ec;
-  color: #694453;
-}
-.arcade-map [data-arcade-place="cityhall"] .arcade-map-icon {
-  background: #f5e8e2;
-  color: #394764;
-}
-
 /* Nested stage headers keep the same layout as the playable airport screen. */
 .tutorial-game .airport-person,
 .tutorial-game .airport-cabinet > header {

@@ -45,7 +45,7 @@ export function unlockedPlace(journey={}){
 }
 export const replayPlaces=journey=>PLACES.slice(0,PLACES.findIndex(p=>p.id===unlockedPlace(journey))+1).filter(p=>p.playable);
 const shapes={
- airport:'<path d="M15 12V9a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3" stroke="#584463"/><rect x="5" y="12" width="30" height="21" rx="4" fill="#9d83aa" stroke="#584463"/><path d="M11 13v19m17-19v19m-17 1v2m17-2v2" stroke="#514456"/><path d="m20 13 4 2 2 9-5 2-4-8Z" fill="#ee977a" stroke="#784657"/><circle cx="21" cy="17" r="1.3" fill="#ebdedf" stroke="none"/><path d="M7 28h4m17 0h5" stroke="#d8d4dd"/>',
+ airport:'<rect x="5" y="12" width="30" height="21" rx="4"/><path d="M15 12V9a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3M11 13v19m17-4v4M11 33v2m17-2v2m-9-19 5-2 5 8-5 3Z"/>',
  cubes:'<path d="m6 17 8-4 8 4v10l-8 4-8-4Zm0 0 8 4 8-4m-8 4v10m8-14 8-4 7 4v10l-7 4-8-4m0-10 8 4 7-4m-7 4v10M14 13V7l8-4 8 4v6m-16-6 8 4 8-4m-8 4v6"/>',
  hospital:'<path d="M8 17V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12M8 14H5v18h26V14h-3M15 32v-8h6v8M14 10h8m-4-4v8"/>',
  postal:'<rect x="4" y="9" width="32" height="22" rx="3"/><path d="m5 11 15 11 15-11M5 29l10-9m20 9-10-9"/>',
@@ -53,7 +53,7 @@ const shapes={
  memory:'<rect x="5" y="6" width="27" height="26" rx="3"/><path d="m10 25 6-7 5 5m-11-12h13"/><circle cx="27" cy="26" r="6"/><path d="m31 31 5 5"/>',
  cinema:'<rect x="5" y="14" width="24" height="18" rx="3"/><circle cx="11" cy="9" r="5"/><circle cx="24" cy="9" r="5"/><path d="m29 20 8-4v15l-8-4M14 32v5m-6 0h14"/>',
  gym:'<circle cx="20" cy="20" r="16"/><path d="M5 16c10-5 20-3 30 7M11 7c-1 12 7 22 20 24M28 6c-7 6-9 17-6 30"/>',
- cityhall:'<path d="M10 34V15h20v19Z" fill="#c27d65" stroke="#33415c"/><path d="m8 15 12-8 12 8Zm-1 20h26M20 8V3h8" fill="#617497" stroke="#33415c"/><path d="M14 20h3m6 0h3m-12 5h3m6 0h3m-9 9v-4h6v4" stroke="#fbebda"/>',
+ cityhall:'<path d="m8 15 12-8 12 8ZM10 15v19m20-19v19M7 35h26M20 7V3h8M14 20h3m6 0h3m-12 5h3m6 0h3m-9 9v-5h6v5"/>',
  server:'<rect x="8" y="4" width="24" height="32" rx="3"/><path d="M8 14h24M8 25h24M13 9h9M13 20h9M13 31h9"/><circle cx="27" cy="9" r="1"/><circle cx="27" cy="20" r="1"/><circle cx="27" cy="31" r="1"/>',
  observatory:'<path d="m5 22 25-12 4 8L9 30Zm21-10 4 8M17 26v10m0-9 9 9m-9-9-9 9M32 4v4m-2-2h4"/>',
  lantern:'<path d="M20 4v5M13 9h14M11 13c-8 7-5 17 9 21 14-4 17-14 9-21-3 1-6 3-9 9-3-6-6-8-9-9Z"/><path d="M20 34v3M10 19c1 7 4 11 10 15 6-4 9-8 10-15M20 22v12"/>',
@@ -62,7 +62,7 @@ const shapes={
  ai:'<path d="m5 23 6-14 12-5 12 12-4 16-14 4-12-13 18-19m-12 5 20 23M5 23l30-7"/><circle cx="11" cy="9" r="3"/><circle cx="23" cy="4" r="3"/><circle cx="31" cy="32" r="3"/><circle cx="17" cy="22" r="4"/>',
  paw:'<path d="M12 26c2-3 4-8 8-8s6 5 8 8c2 4 0 8-4 7l-4-1-4 1c-4 1-6-3-4-7Z"/><ellipse cx="8" cy="17" rx="3" ry="4" transform="rotate(-25 8 17)"/><ellipse cx="15" cy="10" rx="3" ry="4" transform="rotate(-12 15 10)"/><ellipse cx="25" cy="10" rx="3" ry="4" transform="rotate(12 25 10)"/><ellipse cx="32" cy="17" rx="3" ry="4" transform="rotate(25 32 17)"/>',
  jeep:'<path d="m6 20 5-10h18l5 10v13H6ZM11 20h18M16 10v10M24 10v10M3 27h34"/><circle cx="12" cy="32" r="4"/><circle cx="28" cy="32" r="4"/>',
- camera:'<rect x="4" y="11" width="32" height="23" rx="4" fill="#ba5267" stroke="#443b48"/><path d="M6 16h28M10 10V8h6" stroke="#443b48"/><circle cx="20" cy="23" r="7" fill="#453e4c" stroke="#dddce2"/><circle cx="20" cy="23" r="3" fill="#877c9e" stroke="none"/>',
+ camera:'<rect x="4" y="11" width="32" height="23" rx="4"/><path d="M10 11V8h6l2 3m11 5h2"/><circle cx="20" cy="23" r="7"/>',
  literature:'<path d="M20 11C13 7 7 8 4 10v23c5-2 10-2 16 2 6-4 11-4 16-2V10c-3-2-9-3-16 1Zm0 0v24M9 16h6M9 22h6M25 16h6M25 22h6"/>',
  dream:'<path d="M29 5A15 15 0 1 0 35 28 14 14 0 0 1 29 5Z"/><path d="m11 6 1 3 3 1-3 1-1 3-1-3-3-1 3-1ZM32 14l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>',
  newspaper:'<path d="M7 5h24v29H9a4 4 0 0 1-4-4V13h5v17M31 13h5v17a4 4 0 0 1-4 4M14 11h12M14 23h12M14 28h12"/><rect x="14" y="15" width="12" height="5"/>',
