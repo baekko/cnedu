@@ -518,32 +518,53 @@ function postal(characterId){
  return t;
 }
 function airport(){
- // Re-open any page with the same guest, clues and shelf arrangement.
- const first={caseId:'en-suitcase',guestId:'en-maya',order:[5,0,1,4,2,7,6,3]};
+ const first={
+  caseId:'en-suitcase',guestId:'en-maya',order:[5,1,4,2,7,0,6,3],
+  shelf:[
+   {kind:'suitcase',variant:0},{kind:'suitcase',variant:1},{kind:'suitcase',variant:3},
+   {kind:'backpack',variant:0},{kind:'backpack',variant:4},{kind:'backpack',variant:6},
+   {kind:'pouch',variant:1},{kind:'pouch',variant:4},
+  ],
+ };
  const rest=makeAirportPlan(()=>.5).filter(entry=>!entry.caseId.startsWith('en-')).slice(0,8);
  const g=new AirportGame({runPlan:[first,...rest]});
  const t=new PlayTutorial(g,['손님의 낱말 고르기','단어권 사용하기','분실물 건네기']);
  const wordIndex=text=>g.parts.findIndex(part=>part.text===text);
- t.still(0,'손님의 말을 읽어요.',.7)
-  .act(0,'wheels를 눌러요.',()=>g.lookup(wordIndex('wheels')),'')
+ const targetSlot=g.order.indexOf(g.record.target);
+ // Move one keypress at a time. Visible word rows and the entry column on
+ // the shelf depend on layout; seeking a page also runs before its UI mounts.
+ function moveUntil(page,caption,arrived,move){
+  let nextPress=0;
+  t.until(page,caption,arrived,()=>{
+   if(t.age>=nextPress){move();nextPress=t.age+.42;}
+   return {};
+  },12);
+ }
+ t.still(0,'손님의 말을 읽어요.',.7);
+ moveUntil(0,'오른쪽 방향키로 wheels를 골라요.',()=>g.wordCursor===wordIndex('wheels'),()=>g.moveSelection(1,0));
+ t.hold(0,'선택한 낱말을 확인해요.',.55)
+  .act(0,'뜻 보기를 눌러요.',()=>g.act(),'뜻 보기')
   .hold(0,'바퀴가 달린 물건이에요.',.85)
   .act(0,'blue를 눌러 색을 알아봐요.',()=>g.lookup(wordIndex('blue')),'')
-  .hold(0,'파란색이라는 뜻이 나와요.',.95)
-  .act(0,'오른쪽 방향키로 suitcase를 골라요.',()=>g.moveSelection(1,0),'→')
-  .hold(0,'선택한 낱말을 확인해요.',.65)
-  .act(0,'뜻 보기를 눌러요.',()=>g.act(),'뜻 보기')
-  .hold(0,'여행 가방이라는 뜻도 확인했어요.',1.5);
+  .hold(0,'파란색이라는 뜻이 나와요.',.8)
+  .act(0,'suitcase를 눌러 물건의 종류를 알아봐요.',()=>g.lookup(wordIndex('suitcase')),'')
+  .hold(0,'여행 가방이라는 뜻도 확인했어요.',1.25);
  t.still(1,'무료 낱말 세 개를 확인했어요.',.65)
   .act(1,'단어권을 눌러요.',()=>g.flash(),'단어권')
   .hold(1,'손님의 말에서 네 번째 낱말을 고를 수 있어요.',.8)
   .act(1,'star를 눌러 어떤 무늬인지 알아봐요.',()=>g.lookup(wordIndex('star')),'')
   .hold(1,'star의 뜻인 별무늬가 표시돼요.',1.8);
- t.still(2,'물건을 고를 준비를 해요.',.45)
-  .act(2,'아래 방향키로 보관대로 이동해요.',()=>g.moveSelection(0,1),'↓')
-  .hold(2,'첫 번째 칸이 선택돼요.',.5)
-  .act(2,'오른쪽에 있는 파란 여행 가방을 골라요.',()=>g.moveSelection(1,0),'→')
-  .hold(2,'별무늬가 있는지 확인해요.',.55)
-  .act(2,'살펴보기를 눌러 크게 봐요.',()=>g.act(),'살펴보기')
+ t.still(2,'손님의 말과 보관대의 물건을 비교해요.',.45);
+ moveUntil(2,'마지막 줄에서 아래 방향키를 누르면 보관대로 가요.',
+  ()=>g.cursorArea==='shelf',()=>g.moveSelection(0,1));
+ t.hold(2,'보관대에 있는 물건들을 살펴봐요.',.55);
+ moveUntil(2,'파란 여행 가방이 있는 칸으로 이동해요.',()=>g.shelfCursor===targetSlot,()=>{
+  const dx=targetSlot%4-g.shelfCursor%4;
+  if(dx)g.moveSelection(Math.sign(dx),0);
+  else g.moveSelection(0,Math.sign(Math.floor(targetSlot/4)-Math.floor(g.shelfCursor/4)));
+ });
+ t.hold(2,'선택한 물건을 확인해요.',.55)
+  .act(2,'보기를 눌러 크게 봐요.',()=>g.act(),'보기')
   .hold(2,'색과 별무늬가 맞아요.',1.1)
   .act(2,'건네기를 눌러요.',()=>g.act(),'건네기')
   .hold(2,'손님이 물건을 받아 가요.',1.4);

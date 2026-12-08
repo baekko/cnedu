@@ -232,6 +232,20 @@ function pouch(c, mark, feature, trim) {
   ].join('');
 }
 const drawings={suitcase,umbrella,backpack,bottle,wallet,scarf,camera,cap,notebook,pouch};
+export const airportItemKinds = Object.freeze(Object.keys(drawings));
+
+// Compare the same color, badge and physical feature that are drawn below.
+// Every pair of same-color variants has different badges.
+export function similarItemVariants(target, shuffledVariants) {
+  const others = shuffledVariants.filter(index => index !== target);
+  const sameColor = others.find(index => Math.floor(index / 2) === Math.floor(target / 2));
+  const sameBadge = others.find(index => motifs[index] === motifs[target]);
+  const sameFeature = others.find(index =>
+    index !== sameColor && index !== sameBadge && hasFeature[index] === hasFeature[target]
+  );
+  return [target, sameColor, sameBadge, sameFeature];
+}
+
 function validItem(kind,index){
   return Object.hasOwn(drawings,kind)&&Number.isInteger(index)&&index>=0&&index<motifs.length;
 }
