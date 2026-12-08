@@ -26,7 +26,7 @@ export class TutorialChrome{
  fit(){const host=this.root.parentElement;const scale=Math.min(Math.max(1,host.clientWidth-88)/390,host.clientHeight/this.height);this.root.style.transform=`translate(-50%,-50%) scale(${scale})`;}
  render(){const {lesson:t,place,source}=this,g=t.game;this.finishing?.render(g);
   if(this.exchange){for(const id of ['ex-year','ex-capital','ex-round','ex-next','ex-previous','ex-double','ex-special']){const src=source.querySelector('#'+id),dst=this.find(id);dst.innerHTML=src.innerHTML;dst.disabled=src.disabled;}}
-  else if(place==='math'){
+  else if(place==='math'||place==='airport'){
    const seconds=Math.max(0,Math.ceil(g.remaining));
    this.text('time-value',String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'));
    this.find('time-fill').style.transform=`scaleX(${g.remaining/this.duration})`;
@@ -34,8 +34,14 @@ export class TutorialChrome{
    this.text('history-era',`${g.round+1} / 9`);
    this.text('clue-value',g.banked.size);
    this.text('flash-value',g.flashes);
-   const item=this.find('flash-button');item.disabled=!g.canHint;
+   const item=this.find('flash-button');
+   item.disabled=place==='airport'?!g.canUsePass:!g.canHint;
    for(const button of this.dock.querySelectorAll('.dir'))button.disabled=!g.canEdit;
+   if(place==='airport'){
+    const action=this.find('field-act');
+    action.textContent=g.actionLabel;
+    action.disabled=!g.canAct;
+   }
   }
   else if(place==='hospital'){
    this.text('time-value','00:'+String(Math.ceil(g.remaining)).padStart(2,'0'));
@@ -110,7 +116,12 @@ export class TutorialChrome{
    if(place==='history')this.find('hammer-button').innerHTML=icon('hammer');
    if(place==='ai')this.find('ai-original').hidden=g.phase!=='infer';
   }
-  const active=t.activeButtons();for(const b of this.root.querySelectorAll('button')){let key=b.dataset.demoControl||b.dataset.direction;if(!b.dataset.demoControl&&b.dataset.action)key='panel:'+b.dataset.action;if(b.dataset.stock!==undefined)key=Number(b.dataset.stock)===g.selected?'panel:stock':'';const on=active.includes(key);b.classList.toggle('demo-pressed',on);b.setAttribute('aria-pressed',String(on));}
+  const active=t.activeButtons();for(const b of this.root.querySelectorAll('button')){
+   if(place==='airport' && b.dataset.word!==undefined){
+    b.classList.toggle('demo-pressed',active.includes('airport-word-'+b.dataset.word));
+    continue;
+   }
+   let key=b.dataset.demoControl||b.dataset.direction;if(!b.dataset.demoControl&&b.dataset.action)key='panel:'+b.dataset.action;if(b.dataset.stock!==undefined)key=Number(b.dataset.stock)===g.selected?'panel:stock':'';const on=active.includes(key);b.classList.toggle('demo-pressed',on);b.setAttribute('aria-pressed',String(on));}
  }
  destroy(){this.finishing?.destroy();this.observer.disconnect();for(const el of this.nodes)el.remove();}
 }

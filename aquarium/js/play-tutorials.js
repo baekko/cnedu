@@ -1,3 +1,4 @@
+import {AirportGame,makeAirportPlan} from './airport-game.js';
 import {MathGame} from './math-core.js';
 import {HospitalGame} from './hospital-core.js?v301';
 import {PursuitGame} from './pursuit-game.js?v252';
@@ -34,7 +35,7 @@ import {AITutorial} from './ai-tutorial.js';
 import {MonasteryGame,LANTERN_ROUTE,TEMPLE_BELLS,bellPassage} from './monastery-core.js?v228';
 import {awardClue} from './clue-order.js';
 
-export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital','math'];
+export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital','math','airport'];
 export class PlayTutorial{
  constructor(game,titles){this.game=game;this.titles=titles;this.total=titles.length;this.seq=[];this.i=0;this.age=0;this.ageHere=0;this.step=0;this.caption='';this.control='';this.done=false;this.fade=0;this.events=[];game.onEvent=e=>{this.events.push(e);this.onEvent?.(e);};}
  get title(){return this.titles[this.step];}
@@ -516,6 +517,37 @@ function postal(characterId){
   .hold(4,'배달할 시간이 10초 늘어나요.',1.65);
  return t;
 }
+function airport(){
+ // Re-open any page with the same guest, clues and shelf arrangement.
+ const first={caseId:'en-suitcase',guestId:'en-maya',order:[5,0,1,4,2,7,6,3]};
+ const rest=makeAirportPlan(()=>.5).filter(entry=>!entry.caseId.startsWith('en-')).slice(0,8);
+ const g=new AirportGame({runPlan:[first,...rest]});
+ const t=new PlayTutorial(g,['손님의 낱말 고르기','단어권 사용하기','분실물 건네기']);
+ const wordIndex=text=>g.parts.findIndex(part=>part.text===text);
+ t.still(0,'손님의 말을 읽어요.',.7)
+  .act(0,'blue를 눌러 색을 알아봐요.',()=>g.lookup(wordIndex('blue')),'')
+  .hold(0,'파란색이라는 뜻이 나와요.',.95)
+  .act(0,'오른쪽 방향키로 suitcase를 골라요.',()=>g.moveSelection(1,0),'→')
+  .hold(0,'선택한 낱말을 확인해요.',.65)
+  .act(0,'뜻 보기를 눌러요.',()=>g.act(),'뜻 보기')
+  .hold(0,'여행 가방이라는 뜻도 확인했어요.',1.5);
+ t.still(1,'두 낱말을 확인했어요.',.65)
+  .act(1,'단어권을 눌러요.',()=>g.flash(),'단어권')
+  .hold(1,'손님의 말에서 한 단어를 더 고를 수 있어요.',.8)
+  .act(1,'star를 눌러 어떤 무늬인지 알아봐요.',()=>g.lookup(wordIndex('star')),'')
+  .hold(1,'별무늬라는 뜻이 나오고 단어권이 한 장 줄어요.',1.8);
+ t.still(2,'물건을 고를 준비를 해요.',.45)
+  .act(2,'아래 방향키로 보관대로 이동해요.',()=>g.moveSelection(0,1),'↓')
+  .hold(2,'첫 번째 칸이 선택돼요.',.5)
+  .act(2,'오른쪽에 있는 파란 여행 가방을 골라요.',()=>g.moveSelection(1,0),'→')
+  .hold(2,'별무늬가 있는지 확인해요.',.55)
+  .act(2,'살펴보기를 눌러 크게 봐요.',()=>g.act(),'살펴보기')
+  .hold(2,'색과 별무늬가 맞아요.',1.1)
+  .act(2,'건네기를 눌러요.',()=>g.act(),'건네기')
+  .hold(2,'손님이 물건을 받아 가요.',1.4);
+ return t;
+}
+
 function math(characterId){
  const runPlan=['A02','A03','A04','B01','B02','B03','C01','C02','C03'];
  const g=new MathGame({characterId,runPlan});
@@ -572,5 +604,5 @@ function hospital(characterId){
   .still(1,'맞힌 종류마다 단서를 한 장 받아요.',1.6);
  return t;
 }
-const factories={math,hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
+const factories={airport,math,hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
 export function createTutorial(place,character='haru'){if(place==='ai')return observeTutorial(groupTutorial(new AITutorial(),place),place);const f=factories[place];if(!f)throw Error('No tutorial for '+place);return observeTutorial(groupTutorial(extendExamples(f(character),place),place),place);}

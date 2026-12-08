@@ -1,6 +1,5 @@
 import {connectTitleModes,showStartupError} from './opening.js?v254';
 import {AIRPORT,AirportGame,AirportRenderer,AirportUI,loadAirportAssets} from './airport-game.js';
-import {AIRPORT_TUTORIAL,drawAirportTutorial} from './airport-intro.js';
 import {HospitalGame,HOSPITAL} from './hospital-core.js?v301';
 import {HospitalRenderer,loadHospitalAssets} from './hospital-renderer.js?v313';
 import {HospitalUI} from './hospital-ui.js?v301';
@@ -331,7 +330,7 @@ function setState(next) {
     gameInstructionList.innerHTML=instructionHTML(activePlace,{coins:!!arcadeMode});
     applyIcons(gameInstructionList);
   }
-  if(state==='tutorial'&&next!=='tutorial'){playLesson?.chrome?.destroy();playLesson?.hospital?.host.remove();playLesson?.math?.host.remove();playLesson=null;$('tutorial-finance').replaceChildren();}
+  if(state==='tutorial'&&next!=='tutorial'){playLesson?.chrome?.destroy();playLesson?.hospital?.host.remove();playLesson?.math?.host.remove();playLesson?.airport?.host.remove();playLesson=null;$('tutorial-finance').replaceChildren();}
   dessertFinish?.render(game,false);
   state=next;$('app').dataset.screen=next;clearInput();syncCurrentPlaceHeaders();
   if(['title','loading','select','naming','stage'].includes(next)&&$('app').classList.contains('aligned-layout'))layout.measure(activePlace);
@@ -1184,12 +1183,12 @@ function advanceLiteratureInput(){
 
 $('dpad').addEventListener('pointerdown',event=>{
   if(state!=='playing'||padState.has(event.pointerId))return;advanceLiteratureInput();event.preventDefault();
-  if(state!=='playing'||isCityHall()||isCinema()||isPursuit()||isMath()||(isObservatory()&&!game.canMove))return;
+  if(state!=='playing'||isCityHall()||isCinema()||isPursuit()||isMath()||isAirport()||(isObservatory()&&!game.canMove))return;
   padState.press(event.pointerId,pointerDirection(event));padHadMotion=false;padTapApplied=false;
   $('dpad').setPointerCapture(event.pointerId);syncPad();unlockAudio();
 });
 $('dpad').addEventListener('pointermove',event=>{if(padState.has(event.pointerId)){advanceLiteratureInput();event.preventDefault();padState.move(event.pointerId,pointerDirection(event));syncPad();}});
-function shortMove(direction){if(isMath()){game.movePlayer(.08,direction);hud();return;}if(isPursuit()){game.moveSelection(direction.x,direction.y);hud();return;}if(isCityHall()||isCinema()){game.selectByOffset(direction.y||direction.x);hud();return;}if(isHospital()||isPostal()||isAI()||isZoo()||isLiterature()||isDream()||isLanguage()||isTemple()||isSpace()||isWriter())game.queueMove(direction);else game.movePlayer(.08,direction);}
+function shortMove(direction){if(isMath()){game.movePlayer(.08,direction);hud();return;}if(isPursuit()||isAirport()){game.moveSelection(direction.x,direction.y);hud();return;}if(isCityHall()||isCinema()){game.selectByOffset(direction.y||direction.x);hud();return;}if(isHospital()||isPostal()||isAI()||isZoo()||isLiterature()||isDream()||isLanguage()||isTemple()||isSpace()||isWriter())game.queueMove(direction);else game.movePlayer(.08,direction);}
 function releasePad(event){
   if(!padState.has(event.pointerId))return;
   advanceLiteratureInput();
@@ -1204,7 +1203,7 @@ $('dpad').addEventListener('contextmenu',event=>event.preventDefault());
 // 키보드/보조기기의 버튼 활성화도 짧은 이동으로 응답합니다.
 document.querySelectorAll('.dir').forEach(button=>button.addEventListener('click',event=>{
   if(state!=='playing')return;
-  const selecting=isCityHall()||isCinema()||isPursuit()||isMath();
+  const selecting=isCityHall()||isCinema()||isPursuit()||isMath()||isAirport();
   if(!selecting&&event.detail!==0&&(padHadMotion||padTapApplied))return;
   const direction={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}}[button.dataset.direction];
   shortMove(direction);padTapApplied=true;
@@ -1258,6 +1257,7 @@ window.addEventListener('keydown',event=>{
     if(!$('card-overlay').hidden){closeCard();return;}
     if(!$('reset-overlay').hidden){closeExtra('reset-overlay');return;}
     if(!$('collection-overlay').hidden){closeExtra('collection-overlay');return;}
+    if(state==='playing'&&isAirport()&&game.selected!==null){event.preventDefault();game.putBack();hud();return;}
     if(state==='playing'&&isPursuit()&&game.enlargedClue){game.closeClue();hud();return;}
     if(['playing','countdown','exchange'].includes(state))pause();else if(state==='paused')resume();return;
   }
@@ -1275,7 +1275,22 @@ window.addEventListener('keydown',event=>{
     }
   }
   if(state==='playing'&&isAirport()){
-    if(event.code==='KeyL'){event.preventDefault();if(!event.repeat)flash();}
+    if(event.code==='KeyL'){event.preventDefault();if(!event.repeat)flash();return;}
+    if(movement.includes(event.code)){
+      event.preventDefault();
+      if(!event.repeat){
+        shortMove(keyDirections[event.code]);
+        if(event.target.closest?.('#airport-ui, .controls-panel')){
+          if(game.selected!==null)$('field-act').focus({preventScroll:true});
+          else airportUI.focusSelection();
+        }
+      }
+      return;
+    }
+    if(['Space','Enter','KeyJ','KeyE'].includes(event.code)){
+      if(['Space','Enter'].includes(event.code)&&event.target.closest?.('button'))return;
+      event.preventDefault();if(!event.repeat){unlockAudio();game.act();hud();}
+    }
     return;
   }
   if(state==='playing'&&isMath()){
@@ -1810,7 +1825,7 @@ function frame(timestamp) {
   if(['briefing','help'].includes(state)){
     briefingAge+=Math.min(dt,.1);
     const c=$('brief-sub').getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,180,115);
-    if(!isCityHall()){c.fillStyle='#e2f4ec';c.beginPath();c.ellipse(90,58,54,47,0,0,Math.PI*2);c.fill();}
+    if(!isCityHall()&&!isAirport()){c.fillStyle='#e2f4ec';c.beginPath();c.ellipse(90,58,54,47,0,0,Math.PI*2);c.fill();}
     if(isCityHall()||isField()){renderer.briefing(c,character,briefingAge);}
     else if(isMonastery()){renderer.briefing(c,character,briefingAge);}
     else if(isDetective()){renderer.briefing(c,character,briefingAge);}
@@ -2372,17 +2387,9 @@ for(const type of ['pointercancel','lostpointercapture'])$('zoo-act').addEventLi
 $('zoo-act').addEventListener('click',e=>{if(e.detail===0&&state==='playing'&&isZoo()){game.act();hud();}});
 
 function showPlayTutorial(page=0,loopCount=0){
- if(isAirport()){
-  playLesson={airport:true,page,time:0,seen:false};
-  $('tutorial-finance').hidden=true;$('tutorial-cityhall').hidden=true;
-  $('tutorial-start').textContent=menuReturn?'돌아가기':'START';
-  setState('tutorial');
-  renderPlayTutorial(0);
-  return;
- }
  const world=document.createElement('canvas');world.width=780;world.height=1688;world.scene=sceneGeometry(activePlace==='aquarium'?536:500,activePlace);
- const types={math:[MathRenderer,mathImages],hospital:[HospitalRenderer,hospitalImages],postal:[PostalRenderer,postalImages],pursuit:[PursuitRenderer,pursuitImages],memory:[MemoryRenderer,memoryImages],cinema:[CinemaRenderer,cinemaImages],gym:[GymRenderer,gymImages],cityhall:[CityHallRenderer,cityHallImages],datacenter:[DataCenterRenderer,dataCenterImages],photo:[PhotoRenderer,photoImages],observatory:[ObservatoryRenderer,observatoryImages],monastery:[MonasteryRenderer,monasteryImages],detective:[DetectiveRenderer,detectiveImages],dessert:[DessertRenderer,dessertImages],aquarium:[Renderer,images],museum:[MuseumRenderer,museumImages],history:[HistoryRenderer,historyImages],exchange:[ExchangeRenderer,exchangeImages],temple:[TempleRenderer,templeImages],robot:[RobotRenderer,robotImages],space:[SpaceRenderer,spaceImages],writer:[WriterRenderer,writerImages],language:[LanguageRenderer,languageImages],newspaper:[NewspaperRenderer,newspaperImages],dream:[DreamRenderer,dreamImages],zoo:[ZooRenderer,zooImages],literature:[LiteratureRenderer,literatureImages],ai:[AIRenderer,aiImages]};
- const [Type,assets]=types[activePlace],lesson=createTutorial(activePlace,character.id),painter=new Type(world,assets);
+ const types={airport:[AirportRenderer,airportImages],math:[MathRenderer,mathImages],hospital:[HospitalRenderer,hospitalImages],postal:[PostalRenderer,postalImages],pursuit:[PursuitRenderer,pursuitImages],memory:[MemoryRenderer,memoryImages],cinema:[CinemaRenderer,cinemaImages],gym:[GymRenderer,gymImages],cityhall:[CityHallRenderer,cityHallImages],datacenter:[DataCenterRenderer,dataCenterImages],photo:[PhotoRenderer,photoImages],observatory:[ObservatoryRenderer,observatoryImages],monastery:[MonasteryRenderer,monasteryImages],detective:[DetectiveRenderer,detectiveImages],dessert:[DessertRenderer,dessertImages],aquarium:[Renderer,images],museum:[MuseumRenderer,museumImages],history:[HistoryRenderer,historyImages],exchange:[ExchangeRenderer,exchangeImages],temple:[TempleRenderer,templeImages],robot:[RobotRenderer,robotImages],space:[SpaceRenderer,spaceImages],writer:[WriterRenderer,writerImages],language:[LanguageRenderer,languageImages],newspaper:[NewspaperRenderer,newspaperImages],dream:[DreamRenderer,dreamImages],zoo:[ZooRenderer,zooImages],literature:[LiteratureRenderer,literatureImages],ai:[AIRenderer,aiImages]};
+ const [Type,assets]=types[activePlace],lesson=createTutorial(activePlace,character.id),painter=isAirport()?new AirportRenderer(world,assets,{tutorial:true}):new Type(world,assets);
  if(activePlace==='aquarium')lesson.game.collides=createSpriteCollider(images,character);
  if(activePlace==='space')lesson.game.collides=createSpaceSpriteCollider(spaceImages,character);
  painter.bindContacts?.(lesson.game,character);
@@ -2391,10 +2398,15 @@ function showPlayTutorial(page=0,loopCount=0){
  const playback=new TutorialPlayback(lesson,page);
  if(activePlace==='cinema'){cinemaImages.movies.reset();lesson.game.filmReady=id=>{cinemaImages.ensureFilm(id).catch(()=>{});return cinemaImages.movies.ready(id);};lesson.game.filmTime=id=>cinemaImages.movies.time(id);}
  // Keep the current demonstration intact until its replacement is ready.
- playLesson?.chrome?.destroy();playLesson?.hospital?.host.remove();playLesson?.math?.host.remove();
+ playLesson?.chrome?.destroy();playLesson?.hospital?.host.remove();playLesson?.math?.host.remove();playLesson?.airport?.host.remove();
  lesson.onEvent=e=>{if(activePlace==='aquarium')painter.effect?.(e.type,e.x??lesson.game.player.x,e.y??lesson.game.player.y);};
  playLesson={lesson,world,painter,playback,ended:false,loopCount,repeatDelay:0,city:isCityHall()?new CityHallUI($('tutorial-cityhall'),lesson.game,null,!!arcadeMode):null,finance:isExchange()?new TutorialFinance(lesson.game,character,$('tutorial-finance'),!!arcadeMode):null};
  $('tutorial-finance').hidden=!isExchange();$('tutorial-cityhall').hidden=true;
+ if(isAirport()){
+  const host=document.createElement('div');host.inert=true;
+  document.querySelector('.tutorial-game').append(host);
+  playLesson.airport={host,ui:new AirportUI(host)};
+ }
  if(isMath()){
   const host=document.createElement('div');host.className='demo-math-layer';host.inert=true;
   document.querySelector('.tutorial-game').append(host);
@@ -2413,26 +2425,7 @@ function showPlayTutorial(page=0,loopCount=0){
  renderPlayTutorial(0);
 }
 function renderPlayTutorial(dt){
- const a=playLesson;if(!a)return;
- if(a.airport){
-  const spec=AIRPORT_TUTORIAL[a.page],canvas=$('tutorial-scene');
-  a.time+=dt;
-  if(a.time>=spec.duration){a.seen=true;a.time%=spec.duration;}
-  if(canvas.height!==1000)canvas.height=1000;
-  drawAirportTutorial(canvas.getContext('2d'),canvas.width,canvas.height,a.time,a.page,character);
-  if(dt===0){
-   $('tutorial-step').textContent=spec.title;
-   const copy=arcadeRewardText(spec.caption);
-   $('tutorial-caption').textContent=copy;
-   $('tutorial-page').textContent=(a.page+1)+' / '+AIRPORT_TUTORIAL.length;
-   $('tutorial-previous').disabled=a.page===0;
-   $('tutorial-next').disabled=a.page===AIRPORT_TUTORIAL.length-1;
-   canvas.setAttribute('aria-label',spec.title+' · '+copy);
-  }
-  $('tutorial-next').classList.toggle('is-ready',a.seen&&!$('tutorial-next').disabled);
-  return;
- }
- const {lesson,world,painter,playback}=a;
+ const a=playLesson;if(!a)return; const {lesson,world,painter,playback}=a;
  if(a.ended){a.repeatDelay+=dt;if(a.repeatDelay>=.6){showPlayTutorial(playback.page,a.loopCount+1);return;}}
  if(!a.ended)playback.update(dt);
  painter.draw(lesson.game,character,lesson.age,a.ended?0:playback.frameDelta,!a.ended&&!lesson.readingPause);
@@ -2443,6 +2436,7 @@ function renderPlayTutorial(dt){
  if(lesson.fade>0){c.fillStyle=`rgba(17,47,60,${lesson.fade})`;c.fillRect(0,0,780,height);}
  a.hospital?.ui.render(lesson.game,true,!!arcadeMode);
  a.math?.ui.render(lesson.game,true);
+ a.airport?.ui.render(lesson.game,true);
  a.finance?.render();a.city?.render(true);a.chrome.render();
  const title=arcadeRewardText(lesson.title);
  const baseCopy=TUTORIAL_COPY[activePlace][playback.page];
@@ -2459,9 +2453,8 @@ function renderPlayTutorial(dt){
 $('tutorial-start').addEventListener('click',startFromInstructions);
 function moveTutorialPage(direction){
  if(state!=='tutorial'||!playLesson)return;
- const next=(playLesson.airport?playLesson.page:playLesson.playback.page)+direction;
- const total=playLesson.airport?AIRPORT_TUTORIAL.length:playLesson.lesson.total;
- if(next<0||next>=total)return;
+ const next=playLesson.playback.page+direction;
+ if(next<0||next>=playLesson.lesson.total)return;
  showPlayTutorial(next);
 }
 $('tutorial-previous').addEventListener('click',()=>moveTutorialPage(-1));
@@ -2644,7 +2637,8 @@ async function prepareField(place){
  if(place==='airport'){
   $('health-value').hidden=true;
   document.querySelector('.health-stat .hud-label').textContent='여행객';
-  document.querySelector('.desktop-keys').textContent='Tab으로 이동 · Enter로 선택 · L 단어권';
+  document.querySelector('.control-label span').textContent='방향키로 단어·물건 선택';
+  document.querySelector('.desktop-keys').textContent='방향키 선택 · SPACE 확인 · L 단어권';
   document.querySelector('#pause-overlay .modal-lead').textContent='분실물 접수와 시간이 함께 멈췄어요.';
   $('ocean').setAttribute('aria-label','공항 분실물 센터 안내 창구');
   $('brief-sub').setAttribute('aria-label','접수대에서 여행객에게 잃어버린 물건을 건네는 모습');
@@ -2871,7 +2865,12 @@ function fieldHud(){
   $('history-era').textContent=Math.min(9,game.round+1)+' / 9';
   $('pilot-label').textContent=character.name+' · 분실물 접수대';
   $('history-message').hidden=true;
-  $('field-act').disabled=true;
+  const playing=state==='playing',action=$('field-act');
+  action.textContent=game.actionLabel;
+  action.setAttribute('aria-label',game.actionLabel);
+  action.disabled=!playing||!game.canAct;
+  action.classList.toggle('action-ready',!action.disabled);
+  for(const button of $('dpad').querySelectorAll('.dir'))button.disabled=!playing||!game.canEdit;
   syncFieldItem('airportWord','단어권',game.canUsePass);
   airportUI.render(game,state==='playing');
   return;

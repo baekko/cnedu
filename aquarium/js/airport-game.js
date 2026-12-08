@@ -127,6 +127,10 @@ export class AirportGame extends FieldGame {
     this.guest = guestsById.get(entry.guestId);
     this.order = entry.order;
     this.parts = parseAirportLine(this.record.line);
+    this.words = this.parts.map((part, index) => part.meaning ? index : -1).filter(index => index >= 0);
+    this.cursorArea = 'words';
+    this.wordCursor = this.words[0];
+    this.shelfCursor = 0;
     this.lookups = new Map();
     this.rejected = new Set();
     this.selected = null;
@@ -140,18 +144,48 @@ export class AirportGame extends FieldGame {
 
   get canMove() { return false; }
   get canEdit() { return !this.ended && this.phase === 'visit'; }
-  get canAct() { return this.canEdit && this.selected !== null && !this.rejected.has(this.selected); }
+  get canAct() {
+    if (!this.canEdit) return false;
+    if (this.cursorArea === 'shelf') return !this.rejected.has(this.order[this.shelfCursor]);
+    return !this.lookups.has(this.parts[this.wordCursor].key) && (this.lookups.size < 2 || this.passArmed);
+  }
   get canUsePass() { return this.canEdit && this.lookups.size === 2 && this.flashes > 0 && !this.passArmed; }
   get itemKind() { return 'airportWord'; }
   get itemLabel() { return '단어권'; }
   get itemTip() { return '무료 단어 두 개를 확인한 뒤 한 단어 더 보기 · 한 판에 3회'; }
-  get actionLabel() { return '건네기'; }
+  get actionLabel() {
+    if (this.cursorArea === 'words') return '뜻 보기';
+    return this.selected === null ? '살펴보기' : '건네기';
+  }
   get statusDescription() { return `${this.round + 1} / 9`; }
   get prompt() { return ''; }
 
   goRoom() { return false; }
   move() {}
   movePlayer() { return false; }
+  moveSelection(x, y) {
+    if (!this.canEdit || (!x && !y)) return false;
+    if (this.cursorArea === 'words') {
+      if (y) {
+        this.cursorArea = 'shelf';
+        this.shelfCursor %= 4;
+      } else {
+        const direction = LANGUAGES[this.record.lang].dir === 'rtl' ? -x : x;
+        const next = this.words.indexOf(this.wordCursor) + Math.sign(direction);
+        this.wordCursor = this.words[(next + this.words.length) % this.words.length];
+      }
+    } else if (y < 0 && this.shelfCursor < 4) {
+      this.cursorArea = 'words';
+      this.selected = null;
+    } else {
+      const row = Math.floor(this.shelfCursor / 4), col = this.shelfCursor % 4;
+      this.shelfCursor = y ? (1-row)*4 + col : row*4 + (col + Math.sign(x) + 4)%4;
+      if (this.selected !== null) this.selected = this.rejected.has(this.order[this.shelfCursor]) ? null : this.order[this.shelfCursor];
+    }
+    this.revision++;
+    return true;
+  }
+
   beginAction() { return this.act(); }
   releaseAction() { return false; }
   cancelAction() {}
@@ -159,6 +193,9 @@ export class AirportGame extends FieldGame {
   flash() {
     if (!this.canUsePass) return false;
     this.passArmed = true;
+    this.selected = null;
+    this.cursorArea = 'words';
+    this.wordCursor = this.words.find(index => !this.lookups.has(this.parts[index].key)) ?? this.wordCursor;
     this.feedback = '뜻을 볼 단어를 하나 더 눌러요.';
     this.revision++;
     return true;
@@ -167,6 +204,10 @@ export class AirportGame extends FieldGame {
   lookup(index) {
     const part = this.parts[index];
     if (!this.canEdit || !part?.meaning) return false;
+    this.cursorArea = 'words';
+    this.wordCursor = index;
+    this.selected = null;
+    this.revision++;
     if (this.lookups.has(part.key)) return true;
     if (this.lookups.size >= 2 && !this.passArmed) {
       this.feedback = this.lookups.size >= 3 ? '이 손님에게서 볼 수 있는 뜻을 모두 확인했어요.' :
@@ -186,6 +227,8 @@ export class AirportGame extends FieldGame {
 
   examine(option) {
     if (!this.canEdit || !this.order.includes(option) || this.rejected.has(option)) return false;
+    this.cursorArea = 'shelf';
+    this.shelfCursor = this.order.indexOf(option);
     this.selected = option;
     this.feedback = '';
     this.revision++;
@@ -201,6 +244,8 @@ export class AirportGame extends FieldGame {
 
   act() {
     if (!this.canAct) return false;
+    if (this.cursorArea === 'words') return this.lookup(this.wordCursor);
+    if (this.selected === null) return this.examine(this.order[this.shelfCursor]);
     const option = this.selected;
     this.selected = null;
     this.revision++;
@@ -293,8 +338,12 @@ function loadImage(url) {
 export async function loadAirportAssets(character) {
   const idle = character.id + '-idle.webp', walk = character.id + '-walk.webp';
   const atlasURL = name => new URL('../assets/hero-v153/' + name, import.meta.url).href;
-  const [idleImage, walkImage] = await Promise.all([loadImage(atlasURL(idle)), loadImage(atlasURL(walk))]);
-  return {[idle]: idleImage, [walk]: walkImage};
+  const illustration = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240">' + itemArt('suitcase', 0) + '</svg>';
+  const [idleImage, walkImage, suitcase] = await Promise.all([
+    loadImage(atlasURL(idle)), loadImage(atlasURL(walk)),
+    loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(illustration)),
+  ]);
+  return {[idle]: idleImage, [walk]: walkImage, suitcase};
 }
 
 function desk(c, x, foot, w) {
@@ -310,18 +359,14 @@ function desk(c, x, foot, w) {
   c.fillStyle = '#f6ebd2'; c.fillRect(x + 15, y - 2, 19, 2);
 }
 
-// Spend extra portrait height on the illustrated terminal as well as the word
-// board, while keeping the two actors on one shared, unscaled floor line.
-function counterRoomHeight() {
-  const viewport = document.getElementById('game-viewport');
-  const height = viewport?.clientHeight || 640;
-  return Math.min(235, Math.max(150, Math.round(150 + (height - 640) * .48)));
-}
+// The field renderer and its controls use the same 390 × 500 scene as the other rooms.
+const counterHeight = 112;
 
 export class AirportRenderer {
-  constructor(canvas, images) {
+  constructor(canvas, images, {tutorial = false} = {}) {
     this.c = canvas.getContext('2d');
     this.images = images;
+    this.tutorial = tutorial;
   }
 
   draw(game, character) {
@@ -330,13 +375,15 @@ export class AirportRenderer {
     c.clearRect(0, 0, 390, 844);
     c.save();
     c.translate(0, 170);
-    c.fillStyle = '#e9efdf'; c.fillRect(0, 0, 390, 500);
-    const height = counterRoomHeight(), foot = height - 18;
-    drawAirportRoom(c, 390, height, game.elapsed);
-    desk(c, 161, foot - 7, 62);
-    c.fillStyle = '#405d502b';
-    for (const x of [137, 249]) {
-      c.beginPath(); c.ellipse(x, foot + 1, 12, 3, 0, 0, Math.PI * 2); c.fill();
+    const height = counterHeight, foot = height - 12;
+    if (!this.tutorial) {
+      c.fillStyle = '#e9efdf'; c.fillRect(0, 0, 390, 500);
+      drawAirportRoom(c, 390, height, game.elapsed);
+      desk(c, 161, foot - 7, 62);
+      c.fillStyle = '#405d502b';
+      for (const x of [137, 249]) {
+        c.beginPath(); c.ellipse(x, foot + 1, 12, 3, 0, 0, Math.PI * 2); c.fill();
+      }
     }
     drawExplorer(c, this.images, character, {x: 249, y: foot, dir: 'left', moving: false, walk: 0, hammerAge: 99});
     c.restore();
@@ -347,12 +394,10 @@ export class AirportRenderer {
 
   briefing(c, character, time = 0) {
     c.save();
-    drawAirportRoom(c, 180, 115, time);
     const wave = (1 - Math.cos(time * 1.7)) / 2;
     drawExplorer(c, this.images, character, {x: 42 + wave * 15, y: 95, dir: 'right', moving: true, walk: time, hammerAge: 99}, 1);
-    desk(c, 80, 91, 67);
-    c.fillStyle = '#a45547'; c.fillRect(98 - wave * 14, 58 - wave * 5, 20, 13);
-    c.strokeStyle = '#654f48'; c.lineWidth = 2; c.strokeRect(103 - wave * 14, 54 - wave * 5, 9, 5);
+    c.imageSmoothingEnabled = true;
+    c.drawImage(this.images.suitcase, 102 - wave * 27, 56 - wave * 5, 39, 39);
     c.restore();
   }
 }
@@ -377,43 +422,29 @@ export class AirportUI {
         <header class="airport-person"><div><strong class="airport-name"></strong><span class="airport-country"></span></div><span class="airport-language"></span></header>
         <div class="airport-request" aria-label="손님의 말"></div>
         <div class="airport-glosses" aria-label="확인한 뜻"></div>
-        <div class="airport-word-tools"><span class="airport-free"></span><button type="button" data-action="pass"></button></div>
+        <span class="airport-free"></span>
       </section>
       <section class="airport-cabinet" aria-label="분실물 보관대">
         <header><strong>분실물 보관대</strong><span>물건을 눌러 살펴봐요</span></header>
         <div class="airport-options"></div>
+        <button type="button" class="airport-inspect" data-action="back" aria-label="확대 그림 닫기" hidden>
+          <span class="airport-zoom"></span>
+          <span class="airport-zoom-text"><strong class="airport-inspect-title"></strong><small>그림을 누르면 보관대로 돌아가요.</small></span>
+        </button>
       </section>
-      <p class="airport-feedback" aria-live="polite" aria-atomic="true"></p>
-      <div class="airport-inspect" role="dialog" aria-label="선택한 분실물" aria-modal="true" hidden>
-        <div class="airport-inspect-card">
-          <strong class="airport-inspect-title"></strong>
-          <div class="airport-zoom"></div>
-          <div class="airport-inspect-actions"><button type="button" data-action="back">다시 보기</button><button type="button" data-action="deliver">건네기</button></div>
-        </div>
-      </div>`;
+      <p class="airport-feedback" aria-live="polite" aria-atomic="true"></p>`;
     for (const name of ['people','guest','exchange-object','letter','name','country','language','request','glosses','free','cabinet','options','feedback','inspect','inspect-title','zoom']) {
       this[name] = host.querySelector('.airport-' + name);
     }
-    this.pass = host.querySelector('[data-action="pass"]');
-    this.back = host.querySelector('[data-action="back"]');
     host.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (button && host.contains(button)) this.activate(button);
     });
-    host.addEventListener('keydown', event => this.keydown(event));
   }
 
-  keydown(event) {
-    if (this.inspect.hidden || !['Escape','Tab'].includes(event.key)) return;
-    event.stopPropagation();
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.activate(this.back);
-      return;
-    }
-    const deliver = this.inspect.querySelector('[data-action="deliver"]');
-    if (event.shiftKey && document.activeElement === this.back) { event.preventDefault(); deliver.focus(); }
-    else if (!event.shiftKey && document.activeElement === deliver) { event.preventDefault(); this.back.focus(); }
+  focusSelection() {
+    if (!this.game || this.host.hidden || this.host.closest('[inert]')) return;
+    this.host.querySelector('.airport-word.is-current, .airport-option.is-current')?.focus({preventScroll: true});
   }
 
   activate(button) {
@@ -424,11 +455,7 @@ export class AirportUI {
     if (game !== this.game || this.host.hidden || game.ended || game.round !== round) return;
     if (button.dataset.word !== undefined) game.lookup(Number(button.dataset.word));
     if (button.dataset.option !== undefined) game.examine(Number(button.dataset.option));
-    switch (button.dataset.action) {
-      case 'pass': game.flash(); break;
-      case 'back': game.putBack(); break;
-      case 'deliver': game.act(); break;
-    }
+    if (button.dataset.action === 'back') game.putBack();
     this.onChange();
     if (this.game === game && !this.host.hidden) this.render(game, true);
   }
@@ -485,11 +512,6 @@ export class AirportUI {
       return;
     }
     this.host.hidden = false;
-    const roomHeight = counterRoomHeight();
-    if (this.roomHeight !== roomHeight) {
-      this.roomHeight = roomHeight;
-      this.host.style.setProperty('--airport-room-h', roomHeight + 'px');
-    }
     const fresh = this.game !== game || this.lastRound !== game.round;
     this.game = game;
     if (fresh) { this.lastRound = game.round; this.buildVisit(game); }
@@ -505,6 +527,14 @@ export class AirportUI {
     for (const [button, part] of this.wordNodes) {
       const read = game.lookups.has(part.key);
       button.setAttribute('aria-pressed', String(read));
+      const current = game.cursorArea === 'words' && Number(button.dataset.word) === game.wordCursor;
+      if (current && !button.classList.contains('is-current')) {
+        const top = button.offsetTop - this.request.offsetTop;
+        if (top < this.request.scrollTop) this.request.scrollTop = top;
+        else if (top + button.offsetHeight > this.request.scrollTop + this.request.clientHeight)
+          this.request.scrollTop = top + button.offsetHeight - this.request.clientHeight;
+      }
+      button.classList.toggle('is-current', current);
       button.disabled = !game.canEdit;
     }
     this.glosses.replaceChildren();
@@ -517,29 +547,24 @@ export class AirportUI {
     }
     if (!game.lookups.size) this.glosses.append(node('span', 'airport-empty-gloss', '손님의 말에서 뜻이 궁금한 단어를 눌러요.'));
     this.free.textContent = '무료 단어 ' + Math.min(game.lookups.size, 2) + ' / 2';
-    this.pass.textContent = game.passArmed ? '단어 선택 중' : '단어권 × ' + game.flashes;
-    this.pass.disabled = !game.canUsePass;
-    this.pass.setAttribute('aria-pressed', String(game.passArmed));
     this.feedback.textContent = game.feedback;
     for (const button of this.optionNodes) {
       const rejected = game.rejected.has(Number(button.dataset.option));
       button.disabled = rejected || !game.canEdit;
       button.classList.toggle('is-rejected', rejected);
+      button.classList.toggle('is-current', game.cursorArea === 'shelf' && Number(button.dataset.option) === game.order[game.shelfCursor]);
     }
     const isExamining = game.selected !== null;
     const wasExamining = !this.inspect.hidden;
     this.inspect.hidden = !isExamining;
-    this.letter.inert = isExamining;
-    this.cabinet.inert = isExamining;
+    this.options.inert = isExamining;
     if (isExamining) {
+      if (this.lastExamined === game.selected && !fresh && wasExamining) return;
       this.lastExamined = game.selected;
       this['inspect-title'].textContent = (game.order.indexOf(game.selected) + 1) + '번 분실물';
       this.zoom.innerHTML = itemArt(game.record.kind, game.selected);
       this.zoom.setAttribute('role', 'img');
       this.zoom.setAttribute('aria-label', itemLabel(game.record.kind, game.selected));
-      if (!wasExamining) this.back.focus({preventScroll: true});
-    } else if (wasExamining && game.canEdit && !fresh) {
-      this.optionNodes.find(button => Number(button.dataset.option) === this.lastExamined)?.focus({preventScroll: true});
     }
   }
 }
