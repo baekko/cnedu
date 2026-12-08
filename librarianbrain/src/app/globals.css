@@ -67,6 +67,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,[
 .board-scene { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
 .board-image.interactive { cursor: crosshair; }
 .board-pencil { position: absolute; width: 8.9285714%; height: auto; aspect-ratio: 1; transform: translate(-50%,-50%); pointer-events: none; user-select: none; }
+.board-pencil-missed { animation: missed-pencil 1s step-end 3; }
+@keyframes missed-pencil { 0%, 100% { opacity: 1; } 62% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .board-pencil-missed { animation: none; border-radius: 50%; background: #ffdf8380; }
+}
 .board-outcome { position: relative; isolation: isolate; display: grid; grid-template: auto auto / minmax(0,1fr); align-items: end; }
 .board-backdrop { overflow: hidden; border-radius: 17px; background: #e4f4ef; }
 .board-backdrop .board-image { border-radius: 0; }

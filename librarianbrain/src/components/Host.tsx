@@ -9,7 +9,7 @@ import {useContest} from "@/game/client";
 import {guestUrl, hostRequest} from "@/game/network";
 import type {Action, ContestResponse, ContestState} from "@/game/contract";
 
-const phases:Record<ContestState["phase"],string> = {lobby:"입장 중", count:"정답 접수 중", reveal:"정답 공개", study:"그림 외우는 중", countdown:"달라진 그림 준비", find:"달라진 곳 찾는 중", roundEnd:"이번 판 종료", memoryResult:"외우기 결과", race:"별자리 관측 중", final:"최종 순위"};
+const phases:Record<ContestState["phase"],string> = {lobby:"입장 중", count:"정답 접수 중", reveal:"정답 공개", study:"그림 외우는 중", countdown:"달라진 그림 준비", find:"달라진 곳 찾는 중", memoryReview:"정답 확인 중", roundEnd:"이번 판 종료", memoryResult:"외우기 결과", race:"별자리 관측 중", final:"최종 순위"};
 type Approval = {action:"create"|"force";room:string;round:number;scope?:"round"|"game"};
 
 function stepsFor(format:ContestState["format"]){
@@ -32,6 +32,7 @@ function stageNote(s:ContestState){
   if(s.phase==="count")return "세 번째 정답자가 나오면 큰 화면에 순위가 뜹니다.";
   if(s.phase==="reveal" && s.nextRound===3)return s.format===1?"참가자에게 게임선택하기를 누른 뒤 찾기에 들어가도록 안내하세요.":"참가자에게 게임선택하기를 누른 뒤 외우기에 들어가도록 안내하세요.";
   if(s.phase==="reveal")return "결과를 안내한 뒤 다음 문제를 시작하세요.";
+  if(s.phase==="memoryReview")return "참가자가 휴대폰에서 놓친 곳을 확인하는 시간입니다.";
   if(s.phase==="roundEnd")return "결과를 안내한 뒤 다음 그림을 시작하세요.";
   if(s.phase==="memoryResult")return "순위를 발표한 뒤 참가자에게 게임선택하기를 눌러 찾기에 들어가도록 안내하세요.";
   if(s.phase==="race")return `별자리 ${s.race?.targets.length}개를 모두 관측한 사람이 세 명 나오면 순위가 공개됩니다.`;

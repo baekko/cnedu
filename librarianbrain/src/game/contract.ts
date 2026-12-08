@@ -1,9 +1,10 @@
-export type Phase = "lobby" | "count" | "reveal" | "study" | "countdown" | "find" | "roundEnd" | "memoryResult" | "race" | "final";
+export type Phase = "lobby" | "count" | "reveal" | "study" | "countdown" | "find" | "memoryReview" | "roundEnd" | "memoryResult" | "race" | "final";
 export type Stage = "lobby" | "count" | "memory" | "constellation";
 export type FindRoundResult = { score: number; elapsedMs: number | null };
 export type Standing = { rank: number; name: string; score?: number; elapsedMs: number; rounds?: FindRoundResult[] };
 export type ForceScope = "round" | "game";
 export type Found = { id: number; x: number; y: number };
+export type MemoryReview = { endsAt: number; missed: Found[] };
 export type SceneView = { title: string; width: number; height: number; original?: string; changed?: string };
 export type ContestState = {
   room: string;
@@ -25,7 +26,7 @@ export type ContestState = {
   heights: number[][] | null;
   scene: SceneView | null;
   race: { seed: string; targets: string[] } | null;
-  me: { starFound: number; starRetryAt: number | null; starRank: number | null; name: string; countRank: number | null; countRetryAt: number | null; attempts: number; found: Found[]; total: number; elapsedMs: number | null; rounds: FindRoundResult[] | null } | null;
+  me: { starFound: number; starRetryAt: number | null; starRank: number | null; name: string; countRank: number | null; countRetryAt: number | null; attempts: number; found: Found[]; review?: MemoryReview; total: number; elapsedMs: number | null; rounds: FindRoundResult[] | null } | null;
 };
 export type Action =
   | { action: "openLobby" }

@@ -321,11 +321,10 @@ export default function Participant() {
               value={answer} disabled={answerLocked} maxLength={5} autoComplete="off" enterKeyHint="send" onChange={e => setAnswer(e.target.value.replace(/\D/g, ""))} placeholder="개수 입력" />
               <button className="btn" disabled={!answer || answerLocked} type="submit">{retrySeconds > 0 ? `${retrySeconds}초` : confirmingAnswerLock ? "확인 중" : "제출"}</button></div>
           </form>)}
-        {memory && state.me && (state.phase === "find" || state.phase === "roundEnd" || state.phase === "memoryResult" || state.phase === "final") &&
+        {memory && state.me && (state.phase === "find" || state.phase === "memoryReview" || state.phase === "roundEnd" || state.phase === "memoryResult" || state.phase === "final") &&
           <div className="p-find-stats"><span>이번 판 <strong>{state.me.found.length} / 6</strong></span>
             <span>{findOpen ? <>남은 기회 <strong>{remaining}회</strong></> : <>누적 <strong>{state.me.total} / 18</strong></>}</span></div>}
-        {findOpen && remaining === 0 && <p className="p-note">이번 판의 찾기 기회를 모두 사용했습니다.</p>}
-        <p className="p-feedback p-game-feedback" role="status">{countOpen && retrySeconds > 0 ? "정답이 아닙니다. 남은 시간이 지나면 다시 입력할 수 있습니다." : stars && !starsOpen ? "" : feedback}</p>
+        <p className="p-feedback p-game-feedback" role="status">{countOpen && retrySeconds > 0 ? "정답이 아닙니다. 남은 시간이 지나면 다시 입력할 수 있습니다." : (stars && !starsOpen) || (memory && (!findOpen || remaining===0)) ? "" : feedback}</p>
         {!!retryable && pending && <button className="btn secondary" type="button" disabled={busy} onClick={() => void submit(pending)}>다시 전송</button>}
       </>}
       {state && error && <p className="p-note" role="status">연결을 확인하고 있습니다.</p>}

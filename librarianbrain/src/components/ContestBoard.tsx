@@ -62,7 +62,7 @@ function RankLine({row,memory}:{row:Standing;memory:boolean}) {
   </div>;
 }
 
-function SceneImage({scene,url,original,marks=[],onTap}:{scene:SceneView;url:string;original?:boolean;marks?:Found[];onTap?:(x:number,y:number)=>void}) {
+function SceneImage({scene,url,original,marks=[],missed=[],onTap}:{scene:SceneView;url:string;original?:boolean;marks?:Found[];missed?:Found[];onTap?:(x:number,y:number)=>void}) {
   return <div className={"board-image"+(onTap?" interactive":"")} style={{aspectRatio:scene.width+"/"+scene.height}}
     onClick={onTap?event=>{
       const rect=event.currentTarget.getBoundingClientRect();
@@ -70,7 +70,7 @@ function SceneImage({scene,url,original,marks=[],onTap}:{scene:SceneView;url:str
       if(x>=0&&x<1&&y>=0&&y<1) onTap(x,y);
     }:undefined}>
     <img draggable={false} className="board-scene" src={assetUrl(url)} width={scene.width} height={scene.height} alt={scene.title+(original?" 원본 그림":" 달라진 그림")}/>
-    {marks.map(m=><img key={m.id} className="board-pencil" src={assetUrl("/pencil-circle.png")} style={{left:m.x*100+"%",top:m.y*100+"%"}} alt="" aria-hidden="true" draggable={false}/>)}
+    {[...marks,...missed].map((m,i)=><img key={m.id} className={i<marks.length?"board-pencil":"board-pencil board-pencil-missed"} src={assetUrl("/pencil-circle.png")} style={{left:m.x*100+"%",top:m.y*100+"%"}} alt="" aria-hidden="true" draggable={false}/>)}
   </div>;
 }
 
@@ -90,6 +90,7 @@ export default function ContestBoard({state:s,projector=false,onTap,disabled=fal
   const now=contestTime(s);
   const finished=s.phase==="reveal" || s.phase==="memoryResult" || s.phase==="final";
   const roundEnd=s.phase==="roundEnd";
+  const usedAllAttempts=!projector && s.phase==="find" && (s.me?.attempts ?? 0)>=6;
   let body;
   if(s.format===2 && s.round===2){
     body=<div className="board-cover" role="status"><h2>세기 종료</h2><p>진행자가 외우기 1판을 시작할 때까지 기다려 주세요.</p></div>;
@@ -98,6 +99,16 @@ export default function ContestBoard({state:s,projector=false,onTap,disabled=fal
       <div className="board-backdrop" aria-hidden="true"><StarMap state={s} projector/></div>
       <Results state={s} projector={projector}/>
     </div>:<StarMap state={s} projector/>;
+  } else if(s.scene?.changed && (s.phase==="memoryReview" || usedAllAttempts)){
+    const me=projector?null:s.me;
+    const review=me?.review;
+    const missed=review && now<review.endsAt ? review.missed : [];
+    const message=!me ? "휴대폰에서 놓친 곳을 확인하세요." : missed.length ? `놓친 곳 ${missed.length}곳을 확인하세요.`
+      : me.found.length===6 ? "여섯 곳을 모두 찾았어요!" : "이번 회전의 찾기를 마쳤습니다.";
+    body=<>
+      <div className="board-status"><span role="status">{message}</span></div>
+      <SceneImage key={s.round} scene={s.scene} url={s.scene.changed} marks={me?.found} missed={missed}/>
+    </>;
   } else if(finished || roundEnd){
     body=<div className={"board-outcome "+(s.phase==="reveal"?"board-cubes-outcome":"board-picture-outcome")}>
       <div className="board-backdrop" aria-hidden="true">
