@@ -13,6 +13,7 @@ export class TutorialChrome{
   Object.assign(this,{root,place,lesson,source,duration,coinMode});root.inert=true;this.nodes=[];this.exchange=place==='exchange';
   this.header=copy(source.querySelector(this.exchange?'.ex-header':'.game-header'));this.header.classList.add('demo-header');
   this.hud=copy(source.querySelector(this.exchange?'.ex-hud':'.hud'));this.hud.classList.add('demo-hud');
+  if(place==='airport')this.hud.querySelector('.timer')?.remove();
   this.dock=document.createElement('div');this.dock.className='demo-dock';this.dock.append(copy(source.querySelector(this.exchange?'.ex-pad':'.dpad')));
   const actions=document.createElement('div');actions.className='demo-actions';
   const items=this.exchange?['ex-double','ex-special']:place==='memory'?['memory-revisit','flash-button']:['flash-button'];
@@ -27,10 +28,12 @@ export class TutorialChrome{
  render(){const {lesson:t,place,source}=this,g=t.game;this.finishing?.render(g);
   if(this.exchange){for(const id of ['ex-year','ex-capital','ex-round','ex-next','ex-previous','ex-double','ex-special']){const src=source.querySelector('#'+id),dst=this.find(id);dst.innerHTML=src.innerHTML;dst.disabled=src.disabled;}}
   else if(place==='math'||place==='airport'){
-   const seconds=Math.max(0,Math.ceil(g.remaining));
-   this.text('time-value',String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'));
-   this.find('time-fill').style.transform=`scaleX(${g.remaining/this.duration})`;
-   this.find('time-value').closest('.timer').classList.toggle('urgent',seconds<=10);
+   if(place==='math'){
+    const seconds=Math.max(0,Math.ceil(g.remaining));
+    this.text('time-value',String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'));
+    this.find('time-fill').style.transform=`scaleX(${g.remaining/this.duration})`;
+    this.find('time-value').closest('.timer').classList.toggle('urgent',seconds<=10);
+   }
    this.text('history-era',`${g.round+1} / 9`);
    this.text('clue-value',g.banked.size);
    this.text('flash-value',g.flashes);
