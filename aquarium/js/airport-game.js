@@ -14,6 +14,7 @@ export const AIRPORT = Object.freeze({
 });
 
 const options = [0, 1, 2, 3, 4, 5, 6, 7];
+const departureTime = .65;
 const casesById = new Map(AIRPORT_CASES.map(record => [record.id, record]));
 const guestsById = new Map(AIRPORT_GUESTS.map(guest => [guest.id, guest]));
 
@@ -152,6 +153,17 @@ export class AirportGame extends FieldGame {
 
   get canMove() { return false; }
   get canEdit() { return !this.ended && this.phase === 'visit'; }
+  get guestReply() {
+    const language = LANGUAGES[this.guest.lang];
+    if (this.phase === 'handoff') return language.thanks;
+    if (this.phase === 'wrong') return language.rejection;
+    return '';
+  }
+  get guestDeparting() {
+    return this.feedbackLeft <= departureTime && (
+      this.phase === 'handoff' || (this.phase === 'wrong' && this.rejected.size === AIRPORT.attempts)
+    );
+  }
   get canAct() {
     if (!this.canEdit) return false;
     if (this.cursorArea === 'shelf') return !this.rejected.has(this.order[this.shelfCursor]);
@@ -287,15 +299,15 @@ export class AirportGame extends FieldGame {
       this.rejected.add(option);
       this.misses++;
       this.phase = 'wrong';
-      this.feedbackLeft = this.rejected.size < AIRPORT.attempts ? .85 : 1.5;
+      this.feedbackLeft = this.rejected.size < AIRPORT.attempts ? 1.35 : 2.2;
       this.feedback = this.rejected.size < AIRPORT.attempts
-        ? '제 물건이 아니에요. 기회가 1번 남았어요.'
-        : '두 번 모두 틀렸어요. 다음 손님을 맞이해요.';
+        ? '기회가 1번 남았어요.'
+        : '두 번 모두 틀렸어요.';
       return false;
     }
     this.phase = 'handoff';
-    this.feedbackLeft = .95;
-    this.feedback = '제 물건이에요. 감사합니다!';
+    this.feedbackLeft = 1.9;
+    this.feedback = '물건을 돌려줬어요!';
     this.passArmed = false;
     this.answers.push(this.record.id);
     const id = awardClue(this, this.round + 1);
@@ -465,7 +477,10 @@ export class AirportUI {
     host.classList.add('airport-ui');
     host.hidden = true;
     host.innerHTML = `
-      <div class="airport-people" aria-hidden="true"><div class="airport-guest"></div><div class="airport-exchange-object"></div></div>
+      <div class="airport-people">
+        <div class="airport-guest" aria-hidden="true"></div><div class="airport-exchange-object" aria-hidden="true"></div>
+        <p class="airport-reply" role="status" aria-live="polite" aria-atomic="true"></p>
+      </div>
       <section class="airport-letter" aria-label="손님 접수">
         <header class="airport-person"><div><strong class="airport-name"></strong><span class="airport-country"></span></div><span class="airport-language"></span></header>
         <div class="airport-request" aria-label="손님의 말"></div>
@@ -481,7 +496,7 @@ export class AirportUI {
         </button>
       </section>
       <p class="airport-feedback" aria-live="polite" aria-atomic="true"></p>`;
-    for (const name of ['people','guest','exchange-object','letter','name','country','language','request','glosses','free','cabinet','options','feedback','inspect','inspect-title','zoom']) {
+    for (const name of ['people','guest','exchange-object','reply','letter','name','country','language','request','glosses','free','cabinet','options','feedback','inspect','inspect-title','zoom']) {
       this[name] = host.querySelector('.airport-' + name);
     }
     this.readRows = () => this.measureRows();
@@ -554,12 +569,14 @@ export class AirportUI {
     const lang = LANGUAGES[record.lang];
     this.language.textContent = lang.name;
     this.pose = null;
-    this.guest.classList.remove('is-arriving');
+    this.guest.classList.remove('is-arriving', 'is-departing');
     void this.guest.offsetWidth;
     this.guest.classList.add('is-arriving');
     this.request.replaceChildren();
     this.request.setAttribute('lang', record.lang);
     this.request.dir = lang.dir || (record.lang === 'ar' ? 'rtl' : 'ltr');
+    this.reply.lang = guest.lang;
+    this.reply.dir = lang.dir || 'ltr';
     this.wordNodes = [];
     game.parts.forEach((part, index) => {
       if (!part.meaning) {
@@ -613,11 +630,11 @@ export class AirportUI {
       this.resize?.observe(this.request);
     }
     let pose = game.elapsed - game.arrivedAt < .48 ? 'arrive' : 'idle';
-    if (pose !== 'arrive' || game.phase === 'wrong') {
-      this.guest.classList.remove('is-arriving');
-      if (game.phase === 'wrong') pose = 'idle';
-    }
-    if (game.phase === 'handoff') pose = game.feedbackLeft > .44 ? 'handoff' : 'leave';
+    if (game.phase === 'wrong') pose = 'idle';
+    if (game.phase === 'handoff') pose = 'handoff';
+    if (game.guestDeparting) pose = 'leave';
+    if (pose !== 'arrive') this.guest.classList.remove('is-arriving');
+    this.guest.classList.toggle('is-departing', game.guestDeparting);
     if (pose !== this.pose) {
       this.pose = pose;
       this.guest.innerHTML = guestArt(game.guest, pose);
@@ -642,6 +659,7 @@ export class AirportUI {
     }
     if (!game.lookups.size) this.glosses.append(node('span', 'airport-empty-gloss', '손님의 말에서 뜻이 궁금한 단어를 눌러요.'));
     this.free.textContent = `뜻을 본 단어 ${Math.min(game.lookups.size, AIRPORT.freeWords)} / ${AIRPORT.freeWords}`;
+    this.reply.textContent = game.guestReply;
     this.feedback.textContent = game.feedback;
     this.revealWord();
     for (const button of this.optionNodes) {

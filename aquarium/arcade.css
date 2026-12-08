@@ -12,7 +12,7 @@
 .arcade-map::before{content:"";position:absolute;z-index:-1;inset:0;background:repeating-radial-gradient(ellipse at 20% 34%,transparent 0 25px,#527f631f 26px 27px,transparent 28px 52px);pointer-events:none}
 .arcade-map li{min-width:0}.arcade-map button{width:100%;min-height:82px;padding:6px 2px;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;gap:3px;border:1px solid #79a5a2;background:#f8fdf1ed;color:#164551;border-radius:10px;box-shadow:0 2px 0 #477f8033;line-height:1.15}
 .arcade-map button[disabled]{box-shadow:none;opacity:1;background:#d4e5dbe8;color:#396058;border-color:#a1beb4}
-.arcade-map-icon{display:grid;place-items:center;color:#2c6974;background:#d8eee9;width:34px;height:34px;border-radius:50%}.arcade-map-icon svg{width:24px;height:24px}
+.arcade-map-icon{display:grid;place-items:center;width:34px;height:34px}.arcade-map-icon svg{width:100%;height:100%}
 .arcade-map-name{font-size:clamp(.72rem,3vw,.88rem);font-weight:750;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
 .arcade-map button small{font-size:.72rem;color:#3a6470}
 .arcade-status{margin:0;color:#2c5360;font-size:.85rem;line-height:1.45;word-break:keep-all}

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {AirportGame} from '../js/airport-game.js';
+import {LANGUAGES} from '../js/airport-data.js';
 
 function desk(rtl = false) {
   const game = new AirportGame();
@@ -17,6 +18,7 @@ function desk(rtl = false) {
     [word(5, 98), word(6, 158)],
   ];
   game.record = {...game.record, lang:rtl ? 'ar' : 'en'};
+  game.guest = {...game.guest, lang:game.record.lang};
   const shelves = [[0,1,2,3].map(shelf), [4,5,6,7].map(shelf)];
   game.navigationRows = () => [...lines, ...shelves];
   return {game, w, lines};
@@ -75,13 +77,22 @@ test('First error keeps the guest and second error advances without a reward', (
   const wrong = game.order.filter(option => option !== game.record.target);
   game.examine(wrong[0]);
   game.act();
+  assert.equal(game.guestReply, LANGUAGES.en.rejection);
+  game.update(1.2);
+  assert.equal(game.guestDeparting, false);
   game.update(2);
   assert.equal(game.guest, guest);
   assert.equal(game.round, 0);
   assert.equal(game.banked.size, 0);
   game.examine(wrong[1]);
   game.act();
-  game.update(2);
+  game.update(1.5);
+  assert.equal(game.guest, guest);
+  assert.equal(game.guestReply, LANGUAGES.en.rejection);
+  assert.equal(game.guestDeparting, false);
+  game.update(.1);
+  assert.equal(game.guestDeparting, true);
+  game.update(.65);
   assert.equal(game.round, 1);
   assert.equal(game.banked.size, 0);
   game.examine(game.record.target);
@@ -93,9 +104,41 @@ test('First error keeps the guest and second error advances without a reward', (
     for (const option of options.slice(0, 2)) {
       game.examine(option);
       game.act();
-      game.update(2);
+      game.update(2.25);
     }
   }
   assert.equal(game.round, 8);
   assert.equal(game.banked.size, 1);
+});
+
+test('Each guest thanks in their language before leaving and one reward is awarded', () => {
+  const shown = new Set();
+  for (const [lang, lines] of Object.entries(LANGUAGES)) {
+    const {game} = desk();
+    game.guest = {...game.guest, lang};
+    const actualWrong = game.order.find(option => option !== game.record.target);
+    game.examine(actualWrong);
+    game.act();
+    assert.ok(lines.rejection);
+    assert.equal(game.guestReply, lines.rejection);
+    game.update(1.4);
+    assert.equal(game.round, 0);
+    assert.equal(game.guestReply, '');
+    game.examine(game.record.target);
+    game.act();
+    assert.ok(lines.thanks);
+    assert.equal(game.guestReply, lines.thanks);
+    assert.ok(!shown.has(game.guestReply));
+    shown.add(game.guestReply);
+    assert.equal(game.banked.size, 1);
+    game.update(1.2);
+    assert.equal(game.guestDeparting, false);
+    game.update(.1);
+    assert.equal(game.guestDeparting, true);
+    assert.equal(game.guestReply, lines.thanks);
+    game.update(.65);
+    assert.equal(game.round, 1);
+    assert.equal(game.banked.size, 1);
+  }
+  assert.equal(shown.size, 12);
 });
