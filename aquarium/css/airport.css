@@ -160,3 +160,13 @@
 @media (prefers-reduced-motion: reduce) {
   .airport-ui .airport-guest, .airport-ui .airport-exchange-object { animation: none !important; }
 }
+
+#app.airport-mode .result-stats {
+  grid-template-columns: 1fr;
+}
+#app.airport-mode .result-stats > :first-child {
+  display: none;
+}
+#app.airport-mode .result-stats > :last-child {
+  border-left: 0;
+}
