@@ -397,25 +397,6 @@ html,body,#viewport,#app{background:var(--shell-color)}
 .detective-mode .detective-hide.action-ready{background:#c5dcb7;border-color:#8cad83}.detective-mode .detective-act:not(:disabled){background:#efcf8b;border-color:#b39054}
 #stage-screen[data-place=detective]{--chapter-paper:#eee7d5;--chapter-ink:#735f42;--chapter-wash:#c9c9ae;--chapter-line:#a7aa89;background:radial-gradient(ellipse at 80% 15%,#fff4d9 0,transparent 54%),linear-gradient(140deg,#e4e9da,#f0e3c9 65%,#d7c8ac)}
 
-/* The airport guide shows the touch controls within the demonstration itself. */
-.airport-mode #tutorial-device {
-  position: relative;
-  top: auto;
-  left: auto;
-  height: 100%;
-  width: calc(100% - 84px);
-  max-width: 390px;
-  margin: auto;
-  transform: none !important;
-  background: transparent;
-}
-.airport-mode #tutorial-device .tutorial-game,
-.airport-mode #tutorial-device #tutorial-scene {
-  position: static;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
 .arcade-map [data-arcade-place="airport"] .arcade-map-icon {
   color: #584463;
   background: #eee6f2;
@@ -428,3 +409,13 @@ html,body,#viewport,#app{background:var(--shell-color)}
   background: #f5e8e2;
   color: #394764;
 }
+
+/* Nested stage headers keep the same layout as the playable airport screen. */
+.tutorial-game .airport-person,
+.tutorial-game .airport-cabinet > header {
+  display: flex;
+  grid-template-columns: none;
+}
+.tutorial-game .airport-person > div { min-width: 0; }
+.tutorial-game .airport-name,
+.tutorial-game .airport-country { white-space: nowrap; }
