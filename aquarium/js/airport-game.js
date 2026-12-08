@@ -9,7 +9,7 @@ import {makeAirportShelf, restoreAirportShelf, shelfPatterns} from './airport-sh
 import {drawAirportRoom} from './airport-intro.js';
 
 export const AIRPORT = Object.freeze({
-  duration: Infinity, freeWords: 3, flashes: 3, rounds: 9, answer: '수하물표',
+  duration: Infinity, freeWords: 3, attempts: 2, flashes: 3, rounds: 9, answer: '수하물표',
   hints: ['도착지와 바코드가 적혀 있어 맡긴 짐을 찾을 때 쓰는 표예요.', '비행기에 맡긴 짐을 뜻하는 ‘수하물’ 뒤에 ‘표’를 붙여 보세요.'],
 });
 
@@ -287,8 +287,10 @@ export class AirportGame extends FieldGame {
       this.rejected.add(option);
       this.misses++;
       this.phase = 'wrong';
-      this.feedbackLeft = .85;
-      this.feedback = '제 물건이 아니에요. 다시 살펴봐 주세요.';
+      this.feedbackLeft = this.rejected.size < AIRPORT.attempts ? .85 : 1.5;
+      this.feedback = this.rejected.size < AIRPORT.attempts
+        ? '제 물건이 아니에요. 기회가 1번 남았어요.'
+        : '두 번 모두 틀렸어요. 다음 손님을 맞이해요.';
       return false;
     }
     this.phase = 'handoff';
@@ -308,7 +310,7 @@ export class AirportGame extends FieldGame {
     if (this.phase !== 'wrong' && this.phase !== 'handoff') return;
     this.feedbackLeft -= dt;
     if (this.feedbackLeft > 1e-8) return;
-    if (this.phase === 'wrong') {
+    if (this.phase === 'wrong' && this.rejected.size < AIRPORT.attempts) {
       this.phase = 'visit';
       // The returned item is now disabled. Leave the cursor on a usable item,
       // including when every item on its row has already been ruled out.
@@ -349,7 +351,7 @@ export class AirportGame extends FieldGame {
   }
 
   finish(survived = true) {
-    if (this.ended || (survived && this.banked.size !== AIRPORT.rounds)) return;
+    if (this.ended) return;
     if (survived && this.historyScope && this.started) {
       recentPlan = this.runPlan;
       const active = pendingPlan(this.historyScope);
@@ -422,8 +424,10 @@ export class AirportRenderer {
     const height = counterHeight, foot = height - 12;
     if (!this.tutorial) {
       c.fillStyle = '#e9efdf'; c.fillRect(0, 0, 390, 500);
-      drawAirportRoom(c, 390, height, game.elapsed);
-      desk(c, 161, foot - 7, 62);
+    }
+    drawAirportRoom(c, 390, height);
+    desk(c, 161, foot - 7, 62);
+    if (!this.tutorial) {
       c.fillStyle = '#405d502b';
       for (const x of [137, 249]) {
         c.beginPath(); c.ellipse(x, foot + 1, 12, 3, 0, 0, Math.PI * 2); c.fill();
@@ -609,6 +613,10 @@ export class AirportUI {
       this.resize?.observe(this.request);
     }
     let pose = game.elapsed - game.arrivedAt < .48 ? 'arrive' : 'idle';
+    if (pose !== 'arrive' || game.phase === 'wrong') {
+      this.guest.classList.remove('is-arriving');
+      if (game.phase === 'wrong') pose = 'idle';
+    }
     if (game.phase === 'handoff') pose = game.feedbackLeft > .44 ? 'handoff' : 'leave';
     if (pose !== this.pose) {
       this.pose = pose;
