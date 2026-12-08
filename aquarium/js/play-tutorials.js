@@ -549,7 +549,7 @@ function airport(){
   .hold(0,'파란색이라는 뜻이 나와요.',.8)
   .act(0,'suitcase를 눌러 물건의 종류를 알아봐요.',()=>g.lookup(wordIndex('suitcase')),'')
   .hold(0,'여행 가방이라는 뜻도 확인했어요.',1.25);
- t.still(1,'무료 낱말 세 개를 확인했어요.',.65)
+ t.still(1,'단어 3개의 뜻을 확인했어요.',.65)
   .act(1,'단어권을 눌러요.',()=>g.flash(),'단어권')
   .hold(1,'손님의 말에서 네 번째 낱말을 고를 수 있어요.',.8)
   .act(1,'star를 눌러 어떤 무늬인지 알아봐요.',()=>g.lookup(wordIndex('star')),'')
