@@ -132,7 +132,8 @@ export function readMonasteryRecord(data={}){return {...readMuseumRecord(data),c
 export function readFieldRecord(data={},duration=100,maxFlashes=2){return {...readMuseumRecord(data),elapsed:Math.max(0,Math.min(duration,Number(data.elapsed)||0)),room:Math.max(0,Math.min(2,Math.floor(Number(data.room)||0))),flashes:Number.isFinite(Number(data.flashes))?Math.max(0,Math.min(maxFlashes,Math.floor(Number(data.flashes)))):maxFlashes};}
 
 function readAirportRecord(data){
- const record=readFieldRecord(data,AIRPORT.duration,AIRPORT.flashes);
+ const elapsed = Number(data.elapsed);
+ const record=readFieldRecord({...data,elapsed:Number.isFinite(elapsed)?elapsed:0},AIRPORT.duration,AIRPORT.flashes);
  // The game validates the question IDs and item order before using the plan.
  if(Array.isArray(data.runPlan)&&data.runPlan.length===9)record.runPlan=data.runPlan;
  return record;

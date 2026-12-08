@@ -525,17 +525,19 @@ function airport(){
  const t=new PlayTutorial(g,['손님의 낱말 고르기','단어권 사용하기','분실물 건네기']);
  const wordIndex=text=>g.parts.findIndex(part=>part.text===text);
  t.still(0,'손님의 말을 읽어요.',.7)
+  .act(0,'wheels를 눌러요.',()=>g.lookup(wordIndex('wheels')),'')
+  .hold(0,'바퀴가 달린 물건이에요.',.85)
   .act(0,'blue를 눌러 색을 알아봐요.',()=>g.lookup(wordIndex('blue')),'')
   .hold(0,'파란색이라는 뜻이 나와요.',.95)
   .act(0,'오른쪽 방향키로 suitcase를 골라요.',()=>g.moveSelection(1,0),'→')
   .hold(0,'선택한 낱말을 확인해요.',.65)
   .act(0,'뜻 보기를 눌러요.',()=>g.act(),'뜻 보기')
   .hold(0,'여행 가방이라는 뜻도 확인했어요.',1.5);
- t.still(1,'두 낱말을 확인했어요.',.65)
+ t.still(1,'무료 낱말 세 개를 확인했어요.',.65)
   .act(1,'단어권을 눌러요.',()=>g.flash(),'단어권')
-  .hold(1,'손님의 말에서 한 단어를 더 고를 수 있어요.',.8)
+  .hold(1,'손님의 말에서 네 번째 낱말을 고를 수 있어요.',.8)
   .act(1,'star를 눌러 어떤 무늬인지 알아봐요.',()=>g.lookup(wordIndex('star')),'')
-  .hold(1,'별무늬라는 뜻이 나오고 단어권이 한 장 줄어요.',1.8);
+  .hold(1,'star의 뜻인 별무늬가 표시돼요.',1.8);
  t.still(2,'물건을 고를 준비를 해요.',.45)
   .act(2,'아래 방향키로 보관대로 이동해요.',()=>g.moveSelection(0,1),'↓')
   .hold(2,'첫 번째 칸이 선택돼요.',.5)

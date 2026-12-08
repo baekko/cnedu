@@ -1,3 +1,5 @@
+#app.airport-mode #game-ui .hud-stat.timer { display: none; }
+
 .airport-ui {
   box-sizing: border-box;
   position: absolute;

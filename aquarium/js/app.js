@@ -166,7 +166,7 @@ let airportImages=null,mathImages=null,hospitalImages=null,cinemaImages=null,cin
 let gymImages=null,photoImages=null,observatoryImages=null,dataCenterImages=null,cityHallImages=null,cityHallUI=null;
 const FIELD={airport:{
  rules:AIRPORT,Game:AirportGame,Renderer:AirportRenderer,rooms:['분실물 접수대'],name:'공항 분실물 센터',
- item:'단어권',itemTip:'세 번째 낱말 뜻 확인 · 3회 사용 가능',result:'아홉 명 모두 물건을 되찾았어요!',unit:'돌려준 물건'
+ item:'단어권',itemTip:'네 번째 낱말 뜻 보기 · 3회 사용 가능',result:'아홉 명 모두 물건을 되찾았어요!',unit:'돌려준 물건'
 },math:{
  rules:MATH,Game:MathGame,Renderer:MathRenderer,rooms:['입체도형 전시실'],name:'수학체험관',
  item:'층별 보기',itemTip:'층마다 놓인 정육면체를 확인 · 1회 사용 가능',
@@ -890,6 +890,7 @@ function hud() {
   if(isHospital()){hospitalHud();return;}
   if(isMath()){mathHud();return;}
   if(isPostal()){postalHud();return;}
+  if(isAirport()){airportHud();return;}
   const remaining=Math.ceil(Math.max(0,isHistory()?game.remaining:duration()-game.elapsed));
   const timeText=`${String(Math.floor(remaining/60)).padStart(2,'0')}:${String(remaining%60).padStart(2,'0')}`;
   if($('time-value').textContent!==timeText)$('time-value').textContent=timeText;
@@ -900,7 +901,7 @@ function hud() {
   $('health-value').classList.toggle('danger',game.health===1);
   [...$('health-value').children].forEach((pip,i)=>pip.classList.toggle('empty',i>=game.health));
   if(!isObservatory()){
-   const iconKind=isField()?(isAirport()?'airportWord':isPhoto()?'autoCamera':game?.itemKind||'thermostat'):isMonastery()?'shield':isDetective()?'decoy':isDessert()?'remote':isAI()?'autoChip':isZoo()?'whistle':isLiterature()?'bookmark':isDream()?'eraser':isNewspaper()?'satchel':isLanguage()?'magnet':isWriter()?'bookmark':isSpace()?'booster':isRobot()?'magnet':isTemple()?'shield':isHistory()?'run':isMuseum()?'time':'light';
+   const iconKind=isField()?(isPhoto()?'autoCamera':game?.itemKind||'thermostat'):isMonastery()?'shield':isDetective()?'decoy':isDessert()?'remote':isAI()?'autoChip':isZoo()?'whistle':isLiterature()?'bookmark':isDream()?'eraser':isNewspaper()?'satchel':isLanguage()?'magnet':isWriter()?'bookmark':isSpace()?'booster':isRobot()?'magnet':isTemple()?'shield':isHistory()?'run':isMuseum()?'time':'light';
    if($('flash-button').dataset.icon!==iconKind){$('flash-button').dataset.icon=iconKind;$('flash-button').querySelector('svg').outerHTML=icon(iconKind);}
    $('flash-value').textContent=String(game.flashes);
    $('flash-button').setAttribute('aria-label',`${isField()?(isPhoto()?'자동 촬영':game?.itemLabel||'온도 유지'):isMonastery()?'바람막이':isDetective()?'태엽쥐':isDessert()?'오븐 리모컨':isAI()?'자동완성 칩':isZoo()?'사육사 호루라기':isLiterature()?'고쳐 쓰기 책갈피':isDream()?'꿈 지우개':isNewspaper()?'취재 가방':isLanguage()?'글자 자석':isWriter()?'마법 책갈피':isSpace()?'부스터':isRobot()?'자석 공구':isTemple()?'아테나의 가호':isHistory()?'속도업':isMuseum()?'시간 정지':'빛 발사'}, ${game.flashes}회 남음`);
@@ -948,7 +949,7 @@ function hud() {
   if(isSpace()){$('history-era').textContent=game.phase==='depart'?'출발 중':game.stunLeft>0?'회전 중':'안정';$('pilot-label').textContent=character.name+' · 우주유영';$('brake-button').disabled=state!=='playing'||!game.canMove;$('history-message').textContent=arcadeRewardText(game.prompt);$('history-message').hidden=state!=='playing'||!game.prompt;$('history-message').classList.remove('danger');}
   if(isRobot()){$('history-era').textContent=game.held?partInfo(game.held.kind).name:game.job?'작업 중':'빈손';$('pilot-label').textContent=character.name+' · 로봇 수리';$('work-button').disabled=state!=='playing'||!game.canMove||game.actionWait>0;$('history-message').textContent=arcadeRewardText(game.prompt);$('history-message').hidden=state!=='playing'||!game.prompt;$('history-message').classList.remove('danger');}
   if(isTemple()){$('history-era').textContent=game.delays+'회';$('pilot-label').textContent=`${character.name} · ${game.zone.name}`;$('interact-button').disabled=state!=='playing'||!game.interaction;$('interact-button').textContent=game.interaction||'탑승';$('health-value').setAttribute('aria-label',`체력 ${game.health}칸`);for(const direction of ['left','up'])document.querySelector('.dir.'+direction).classList.toggle('temple-brace',state==='playing'&&game.windActive);}
-  $('flash-button').disabled=state!=='playing'||game.flashes===0||(isAirport()&&!game.canUsePass)||(isObservatory()&&!game.canUseWide)||(isPhoto()&&(!!game.autoShot||!game.target))||(activePlace==='datacenter'&&!game.canCleanVirus)||(isMonastery()&&!game.canShield)||((isSpace()||isWriter())&&!game.canRecover)||(isLiterature()&&!game.canShield)||((isRobot()||isLanguage())&&!game.canMagnet)||(isDetective()&&!game.canDecoy)||(isDessert()&&!game.canFreeze)||(isNewspaper()&&!game.canUseBag)||(isAI()&&!game.canAutoMatch)||(isZoo()&&!game.canShield)||(isDream()&&!game.canErase)||(isTemple()&&!game.canShield)||((isMuseum()||isGym())&&game.freezeLeft>0)||(isHistory()&&(game.phase!=='explore'||game.boostLeft>0));
+  $('flash-button').disabled=state!=='playing'||game.flashes===0||(isObservatory()&&!game.canUseWide)||(isPhoto()&&(!!game.autoShot||!game.target))||(activePlace==='datacenter'&&!game.canCleanVirus)||(isMonastery()&&!game.canShield)||((isSpace()||isWriter())&&!game.canRecover)||(isLiterature()&&!game.canShield)||((isRobot()||isLanguage())&&!game.canMagnet)||(isDetective()&&!game.canDecoy)||(isDessert()&&!game.canFreeze)||(isNewspaper()&&!game.canUseBag)||(isAI()&&!game.canAutoMatch)||(isZoo()&&!game.canShield)||(isDream()&&!game.canErase)||(isTemple()&&!game.canShield)||((isMuseum()||isGym())&&game.freezeLeft>0)||(isHistory()&&(game.phase!=='explore'||game.boostLeft>0));
 }
 function handleGameEvent(event) {
   if(arcadeMode&&event.type==='card'){syncArcadeCoins(event);return;}
@@ -2639,7 +2640,7 @@ async function prepareField(place){
   document.querySelector('.health-stat .hud-label').textContent='여행객';
   document.querySelector('.control-label span').textContent='방향키로 단어·물건 선택';
   document.querySelector('.desktop-keys').textContent='방향키 선택 · SPACE 확인 · L 단어권';
-  document.querySelector('#pause-overlay .modal-lead').textContent='분실물 접수와 시간이 함께 멈췄어요.';
+  document.querySelector('#pause-overlay .modal-lead').textContent='분실물 접수를 잠시 멈췄어요.';
   $('ocean').setAttribute('aria-label','공항 분실물 센터 안내 창구');
   $('brief-sub').setAttribute('aria-label','접수대에서 여행객에게 잃어버린 물건을 건네는 모습');
  }
@@ -2860,8 +2861,8 @@ function memoryHud(){
  for(const btn of $('dpad').querySelectorAll('.dir'))btn.disabled=!playing||!game.canMove;
  $('ocean').setAttribute('aria-label','기억연구소 · 그림 '+(game.room+1)+' / 3 · '+game.statusDescription+' · 기회 '+game.remainingAttempts+'번'+(arcadeMode?' · 금화 ':' · 단서 ')+game.banked.size+'/9');
 }
-function fieldHud(){
- if(isAirport()){
+function airportHud(){
+  $('clue-value').textContent=String(game.banked.size);
   $('history-era').textContent=Math.min(9,game.round+1)+' / 9';
   $('pilot-label').textContent=character.name+' · 분실물 접수대';
   $('history-message').hidden=true;
@@ -2873,8 +2874,8 @@ function fieldHud(){
   for(const button of $('dpad').querySelectorAll('.dir'))button.disabled=!playing||!game.canEdit;
   syncFieldItem('airportWord','단어권',game.canUsePass);
   airportUI.render(game,state==='playing');
-  return;
- }
+}
+function fieldHud(){
  if(isGym()){$('history-era').hidden=true;$('health-value').hidden=false;$('pilot-label').textContent=character.name+' · 피구 코트';$('history-message').textContent=arcadeRewardText(game.prompt);$('history-message').hidden=state!=='playing'||!game.prompt;$('history-message').classList.remove('danger');$('flash-button').disabled=state!=='playing'||game.flashes<=0||game.freezeLeft>0;$('ocean').setAttribute('aria-label','체육관 피구 · 체력 '+game.health+'칸'+(arcadeMode?' · 금화 ':' · 단서 ')+game.banked.size+'/9'+(game.freezeLeft>0?' · 타임아웃 '+game.freezeLeft.toFixed(1)+'초':''));return;}
 
  if(isDataCenter()){datacenterHud();return;}

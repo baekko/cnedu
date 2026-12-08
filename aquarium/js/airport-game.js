@@ -8,7 +8,7 @@ import {itemArt, itemLabel} from './airport-items.js';
 import {drawAirportRoom} from './airport-intro.js';
 
 export const AIRPORT = Object.freeze({
-  duration: 150, flashes: 3, rounds: 9, answer: '수하물표',
+  duration: Infinity, freeWords: 3, flashes: 3, rounds: 9, answer: '수하물표',
   hints: ['도착지와 바코드가 적혀 있어 맡긴 짐을 찾을 때 쓰는 표예요.', '비행기에 맡긴 짐을 뜻하는 ‘수하물’ 뒤에 ‘표’를 붙여 보세요.'],
 });
 
@@ -147,12 +147,12 @@ export class AirportGame extends FieldGame {
   get canAct() {
     if (!this.canEdit) return false;
     if (this.cursorArea === 'shelf') return !this.rejected.has(this.order[this.shelfCursor]);
-    return !this.lookups.has(this.parts[this.wordCursor].key) && (this.lookups.size < 2 || this.passArmed);
+    return this.lookups.has(this.parts[this.wordCursor].key) || this.lookups.size < AIRPORT.freeWords || this.passArmed;
   }
-  get canUsePass() { return this.canEdit && this.lookups.size === 2 && this.flashes > 0 && !this.passArmed; }
+  get canUsePass() { return this.canEdit && this.lookups.size === AIRPORT.freeWords && this.flashes > 0 && !this.passArmed; }
   get itemKind() { return 'airportWord'; }
   get itemLabel() { return '단어권'; }
-  get itemTip() { return '무료 단어 두 개를 확인한 뒤 한 단어 더 보기 · 한 판에 3회'; }
+  get itemTip() { return `무료 단어 ${AIRPORT.freeWords}개를 확인한 뒤 한 단어 더 보기 · ${AIRPORT.flashes}회 사용 가능`; }
   get actionLabel() {
     if (this.cursorArea === 'words') return '뜻 보기';
     return this.selected === null ? '살펴보기' : '건네기';
@@ -208,20 +208,19 @@ export class AirportGame extends FieldGame {
     this.wordCursor = index;
     this.selected = null;
     this.revision++;
-    if (this.lookups.has(part.key)) return true;
-    if (this.lookups.size >= 2 && !this.passArmed) {
-      this.feedback = this.lookups.size >= 3 ? '이 손님에게서 볼 수 있는 뜻을 모두 확인했어요.' :
-        this.flashes ? '한 단어를 더 보려면 단어권을 눌러요.' : '이번 손님의 무료 단어 두 개를 모두 확인했어요.';
-      this.revision++;
+    const knownSpelling = this.lookups.has(part.key);
+    if (!knownSpelling && this.lookups.size >= AIRPORT.freeWords && !this.passArmed) {
+      this.feedback = this.lookups.size > AIRPORT.freeWords ? '이 손님에게서 볼 수 있는 뜻을 모두 확인했어요.' :
+        this.flashes ? '한 단어를 더 보려면 단어권을 눌러요.' : `이번 손님의 무료 단어 ${AIRPORT.freeWords}개를 모두 확인했어요.`;
       return false;
     }
-    if (this.passArmed) {
+    if (!knownSpelling && this.passArmed) {
       this.flashes--;
       this.passArmed = false;
     }
+    // Count distinct spellings but display the gloss of the selected occurrence.
     this.lookups.set(part.key, part);
-    this.feedback = '';
-    this.revision++;
+    this.feedback = this.passArmed ? '뜻을 볼 새 단어를 눌러요.' : '';
     return true;
   }
 
@@ -285,8 +284,9 @@ export class AirportGame extends FieldGame {
     }
   }
 
-  update(dt, input) {
-    if (!this.ended && !this.started && Number.isFinite(dt) && dt > 0) {
+  update(dt) {
+    if (this.ended || !Number.isFinite(dt) || dt <= 0) return;
+    if (!this.started) {
       this.started = true;
       if (this.historyScope) {
         pendingPlans.set(this.historyScope, this.runPlan);
@@ -295,17 +295,23 @@ export class AirportGame extends FieldGame {
         } catch {}
       }
     }
-    if (!this.ended && this.phase === 'handoff' && Number.isFinite(dt) && dt > 0) {
-      // Reading time belongs to the next visitor only after the return animation.
-      const transition = Math.min(this.feedbackLeft, dt);
+    // The desk has no moving physics or deadline. Advance feedback to its
+    // boundary once, so a delayed frame starts the next guest at the right time.
+    if (this.effects.length) {
+      this.effects.forEach(effect => { effect.age += dt; });
+      this.effects = this.effects.filter(effect => effect.age < 1.2);
+    }
+    if (this.phase === 'handoff' || this.phase === 'wrong') {
+      const transition = Math.min(dt, this.feedbackLeft);
+      this.elapsed += transition;
       this.tick(transition);
       dt -= transition;
     }
-    super.update(dt, input);
+    if (!this.ended) this.elapsed += dt;
   }
 
   finish(survived = true) {
-    if (this.ended) return;
+    if (this.ended || (survived && this.banked.size !== AIRPORT.rounds)) return;
     if (survived && this.historyScope && this.started) {
       recentPlan = this.runPlan;
       const active = pendingPlan(this.historyScope);
@@ -525,8 +531,8 @@ export class AirportUI {
     this.lastRevision = game.revision;
     this.host.dataset.phase = game.phase;
     for (const [button, part] of this.wordNodes) {
-      const read = game.lookups.has(part.key);
-      button.setAttribute('aria-pressed', String(read));
+      const glossVisible = game.lookups.get(part.key) === part;
+      button.setAttribute('aria-pressed', String(glossVisible));
       const current = game.cursorArea === 'words' && Number(button.dataset.word) === game.wordCursor;
       if (current && !button.classList.contains('is-current')) {
         const top = button.offsetTop - this.request.offsetTop;
@@ -546,7 +552,7 @@ export class AirportUI {
       this.glosses.append(chip);
     }
     if (!game.lookups.size) this.glosses.append(node('span', 'airport-empty-gloss', '손님의 말에서 뜻이 궁금한 단어를 눌러요.'));
-    this.free.textContent = '무료 단어 ' + Math.min(game.lookups.size, 2) + ' / 2';
+    this.free.textContent = `무료 단어 ${Math.min(game.lookups.size, AIRPORT.freeWords)} / ${AIRPORT.freeWords}`;
     this.feedback.textContent = game.feedback;
     for (const button of this.optionNodes) {
       const rejected = game.rejected.has(Number(button.dataset.option));
