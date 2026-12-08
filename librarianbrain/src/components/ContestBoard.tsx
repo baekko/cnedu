@@ -28,7 +28,7 @@ function Results({state:s,projector}:{state:ContestState;projector:boolean}) {
     <header className="board-result-head">
       <h2>{counting?<><span>정답</span> <b>{s.answer}개</b></>:title}</h2>
       {memory && <p>찾은 개수순 · 동점은 합산 시간이 짧은 순</p>}
-      {s.stage==="constellation" && <p>별자리 10개를 모두 기록한 순서</p>}
+      {s.race && <p>별자리 {s.race.targets.length}개를 모두 관측한 순서</p>}
     </header>
     {rows.length ? <div className="board-ranking">
       <div className={`board-rank-line board-rank-label ${memory?"finding":"counting"}`} aria-hidden="true">
@@ -42,7 +42,7 @@ function Results({state:s,projector}:{state:ContestState;projector:boolean}) {
           <summary>{row.name} 회전별 기록</summary><RoundDetails rounds={row.rounds}/>
         </details>}
       </li>)}</ol>
-    </div>:<p className="board-no-rank">{counting?"이 문제의 정답자가 없습니다.":memory?(s.format===2?"외우기":"찾기")+" 참가 기록이 없습니다.":"별자리 10개를 모두 기록한 참가자가 없습니다."}</p>}
+    </div>:<p className="board-no-rank">{counting?"이 문제의 정답자가 없습니다.":memory?(s.format===2?"외우기":"찾기")+" 참가 기록이 없습니다.":`별자리 ${s.race?.targets.length}개를 모두 관측한 참가자가 없습니다.`}</p>}
     {ownSummary && s.me && <div className="board-my-rounds">
       <h3>내 기록 <span>{s.me.total}개 · {formatRaceTime(s.me.elapsedMs)}</span></h3>
       <RoundDetails rounds={ownSummary} />

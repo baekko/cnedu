@@ -6,7 +6,9 @@
 .star-goal-shape { flex: 0 1 auto; width: min(22%, 6rem); height: 2.7rem; }
 .star-score { flex: none; align-self: center; white-space: nowrap; font-size: .87rem; color: #41655d; font-variant-numeric: tabular-nums; }
 .star-score b { font-size: 1.12rem; }
-.star-lens { display: block; width: min(100%, max(15rem, 50svh)); aspect-ratio: 390 / 380; height: auto; margin: 0 auto; border-radius: 13px; touch-action: none; cursor: grab; }
+.star-lens-frame { position: relative; width: min(100%, max(15rem, 50svh)); margin: 0 auto; }
+.star-lens { display: block; width: 100%; aspect-ratio: 390 / 380; height: auto; border-radius: 13px; touch-action: none; cursor: grab; }
+.star-success { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); width: max-content; max-width: 95%; padding: .36rem .9rem; border: 1px solid #f8d980; border-radius: 2rem; color: #fff3bd; background: #142531ed; font-weight: 750; text-align: center; pointer-events: none; }
 .star-lens:active { cursor: grabbing; }
 .sky-overview { margin: 0 auto; width: 100%; max-width: min(100%, calc(81svh * 1.25)); }
 .sky-overview canvas { display: block; width: 100%; aspect-ratio: 5 / 4; height: auto; border: 1px solid #708d94; border-radius: 10px; }
@@ -24,7 +26,7 @@
 .star-dir-down i { transform: rotate(135deg); }
 .star-dir-right i { transform: rotate(45deg); }
 .star-dir:active { background: #ccede0; }
-.star-record { min-width: 5rem; }
+.star-observe { min-width: 5rem; }
 @media (max-width: 340px) {
   .star-goal { gap: .15rem; padding-inline: .45rem; }
   .star-score { font-size: .78rem; }

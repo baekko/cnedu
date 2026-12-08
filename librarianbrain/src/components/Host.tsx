@@ -34,8 +34,8 @@ function stageNote(s:ContestState){
   if(s.phase==="reveal")return "결과를 안내한 뒤 다음 문제를 시작하세요.";
   if(s.phase==="roundEnd")return "결과를 안내한 뒤 다음 그림을 시작하세요.";
   if(s.phase==="memoryResult")return "순위를 발표한 뒤 참가자에게 게임선택하기를 눌러 찾기에 들어가도록 안내하세요.";
-  if(s.phase==="race")return "별자리 10개를 모두 기록한 사람이 세 명 나오면 순위가 공개됩니다.";
-  if(s.phase==="final")return s.stage==="constellation"?"별자리 10개를 모두 기록한 참가자의 순위입니다.":"찾은 개수와 세 판의 합산 시간으로 순위를 정했습니다.";
+  if(s.phase==="race")return `별자리 ${s.race?.targets.length}개를 모두 관측한 사람이 세 명 나오면 순위가 공개됩니다.`;
+  if(s.phase==="final")return s.stage==="constellation"?`별자리 ${s.race?.targets.length}개를 모두 관측한 참가자의 순위입니다.`:"찾은 개수와 세 판의 합산 시간으로 순위를 정했습니다.";
   return "외우기 20초, 준비 3초, 찾기 30초로 진행됩니다.";
 }
 
@@ -43,7 +43,7 @@ function approvalCopy(a:Approval,format:ContestState["format"]){
   const memoryName=format===1?"찾기":"외우기";
   if(a.action==="create")return {title:"새 대회를 만들까요?",detail:"새 QR과 새 참가 명단으로 시작합니다. 큰 화면도 새 대회를 표시합니다.",yes:"새 대회 만들기"};
   if(a.scope==="game" && a.round<=2)return {title:"세기를 끝낼까요?",detail:`지금까지의 정답자를 발표합니다. 이어서 ${memoryName} 첫 판을 시작할 수 있습니다.`,yes:"세기 종료"};
-  if(a.round===6)return {title:"찾기를 끝낼까요?",detail:"별자리 10개를 모두 기록한 참가자까지 순위에 올리고 대회를 마칩니다.",yes:"찾기 종료"};
+  if(a.round===6)return {title:"찾기를 끝낼까요?",detail:"목표 별자리를 모두 관측한 참가자까지 순위에 올리고 대회를 마칩니다.",yes:"찾기 종료"};
   if(a.scope==="game")return {title:`${memoryName}를 끝낼까요?`,detail:`지금까지의 기록으로 ${memoryName} 순위를 발표합니다.`,yes:memoryName+" 종료"};
   return {title:a.round<=2?"이 문제를 마칠까요?":"이번 판을 마칠까요?",detail:a.round<=2?"현재까지의 정답자로 순위를 발표합니다.":"그림 찾기를 마감하고 현재까지의 기록을 반영합니다.",yes:"지금 종료"};
 }
@@ -157,7 +157,7 @@ function Controller({onProject}:{onProject:()=>void}){
      <h2>{stageName}</h2><p>{stageNote(s)}</p>
      {s.phase==="count" && <p className="desk-value">정답자 <strong>{s.winners.length} / 3</strong></p>}
      {s.phase==="reveal" && <p className="desk-value">정답 <strong>{s.answer}개</strong></p>}
-     {s.phase==="race" && <p className="desk-value">10개 기록 완료 <strong>{s.winners.length} / 3명</strong></p>}
+     {s.phase==="race" && <p className="desk-value">{s.race?.targets.length}개 관측 완료 <strong>{s.winners.length} / 3명</strong></p>}
      </>}
      {nextStep && s.canAdvance && <button className="btn desk-go" disabled={busy} onClick={()=>void run("advance")}>{s.phase==="lobby"?"게임 시작":nextStep.name+" 시작"}</button>}
      {!retiredCount && (forceRound || forceGame) && <div className="desk-force">

@@ -4,6 +4,8 @@ type World = ReturnType<typeof makeStarWorld>;
 export type SkyPoint = {x: number; y: number};
 type Project = (x: number, y: number) => [number, number];
 type Context = CanvasRenderingContext2D;
+export type StarFlash = { id: string; at: number };
+export const STAR_FLASH_MS = 1400;
 
 const TURN = 2 * Math.PI;
 const COLORS = [
@@ -49,6 +51,7 @@ function star(c: Context, x: number, y: number, size: number, color: number, hal
 function drawSky(
   c: Context, world: World, projected: Project, visible: (x: number, y: number) => boolean,
   cosmos: HTMLImageElement | null, time: number, found: ReadonlySet<string>, overview: boolean,
+  flash?: { id: string; strength: number },
 ) {
   // Match the atlas photograph crop and world anchoring of the original telescope.
   const imageX = STAR_SKY.halfWidth + 1.24 + .03;
@@ -81,8 +84,8 @@ function drawSky(
     // Account for the entire figure when considering intersection with a circular lens.
     if (!overview && Math.hypot(cx - LENS_WIDTH / 2, cy - LENS_HEIGHT / 2) > STAR_LENS.radius + (edge - cx) + 5) continue;
     const recorded = found.has(figure.id);
-    c.strokeStyle = recorded ? "#84d5c77e" : overview ? "#82b3d779" : "#82b3d75a";
-    c.lineWidth = recorded ? 1.2 : 1.05; c.lineCap = "round"; c.beginPath();
+    c.strokeStyle = recorded ? "#94e4cf" : overview ? "#82b3d779" : "#82b3d75a";
+    c.lineWidth = recorded ? 1.7 : 1.05; c.lineCap = "round"; c.beginPath();
     for (const [[ax, ay], [bx, by]] of figure.lines) {
       c.moveTo(...projected(ax, ay)); c.lineTo(...projected(bx, by));
     }
@@ -106,6 +109,29 @@ function drawSky(
       }
     }
     c.globalAlpha = 1;
+    if (flash?.id === figure.id) {
+      // Light the observed constellation itself, including when the reticle is on a line.
+      const glow = flash.strength;
+      c.save();
+      c.globalAlpha = glow;
+      c.shadowColor = "#ffce61"; c.shadowBlur = 14;
+      c.strokeStyle = "#ffedaa"; c.lineWidth = 3.5; c.beginPath();
+      for (const [a, b] of figure.lines) {
+        c.moveTo(...projected(...a)); c.lineTo(...projected(...b));
+      }
+      c.stroke();
+      c.fillStyle = "#fffbe0";
+      for (const [ax, ay] of figure.stars) {
+        const [x, y] = projected(ax, ay);
+        if (!visible(x, y)) continue;
+        const r = 7 + glow * 4;
+        c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + 2, y - 2);
+        c.lineTo(x + r * .8, y); c.lineTo(x + 2, y + 2); c.lineTo(x, y + r);
+        c.lineTo(x - 2, y + 2); c.lineTo(x - r * .8, y); c.lineTo(x - 2, y - 2);
+        c.closePath(); c.fill();
+      }
+      c.restore();
+    }
   }
   c.fillStyle = "#a3becfb5"; c.font = "600 11px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
   const {halfWidth: w, halfHeight: h} = STAR_SKY;
@@ -118,7 +144,7 @@ function drawSky(
 
 export function paintStarMap(
   canvas: HTMLCanvasElement, world: World, camera: SkyPoint, overview: boolean, found: ReadonlySet<string>,
-  locked: boolean, time: number, cosmos: HTMLImageElement | null,
+  locked: boolean, time: number, cosmos: HTMLImageElement | null, flash?: { id: string; strength: number },
 ) {
   const c = canvas.getContext("2d");
   if (!c || canvas.width < 2 || canvas.height < 2) return;
@@ -141,7 +167,7 @@ export function paintStarMap(
     c.fillStyle = "#081222"; c.fillRect(x - r, y - r, 2 * r, 2 * r);
     const scale = r / STAR_LENS.worldRadius;
     const project: Project = (wx, wy) => [x + (wx - camera.x) * scale, y + (wy - camera.y) * scale];
-    drawSky(c, world, project, (px, py) => Math.hypot(px - x, py - y) < r + 5, cosmos, time, found, false);
+    drawSky(c, world, project, (px, py) => Math.hypot(px - x, py - y) < r + 5, cosmos, time, found, false, flash);
     const cursor = locked ? "#e8aaa5" : "#c4dce8";
     const aim = !locked && pickStarFigure(world, camera.x, camera.y) ? 15 : 11;
     c.lineWidth = 1.15; c.strokeStyle = cursor; c.beginPath();

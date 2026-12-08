@@ -7,6 +7,7 @@ import {apiUrl, brandHostUrl, guestUrl} from "@/game/network";
 import type {EntryRoom} from "@/game/contract";
 import ContestBoard from "./ContestBoard";
 import RoomQR from "./RoomQR";
+import {preloadStarOpening} from "./StarMap";
 
 export default function Projector({room:explicitRoom="",onBack}:{room?:string;onBack?:()=>void}){
   const [latestRoom,setLatestRoom]=useState("");
@@ -15,6 +16,7 @@ export default function Projector({room:explicitRoom="",onBack}:{room?:string;on
   const [fullscreen,setFullscreen]=useState(false);
   const room=explicitRoom || latestRoom;
   const {state,error}=useContest(room);
+  useEffect(()=>{void preloadStarOpening();},[]);
   useEffect(()=>{
     if(explicitRoom)return;
     const ctl=new AbortController();

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { UserRound } from "lucide-react";
 import { BookMark, ContestArt, GameIcon } from "./Identity";
 import ContestBoard from "./ContestBoard";
-import StarMap from "./StarMap";
+import StarMap, { preloadStarOpening } from "./StarMap";
 import { callContest, contestTime, getEntryRoom, useContest } from "@/game/client";
 import type { Action, ContestResponse } from "@/game/contract";
 
@@ -164,6 +164,7 @@ export default function Participant() {
   }, [state?.round, player?.lane]);
 
   const activeRoom = player?.room;
+  useEffect(() => { if (activeRoom) void preloadStarOpening(); }, [activeRoom]);
   const resetSession = useCallback(() => {
     if (!activeRoom) return;
     remove(storageKey(activeRoom));
@@ -241,7 +242,6 @@ export default function Participant() {
       };
       if (action.action === "starTap") {
         if (reply.feedback === "miss") setFeedback("다른 별자리입니다.");
-        if (reply.feedback === "hit") setFeedback("기록했습니다.");
       } else if (reply.feedback) setFeedback(message[reply.feedback]);
       if (reply.feedback === "wrong") {
         setAnswer("");
@@ -290,8 +290,8 @@ export default function Participant() {
   }
   const starFound = state?.me?.starFound ?? 0;
   const pending = retry?.action === "starTap" && retry.step !== starFound ? null : retry;
-  function recordStar(x: number, y: number) {
-    if (!player || !state?.me || !starsOpen || pending || starFound >= 10) return;
+  function observeStar(x: number, y: number) {
+    if (!player || !state?.me || !state.race || !starsOpen || pending || starFound >= state.race.targets.length) return;
     void submit({ action: "starTap", room: player.room, round: 6, step: starFound, x, y, requestId: crypto.randomUUID() });
   }
   const answerLocked = busy || !!retry || retrySeconds > 0 || confirmingAnswerLock || !state?.me;
@@ -307,8 +307,9 @@ export default function Participant() {
         {error && <button className="btn secondary" onClick={() => void refresh()}>다시 연결</button>}</div>}
       {state && !mine && <Waiting lane={player.lane} endedLabel={endedLabel} />}
       {state && mine && <>
-        {starsOpen
-          ? <StarMap state={state} onRecord={recordStar} disabled={busy || !!pending || !state.me} />
+        {stars && state.race
+          ? <StarMap state={state} onObserve={observeStar} disabled={busy || !!pending || !state.me}
+              finalBoard={state.phase === "final" ? <ContestBoard state={state} /> : undefined} />
           : <ContestBoard state={state} verticalAxis={count ? verticalAxis : undefined} onTap={memory ? tap : undefined} disabled={busy || !!retry || remaining === 0} />}
         {countOpen && (state.me?.countRank ? <p className="p-your-score" role="status"><strong>{state.me.countRank}등</strong>으로 정답을 맞혔습니다.</p> :
           <form className="p-answer-form" onSubmit={submitAnswer}>

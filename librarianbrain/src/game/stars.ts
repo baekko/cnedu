@@ -34,7 +34,9 @@ export const STAR_LENS = {
   aimRadius: 0.11,
   strokeRadius: 0.032,
 } as const;
-export const STAR_GOAL_COUNT = 10;
+export const STAR_GOAL_COUNT = 7;
+export const LEGACY_STAR_GOAL_COUNT = 10;
+const STAR_FIELD_COUNT = 30;
 
 // Same room code always reproduces one shared layout and one target order.
 function roomRandom(seed: string) {
@@ -70,12 +72,19 @@ function placeFigure(figure: AtlasFigure, [x, y]: SkyPoint): StarFigure {
   };
 }
 
-export function makeStarWorld(seed: string): StarWorld {
+export function makeStarWorld(seed: string, goalCount = STAR_GOAL_COUNT): StarWorld {
   const random = roomRandom(seed);
   const chart = atlas.charts[Math.floor(random() * atlas.charts.length)];
   const shuffled = drawDistinct(atlas.figures, atlas.figures.length, random);
-  const targets = shuffled.map((figure, i) => placeFigure(figure, chart.slots[i]));
-  const goals = drawDistinct(targets, STAR_GOAL_COUNT, random).map(figure => figure.id);
+  const fullChart = shuffled.map((figure, i) => placeFigure(figure, chart.slots[i]));
+  const goals = drawDistinct(fullChart, goalCount, random).map(figure => figure.id);
+  // Keep every goal in its original slot. Only non-goal constellations can be removed.
+  let targets = fullChart;
+  if (goalCount === STAR_GOAL_COUNT) {
+    const otherFigures = fullChart.filter(figure => !goals.includes(figure.id));
+    const omitted = new Set(drawDistinct(otherFigures, fullChart.length - STAR_FIELD_COUNT, random));
+    targets = fullChart.filter(figure => !omitted.has(figure));
+  }
   const start = targets.reduce((best, figure) =>
     Math.hypot(figure.x, figure.y) < Math.hypot(best.x, best.y) ? figure : best
   );
