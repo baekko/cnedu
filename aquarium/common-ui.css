@@ -4,6 +4,8 @@
 #app .game-header .wordmark,#app .ex-header .wordmark{display:none}
 #app .game-header h1,#app .ex-header h1{display:flex;align-items:center;gap:5px;margin:0;font-size:14px;line-height:1.2;letter-spacing:-.55px;font-weight:800;white-space:nowrap;color:#f0faf5}
 #app .game-header h1>svg,#app .ex-header h1>svg{width:18px;height:18px;flex:0 0 18px;color:#c8e2d8}
+#app :is(.game-header,.ex-header) h1>svg [stroke^="#"]{stroke:currentColor}
+#app :is(.game-header,.ex-header) h1>svg [fill^="#"]{fill:none}
 #app .header-actions{display:flex;align-items:center;gap:3px;flex:0 0 auto}
 #app .game-header .icon-button,#app .ex-header .icon-button{display:grid;place-items:center;width:28px;height:27px;min-height:0;padding:0;border-radius:9px;background:#ecf6ef16;border:1px solid #c9e7dd55;color:#edf8f2;box-shadow:none;flex:0 0 28px}
 #app .header-actions .icon-button .game-icon,#app .header-actions .icon-button>svg{width:18px;height:18px;margin:0}
