@@ -135,7 +135,9 @@ function readAirportRecord(data){
  const elapsed = Number(data.elapsed);
  const record=readFieldRecord({...data,elapsed:Number.isFinite(elapsed)?elapsed:0},AIRPORT.duration,AIRPORT.flashes);
  // The game validates the question IDs and item order before using the plan.
- if(Array.isArray(data.runPlan)&&data.runPlan.length===9)record.runPlan=data.runPlan;
+ if(Array.isArray(data.runPlan)&&data.runPlan.length)record.runPlan=data.runPlan;
+ record.answered=Number.isSafeInteger(data.answered)?Math.max(record.clues.length,data.answered):record.clues.length;
+ if(Number.isInteger(data.credits))record.credits=Math.max(0,Math.min(AIRPORT.credits,data.credits));
  return record;
 }
 function readMathRecord(data){

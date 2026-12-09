@@ -519,18 +519,16 @@ function postal(characterId){
 }
 function airport(){
  const first={
-  caseId:'en-suitcase',guestId:'en-maya',order:[5,1,4,2,7,0,6,3],
+  caseId:'fr-bottle',guestId:'fr-ines',order:[0,1,2,3,4,5,6,7],
   shelf:[
-   {kind:'suitcase',variant:0},{kind:'suitcase',variant:1},{kind:'suitcase',variant:3},
-   {kind:'backpack',variant:0},{kind:'backpack',variant:4},{kind:'backpack',variant:6},
-   {kind:'pouch',variant:1},{kind:'pouch',variant:4},
+   {kind:'bottle',variant:0},{kind:'backpack',variant:4},{kind:'pouch',variant:1},{kind:'backpack',variant:6},
+   {kind:'bottle',variant:4},{kind:'bottle',variant:5},{kind:'pouch',variant:5},{kind:'backpack',variant:0},
   ],
  };
- const rest=makeAirportPlan(()=>.5).filter(entry=>!entry.caseId.startsWith('en-')).slice(0,8);
+ const rest=makeAirportPlan(()=>.5).filter(entry=>!entry.caseId.startsWith('fr-')).slice(0,8);
  const g=new AirportGame({runPlan:[first,...rest]});
- const t=new PlayTutorial(g,['손님의 낱말 고르기','단어권 사용하기','분실물 건네기']);
+ const t=new PlayTutorial(g,['낱말 뜻 보기','영어로 읽기','분실물 건네기','크레딧과 보상']);
  const wordIndex=text=>g.parts.findIndex(part=>part.text===text);
- const targetSlot=g.order.indexOf(g.record.target);
  // Move one keypress at a time. Visible word rows and the entry column on
  // the shelf depend on layout; seeking a page also runs before its UI mounts.
  function moveUntil(page,caption,arrived,move){
@@ -540,34 +538,45 @@ function airport(){
    return {};
   },12);
  }
- t.still(0,'손님의 말을 읽어요.',.7);
- moveUntil(0,'오른쪽 방향키로 wheels를 골라요.',()=>g.wordCursor===wordIndex('wheels'),()=>g.moveSelection(1,0));
+ function moveToItem(option){
+  const slot=g.order.indexOf(option);
+  moveUntil(2,'보관대에서 물병을 골라요.',()=>g.shelfCursor===slot,()=>{
+   const dx=slot%4-g.shelfCursor%4;
+   if(dx)g.moveSelection(Math.sign(dx),0);
+   else g.moveSelection(0,Math.sign(Math.floor(slot/4)-Math.floor(g.shelfCursor/4)));
+  });
+ }
+ t.still(0,'50크레딧으로 시작해요.',.7);
+ moveUntil(0,'오른쪽 방향키로 gourde를 골라요.',()=>g.wordCursor===wordIndex('gourde'),()=>g.moveSelection(1,0));
  t.hold(0,'선택한 낱말을 확인해요.',.55)
   .act(0,'뜻 보기를 눌러요.',()=>g.act(),'뜻 보기')
-  .hold(0,'바퀴가 달린 물건이에요.',.85)
-  .act(0,'blue를 눌러 색을 알아봐요.',()=>g.lookup(wordIndex('blue')),'')
-  .hold(0,'파란색이라는 뜻이 나와요.',.8)
-  .act(0,'suitcase를 눌러 물건의 종류를 알아봐요.',()=>g.lookup(wordIndex('suitcase')),'')
-  .hold(0,'여행 가방이라는 뜻도 확인했어요.',1.25);
- t.still(1,'단어 3개의 뜻을 확인했어요.',.65)
-  .act(1,'단어권을 눌러요.',()=>g.flash(),'단어권')
-  .hold(1,'손님의 말에서 네 번째 낱말을 고를 수 있어요.',.8)
-  .act(1,'star를 눌러 어떤 무늬인지 알아봐요.',()=>g.lookup(wordIndex('star')),'')
-  .hold(1,'star의 뜻인 별무늬가 표시돼요.',1.8);
+  .hold(0,'물병이라는 뜻이 보이고, 49크레딧이 남아요.',1.25)
+  .act(0,'같은 낱말을 한 번 더 눌러요.',()=>g.lookup(wordIndex('gourde')),'')
+  .hold(0,'같은 낱말을 다시 확인해서 48크레딧이 남아요.',1.25)
+  .act(0,'verte를 눌러 색을 알아봐요.',()=>g.lookup(wordIndex('verte')),'')
+  .hold(0,'낱말 뜻을 한 번 더 확인해 47크레딧이 남아요.',1.25);
+ t.still(1,'프랑스어로 접수한 손님이에요.',.85)
+  .act(1,'영어 버튼을 눌러요.',()=>g.flash(),'영어')
+  .hold(1,'같은 손님의 말을 영어로 읽어요.',2.1);
  t.still(2,'손님의 말과 보관대의 물건을 비교해요.',.45);
  moveUntil(2,'마지막 줄에서 아래 방향키를 누르면 보관대로 가요.',
   ()=>g.cursorArea==='shelf',()=>g.moveSelection(0,1));
- t.hold(2,'보관대에 있는 물건들을 살펴봐요.',.55);
- moveUntil(2,'파란 여행 가방이 있는 칸으로 이동해요.',()=>g.shelfCursor===targetSlot,()=>{
-  const dx=targetSlot%4-g.shelfCursor%4;
-  if(dx)g.moveSelection(Math.sign(dx),0);
-  else g.moveSelection(0,Math.sign(Math.floor(targetSlot/4)-Math.floor(g.shelfCursor/4)));
- });
- t.hold(2,'선택한 물건을 확인해요.',.55)
-  .act(2,'보기를 눌러 크게 봐요.',()=>g.act(),'보기')
-  .hold(2,'색과 별무늬가 맞아요.',1.1)
-  .act(2,'건네기를 눌러요.',()=>g.act(),'건네기')
-  .hold(2,'손님이 고맙다고 인사하고 떠나요.',2.15);
+ moveToItem(4);
+ t.act(2,'보기를 눌러 물병을 확대해요.',()=>g.act(),'보기')
+  .hold(2,'이 물병에는 하트가 있어요.',.8)
+  .act(2,'잘못된 물병을 건네 봐요.',()=>g.act(),'건네기')
+  .until(2,'3크레딧을 쓰고 같은 손님에게 다시 골라 줘요.',()=>g.canEdit,{},4);
+ moveToItem(g.record.target);
+ t.act(2,'보기를 눌러 다른 물병을 확대해요.',()=>g.act(),'보기')
+  .hold(2,'손잡이가 없고 달무늬가 있는 초록색 물병이에요.',1)
+  .act(2,'맞는 물병을 건네요.',()=>g.act(),'건네기')
+  .until(2,'물건을 돌려주면 다음 손님이 와요.',()=>g.round===1,{},4)
+  .hold(2,'도운 손님은 한 명이에요.',.95);
+ t.cut(3,'마지막 1크레딧이 남은 상황을 살펴봐요.',()=>{g.credits=1;})
+  .still(3,'새 손님의 낱말을 골라요.',1.1)
+  .act(3,'뜻 보기로 마지막 크레딧을 써요.',()=>g.act(),'뜻 보기')
+  .until(3,'크레딧이 0이 되어 접수가 끝나요.',()=>g.ended,{},4)
+  .hold(3,'도운 손님 수만큼 보상을 받아요.',1.6);
  return t;
 }
 

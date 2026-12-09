@@ -13,7 +13,10 @@ export class TutorialChrome{
   Object.assign(this,{root,place,lesson,source,duration,coinMode});root.inert=true;this.nodes=[];this.exchange=place==='exchange';
   this.header=copy(source.querySelector(this.exchange?'.ex-header':'.game-header'));this.header.classList.add('demo-header');
   this.hud=copy(source.querySelector(this.exchange?'.ex-hud':'.hud'));this.hud.classList.add('demo-hud');
-  if(place==='airport')this.hud.querySelector('.timer')?.remove();
+  if(place==='airport'){
+   this.hud.querySelector('.timer .time-track')?.remove();
+   this.hud.querySelector('.clue-stat small')?.remove();
+  }
   this.dock=document.createElement('div');this.dock.className='demo-dock';this.dock.append(copy(source.querySelector(this.exchange?'.ex-pad':'.dpad')));
   const actions=document.createElement('div');actions.className='demo-actions';
   const items=this.exchange?['ex-double','ex-special']:place==='memory'?['memory-revisit','flash-button']:['flash-button'];
@@ -34,8 +37,15 @@ export class TutorialChrome{
     this.find('time-fill').style.transform=`scaleX(${g.remaining/this.duration})`;
     this.find('time-value').closest('.timer').classList.toggle('urgent',seconds<=10);
    }
-   this.text('history-era',`${g.round+1} / 9`);
-   this.text('clue-value',g.banked.size);
+   if(place==='airport'){
+    this.text('time-value',g.credits);
+    this.find('time-value').closest('.timer').classList.toggle('urgent',g.credits<=3);
+    this.text('history-era',g.round+1);
+    this.text('clue-value',g.handbacks);
+   }else{
+    this.text('history-era',`${g.round+1} / 9`);
+    this.text('clue-value',g.banked.size);
+   }
    this.text('flash-value',g.flashes);
    const item=this.find('flash-button');
    item.disabled=place==='airport'?!g.canUsePass:!g.canHint;
