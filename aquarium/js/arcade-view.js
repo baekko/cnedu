@@ -8,7 +8,7 @@ export const ARCADE_SCREENS=new Set(['arcade-choice','arcade-map','arcade-record
 const root=()=>document.getElementById('arcade-screen');
 const coin='<span class="arcade-coin" aria-hidden="true"></span>';
 const scrollPositions={practice:0,challenge:0};
-const pointTotal=(coins,maximum)=>`${coinPoints(coins)} / ${coinPoints(maximum)}점`;
+const pointTotal=(coins,maximum)=>maximum==null?`${coinPoints(coins)}점`:`${coinPoints(coins)} / ${coinPoints(maximum)}점`;
 
 function button(action,label,{symbol='',primary=false}={}){
  return `<button type="button" class="atlas-button${primary?' atlas-button-primary':''}" data-arcade-action="${action}">${symbol?icon(symbol):''}<span>${label}</span></button>`;
@@ -40,7 +40,8 @@ export function drawArcadeMap(mode,runs,{reset=false,notice=''}={}){
  <div class="arcade-map-scroll" aria-label="미니게임 지도"><ol class="arcade-map">
  ${places.map((place,index)=>{
   const game=challenge?runs.run.games[place.id]:null;
-  const status=game?(game.abandoned?'중단':pointTotal(game.coins,COINS_PER_GAME)):String(index+1).padStart(2,'0');
+  const maximum=place.id==='airport'&&runs.openEnded?null:COINS_PER_GAME;
+  const status=game?(game.abandoned?'중단':pointTotal(game.coins,maximum)):String(index+1).padStart(2,'0');
   return `<li><button type="button" data-arcade-place="${place.id}"${game?' disabled':''}>
   <span class="arcade-map-icon">${placeIcon(place.id)}</span><span class="arcade-map-name">${place.name}</span><small>${status}</small>
   </button></li>`;
@@ -92,13 +93,13 @@ export function fillArcadeRecords(records,message){
   article.querySelector('h2').textContent=player.name;
   const time=article.querySelector('time'),when=new Date(row.finishedAt);
   if(!Number.isNaN(+when)){time.dateTime=when.toISOString();time.textContent=dateFormat.format(when);}
-  const count=row.games?.length||row.maximum/COINS_PER_GAME;
+  const count=row.games?.length??row.gameCount??(row.openEnded?null:row.maximum/COINS_PER_GAME);
   if(Number.isInteger(count)&&count>0){
    const countLabel=article.querySelector('.arcade-record-count');
    countLabel.textContent=`${count}개 게임`;
    countLabel.hidden=false;
   }
-  article.querySelector('strong').textContent=pointTotal(row.score,row.maximum);
+  article.querySelector('strong').textContent=pointTotal(row.score,row.openEnded?null:row.maximum);
   return article;
  });
  list.replaceChildren(...rows);
@@ -113,11 +114,12 @@ export function showArcadeShareStatus(text){
 }
 
 export function drawArcadeResult({place,mode,coins,detail,finished},runs){
+ const maximum=place==='airport'?null:COINS_PER_GAME;
  root().innerHTML=`<div class="arcade-result atlas-result">
  ${heading(placeInfo(place).name+' 결과')}
  <div class="atlas-result-stamp">
- <div class="atlas-result-score">${coin}<strong>${coins}<small> / ${COINS_PER_GAME}</small></strong><span>모은 금화</span><span>${pointTotal(coins,COINS_PER_GAME)}</span></div>
- <div class="atlas-coin-track" aria-hidden="true">${Array.from({length:COINS_PER_GAME},(_,index)=>index<coins?coin:'<span class="atlas-empty-coin"></span>').join('')}</div>
+ <div class="atlas-result-score">${coin}<strong>${coins}${maximum==null?'':'<small> / '+maximum+'</small>'}</strong><span>모은 금화</span><span>${pointTotal(coins,maximum)}</span></div>
+ ${maximum==null?'':'<div class="atlas-coin-track" aria-hidden="true">'+Array.from({length:maximum},(_,index)=>index<coins?coin:'<span class="atlas-empty-coin"></span>').join('')+'</div>'}
  </div>
  <p class="arcade-status atlas-result-detail" role="status" hidden></p>
  ${mode==='challenge'?tally(runs,runs.run.places.length):''}
@@ -131,12 +133,13 @@ export function drawArcadeResult({place,mode,coins,detail,finished},runs){
 
 export function popArcadeCoins(count,position,{pointsOnly=false}={}){
  const target=document.getElementById('arcade-coin-effects');
- for(let i=0;i<count;i++){
+ const effects=count>COINS_PER_GAME?1:count;
+ for(let i=0;i<effects;i++){
   const effect=document.createElement('span');
-  effect.className='arcade-coin-pop';effect.innerHTML=(pointsOnly?'':coin)+`<small>+${POINTS_PER_COIN}point</small>`;
+  effect.className='arcade-coin-pop';effect.innerHTML=(pointsOnly?'':coin)+`<small>+${effects===1?coinPoints(count):POINTS_PER_COIN}point</small>`;
   effect.style.left=position?.x ?? '50%';effect.style.top=position?.y ?? '36%';
   if(position&&parseFloat(position.x)>target.clientWidth-55)effect.classList.add('arcade-coin-pop-inward');
-  effect.style.setProperty('--pop-shift',(i-(count-1)/2)*13+'px');
+  effect.style.setProperty('--pop-shift',(i-(effects-1)/2)*13+'px');
   effect.style.animationDelay=Math.min(i,8)*65+'ms';
   effect.addEventListener('animationend',()=>effect.remove(),{once:true});
   target.append(effect);

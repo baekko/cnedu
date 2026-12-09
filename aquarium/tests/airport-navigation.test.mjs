@@ -52,40 +52,31 @@ test('right and left follow physical RTL cells and continue in reading order acr
   game.moveSelection(0,-1); assert.equal(game.wordCursor, w[4]);
 });
 
-test('disabled items never trap focus at a rejected shelf edge', () => {
-  const {game, w} = desk();
-  game.wordCursor = w[6];
-  for (const col of [0,1,2,3]) game.rejected.add(game.order[col]);
-  game.moveSelection(0,1);
-  assert.equal(game.cursorArea, 'shelf');
-  assert.equal(game.shelfCursor, 7);
-  game.moveSelection(0,-1);
-  assert.equal(game.cursorArea, 'words');
-  assert.equal(game.wordCursor, w[6]);
-  game.cursorArea = 'shelf'; game.shelfCursor = 3;
-  game.rejected = new Set([game.order[3]]);
-  game.phase = 'wrong'; game.feedbackLeft = .5;
-  game.update(.5);
-  assert.equal(game.phase, 'visit');
-  assert.notEqual(game.shelfCursor, 3);
-  assert.equal(game.canAct, true);
-});
-
-test('First error keeps the guest and second error advances without a reward', () => {
+test('Every wrong handback costs credits without moving the shelf or changing the guest', () => {
   const {game} = desk();
   const guest = game.guest;
-  const wrong = game.order.filter(option => option !== game.record.target);
-  game.examine(wrong[0]);
-  game.act();
-  assert.equal(game.guestReply, LANGUAGES.en.rejection);
-  game.update(1.2);
-  assert.equal(game.guestDeparting, false);
-  game.update(2);
-  assert.equal(game.guest, guest);
-  assert.equal(game.round, 0);
-  assert.equal(game.banked.size, 0);
-  game.examine(wrong[1]);
-  game.act();
+  const shelf = game.shelf;
+  const wrong = game.order.find(option => option !== game.record.target);
+  assert.equal(game.credits, 50);
+  for (const balance of [47, 44, 41]) {
+    assert(game.examine(wrong));
+    assert.equal(game.act(), false);
+    assert.equal(game.credits, balance);
+    assert.equal(game.guestReply, LANGUAGES.en.rejection);
+    assert.equal(game.canAct, false);
+    game.update(2);
+    assert.equal(game.guestDeparting, false);
+    assert.equal(game.guest, guest);
+    assert.equal(game.shelf, shelf);
+    assert.equal(game.round, 0);
+    assert.equal(game.phase, 'visit');
+    assert.equal(game.banked.size, 0);
+  }
+  game.credits = 2;
+  assert(game.examine(wrong));
+  assert.equal(game.act(), false);
+  assert.equal(game.credits, 0);
+  assert.equal(game.feedback, '크레딧 −2');
   game.update(1.5);
   assert.equal(game.guest, guest);
   assert.equal(game.guestReply, LANGUAGES.en.rejection);
@@ -93,22 +84,9 @@ test('First error keeps the guest and second error advances without a reward', (
   game.update(.1);
   assert.equal(game.guestDeparting, true);
   game.update(.65);
-  assert.equal(game.round, 1);
+  assert.equal(game.ended, true);
+  assert.equal(game.round, 0);
   assert.equal(game.banked.size, 0);
-  game.examine(game.record.target);
-  game.act();
-  game.update(2);
-  assert.equal(game.banked.size, 1);
-  while (!game.ended) {
-    const options = game.order.filter(option => option !== game.record.target);
-    for (const option of options.slice(0, 2)) {
-      game.examine(option);
-      game.act();
-      game.update(2.25);
-    }
-  }
-  assert.equal(game.round, 8);
-  assert.equal(game.banked.size, 1);
 });
 
 test('Each guest thanks in their language before leaving and one reward is awarded', () => {
@@ -141,4 +119,30 @@ test('Each guest thanks in their language before leaving and one reward is award
     assert.equal(game.banked.size, 1);
   }
   assert.equal(shown.size, 12);
+});
+
+test('Correct handbacks extend the run beyond nine and retain distinct reward events', () => {
+  const events = [];
+  const game = new AirportGame({onEvent: event => events.push(event)});
+  for (let count = 1; count <= 19; count++) {
+    assert(game.examine(game.record.target));
+    assert(game.act());
+    assert.equal(game.handbacks, count);
+    assert.equal(game.credits, 50);
+    game.update(3);
+    assert.equal(game.round, count);
+    assert.equal(game.ended, false);
+  }
+  assert.equal(game.banked.size, 9);
+  assert.equal(events.filter(event => event.type === 'card').length, 9);
+  assert.deepEqual(events.filter(event => event.type === 'airport-handback').map(event => event.handbacks),
+    [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+
+  const restored = new AirportGame({runPlan: game.runPlan});
+  assert.deepEqual(restored.runPlan, game.runPlan);
+  restored.restoreResult({clues: [...game.banked], answered: 19});
+  assert.equal(restored.handbacks, 19);
+  const legacy = new AirportGame();
+  legacy.restoreResult({clues: [...game.banked]});
+  assert.equal(legacy.handbacks, 9);
 });

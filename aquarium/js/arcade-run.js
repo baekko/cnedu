@@ -6,12 +6,12 @@ import {isRetiredPlace} from './retired-places.js?v227';
 export const arcadePlaces=()=>PLACES.filter(place=>place.playable);
 export const COINS_PER_GAME=9;
 export const POINTS_PER_COIN=10;
-export const coinPoints=coins=>coins*POINTS_PER_COIN;
+export const coinPoints=coins=>coins<=Math.floor(Number.MAX_SAFE_INTEGER/POINTS_PER_COIN)
+ ? coins*POINTS_PER_COIN : BigInt(coins)*BigInt(POINTS_PER_COIN);
 export const arcadeMenuExclusions=mode=>mode==='practice'?['score','items','replay']:mode==='challenge'?['items','restart','replay']:[];
 const saveKey='ptb_aquarium_arcade_v1';
 const knownPlace=id=>arcadePlaces().some(place=>place.id===id);
 const newId=()=>globalThis.crypto.randomUUID();
-const countCoins=value=>Math.max(0,Math.min(COINS_PER_GAME,Math.trunc(Number(value)||0)));
 // Runs and local/shared records retain coin counts. Score displays convert them to points.
 const totalOf=games=>Object.values(games).reduce((total,game)=>total+game.coins,0);
 
@@ -33,7 +33,8 @@ export class ArcadeRuns{
  get run(){return this.data.run;}
  get records(){return this.data.records;}
  get total(){return totalOf(this.run?.games||{});}
- get maximum(){return (this.run?.places.length??arcadePlaces().length)*COINS_PER_GAME;}
+ get openEnded(){return this.run?.openEnded===true;}
+ get maximum(){return this.openEnded?null:(this.run?.places.length??arcadePlaces().length)*COINS_PER_GAME;}
  get completed(){return Object.values(this.run?.games||{}).filter(game=>!game.abandoned).length;}
  get characterSetupId(){return arcadeCharacterSetupId(this.data);}
  get canResume(){return canResumeArcade(this.data);}
@@ -62,6 +63,7 @@ export class ArcadeRuns{
  start(player,{reuseCharacter=false}={}){
   this.refresh();
   this.data.run={id:this.createId(),player:arcadePlayer(player),places:arcadePlaces().map(place=>place.id),games:{},active:null,ticket:null};
+  if(this.run.places.includes('airport'))this.run.openEnded=true;
   if(reuseCharacter)this.run.reusedCharacter=true;
   if(player.registrationKey)this.run.registrationKey=player.registrationKey;
   this.save();
@@ -73,13 +75,17 @@ export class ArcadeRuns{
  begin(place){
   this.refresh();
   if(!this.canPlay(place))return false;
+  // An older run can reach the airport for the first time under the new rules.
+  if(place==='airport')this.run.openEnded=true;
   this.run.active={place,coins:0};
   this.save();
   return true;
  }
  progress(place,coins){
-  const active=this.run?.active,wanted=countCoins(coins);
-  if(active?.place!==place||active.coins>=wanted)return;
+  const active=this.run?.active;
+  if(active?.place!==place)return;
+  const wanted=place==='airport'&&this.openEnded?coins:Math.min(COINS_PER_GAME,Math.trunc(Number(coins)||0));
+  if(!Number.isSafeInteger(wanted)||wanted<=active.coins||!Number.isSafeInteger(this.total+wanted))return;
   active.coins=wanted;
   this.save();
  }
@@ -104,6 +110,7 @@ export class ArcadeRuns{
   if(!this.canRecord||this.records.some(record=>record.id===run.id))return;
   this.records.unshift({id:run.id,player:run.player,finishedAt:this.clock().toISOString(),score:this.total,maximum:this.maximum,
    games:run.places.map(id=>({place:id,coins:run.games[id].coins})),ticket:run.ticket,shared:false,
+   ...(this.openEnded?{openEnded:true}:{}),
    ...(run.registrationKey?{registrationKey:run.registrationKey}:{})});
  }
  markShared(id){

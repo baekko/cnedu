@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AIRPORT_CASES} from '../js/airport-data.js';
+import {AIRPORT_CASES, LANGUAGES} from '../js/airport-data.js';
+import {airportEnglishLine} from '../js/airport-english.js';
 import {AIRPORT_GUESTS} from '../js/airport-guests.js';
 import {AirportGame, parseAirportLine} from '../js/airport-game.js';
 
@@ -42,7 +43,7 @@ test('Every selectable occurrence returns its own contextual Korean gloss', () =
   }
 });
 
-test('Repeated spelling shows the selected meaning and never uses another lookup', () => {
+test('Confirming a repeated spelling shows the selected meaning and costs another credit', () => {
   let alternateSenses = 0;
   for (const record of AIRPORT_CASES) {
     const game = gameStartingWith(record);
@@ -58,12 +59,12 @@ test('Repeated spelling shows the selected meaning and never uses another lookup
           trial.lookup(i);
           if (trial.lookups.size === 3) break;
         }
-        assert(trial.flash());
+        assert.equal(trial.credits, 47);
         assert(trial.lookup(index));
         assert.equal(trial.lookups.get(part.key).meaning, part.meaning);
         assert.equal(trial.lookups.size, 3);
-        assert.equal(trial.flashes, 3);
-        assert(trial.passArmed);
+        assert.equal(trial.credits, 46);
+        assert.equal(trial.flashes, 1);
         alternateSenses++;
       }
       seen.set(part.key, {index, meaning: part.meaning});
@@ -72,18 +73,54 @@ test('Repeated spelling shows the selected meaning and never uses another lookup
   assert(alternateSenses > 0);
 });
 
-test('Time alone never ends a visit and the pass opens exactly one fourth spelling', () => {
+test('Each confirmed lookup costs one credit and time alone never ends a visit', () => {
   const game = gameStartingWith(AIRPORT_CASES[0]);
   const words = [...new Map(game.words.map(i => [game.parts[i].key, i])).values()];
   game.update(600);
   assert.equal(game.round, 0);
   assert.equal(game.ended, false);
-  for (const i of words.slice(0, 3)) assert(game.lookup(i));
-  assert.equal(game.lookup(words[3]), false);
-  assert(game.flash());
+  for (const i of words.slice(0, 5)) assert(game.lookup(i));
+  assert.equal(game.credits, 45);
   assert(game.lookup(words[0]));
-  assert.equal(game.flashes, 3);
-  assert(game.lookup(words[3]));
-  assert.equal(game.flashes, 2);
-  assert.equal(game.lookup(words[4]), false);
+  assert.equal(game.credits, 44);
+  game.credits = 1;
+  assert(game.lookup(words[5]));
+  assert.equal(game.credits, 0);
+  assert.equal(game.ended, false);
+  assert(game.lookups.has(game.parts[words[5]].key));
+  assert.equal(game.lookup(words[6]), false);
+  game.update(2);
+  assert.equal(game.ended, true);
+  assert.equal(game.handbacks, 0);
+});
+
+test('English changes the current matched report once without spending credits', () => {
+  for (const record of AIRPORT_CASES) {
+    const game = gameStartingWith(record);
+    if (record.lang === 'en') {
+      assert.equal(game.flash(), false);
+      assert.equal(game.flashes, 1);
+      continue;
+    }
+    const shelf = game.shelf;
+    const guest = game.guest;
+    assert(game.lookup(game.words[0]));
+    assert(game.flash());
+    assert.equal(game.displayLanguage, 'en');
+    assert.deepEqual(game.parts, parseAirportLine(airportEnglishLine(record)));
+    assert.equal(game.shelf, shelf);
+    assert.equal(game.guest, guest);
+    assert.equal(game.credits, 49);
+    assert.equal(game.flashes, 0);
+    assert.equal(game.flash(), false);
+    assert(game.lookup(game.words[0]));
+    assert.equal(game.credits, 48);
+    assert(game.examine(record.target));
+    assert(game.act());
+    assert.equal(game.guestReply, LANGUAGES[record.lang].thanks);
+    game.update(2);
+    assert.equal(game.round, 1);
+    assert.equal(game.displayLanguage, game.guest.lang);
+    assert.equal(game.flashes, 0);
+  }
 });
