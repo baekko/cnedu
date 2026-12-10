@@ -32,7 +32,7 @@ export function syncWuxiaPad(pad,game,playing=true){
   for(const b of pad.children){
     const id=b.dataset.wuxiaMove;
     b.hidden=id!=='guard'&&!available.includes(id);
-    b.disabled=!playing||Boolean(game.duel?.outcome);
+    b.disabled=!playing||Boolean(game.duel?.outcome)||(id==='wave'&&game.duel?.heroHeight>0);
     const active=id==='guard'?!!game.duel?.guarding:game.duel?.heroAction?.id===id;
     b.classList.toggle('wuxia-pressed',active);
     const waiting=id!=='guard'&&!b.hidden&&!game.canPerform(id);

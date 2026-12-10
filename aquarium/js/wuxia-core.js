@@ -1,6 +1,7 @@
 import {FieldGame,clamp} from './field-base.js';
 import {CLUE_PUZZLES} from './clue-puzzles.js';
 import {WUXIA_CHAPTERS,WUXIA_MOVES,WUXIA_HERO_SKILLS} from './wuxia-moves.js';
+import {isWuxiaWalkable} from './wuxia-walkmap.js';
 export {WUXIA_CHAPTERS} from './wuxia-moves.js';
 
 export const WUXIA = Object.freeze({
@@ -8,8 +9,23 @@ export const WUXIA = Object.freeze({
   answer:CLUE_PUZZLES.wuxia.answer, hints:CLUE_PUZZLES.wuxia.hints,
 });
 const LEFT=20, RIGHT=370, GROUND_GAP=54, BODY_HALF_WIDTH=12, BODY_HEIGHT=57;
+const OUTCOME_DURATION=1.85, FALL_GRAVITY=700;
+const HITSTOP=.075, SLOW_RECOVERY=.28, INITIAL_RATE=.4;
+// Jump attacks reach forward and down. Heights are relative to the fighter's
+// moving feet, so a punch can pass over a standing rival at the jump apex.
+const airStrikes={
+  punch:{...WUXIA_MOVES.punch,low:3,high:44},
+  kick:{...WUXIA_MOVES.kick,low:-4,high:35},
+};
 const sideOf=(from,to,fallback=1)=>Math.sign(to-from)||fallback;
 const rivalOf=side=>side==='hero'?'enemy':'hero';
+const openingLines = {
+  fan:'내 부채가 접히는 순간을 잘 보렴. 그게 네가 한 발 다가올 때란다.',
+  blue:'나루를 건너왔구나. 물결이 발밑에 닿기 전에 내게 닿을 수 있겠어?',
+  iron:'이 협곡이 왜 우는지 아느냐? 내 발이 땅에 닿을 때, 그 답을 듣게 될 거다.',
+  snow:'이 눈밭에 먼저 발자국을 남겨 보시지. 자네가 고른 걸음에 내가 답하겠네.',
+  boss:'네가 넘긴 네 장의 이야기를 들었다. 마지막 장은 나와 함께 쓰자꾸나.',
+};
 const drills={
   kick:{goal:'흔들리는 짚공 차기',targetLabel:'짚공',instruction:'짚공 가까이 가서 발차기를 두 번 맞혀요.',required:2,anchorX:224,anchorHeight:112,targetRadius:12},
   wave:{goal:'물 위의 등불 맞히기',targetLabel:'등불',instruction:'날아가는 장풍으로 나루의 두 등불을 맞혀요.',required:2,anchorX:226,anchorHeight:37,targetRadius:11},
@@ -25,8 +41,10 @@ function newScene(chapter){
     heroAction:null,enemyAction:null,heroHurt:0,enemyHurt:0,heroSafe:0,enemySafe:0,
     heroFlash:0,enemyFlash:0,guarding:false,enemyGuarding:false,guardAge:0,
     heroFeedback:null,enemyFeedback:null,feedback:null,countersLanded:0,
-    projectiles:[],outcome:'',outcomeLeft:0,telegraph:'',poseLeft:0,windupDuration:0,
-    brainLeft:.60,pattern:0,bossPhase:1,time:0,upHeld:false,riseFlight:false,
+    projectiles:[],outcome:'',outcomeAge:0,outcomeLeft:0,outcomeDuration:OUTCOME_DURATION,knockdown:null,
+    hitstop:false,fallAge:0,finishingHits:{hero:null,enemy:null},
+    telegraph:'',poseLeft:0,windupDuration:0,
+    brainLeft:.60,pattern:0,bossPhase:1,time:0,upHeld:false,jumpQueued:false,riseFlight:false,
   };
 }
 function shotContact(fromX,shot,target){
@@ -38,6 +56,42 @@ function meleeContact(attackerX,height,facing,move,target){
   const forward=(target.x-attackerX)*facing;
   return forward>0 && forward<=move.reach+target.half &&
     height+move.high>=target.low && height+move.low<=target.high;
+}
+function fallClock(wallAge){
+  // Integrate the smoothly increasing playback rate. Sampling by absolute
+  // wall time gives the same path even when a frame crosses a speed boundary.
+  const elapsed=Math.max(0,wallAge-HITSTOP),ramp=Math.min(elapsed,SLOW_RECOVERY);
+  const u=ramp/SLOW_RECOVERY;
+  return INITIAL_RATE*ramp+(1-INITIAL_RATE)*SLOW_RECOVERY*(u**3-.5*u**4)+(elapsed-ramp);
+}
+function fallingFighter(d,side){
+  const fromX=d[side+'X'],fromHeight=d[side+'Height'],facing=d[side+'Facing'];
+  const direction=d.finishingHits[side]?.facing??sideOf(d[rivalOf(side)+'X'],fromX,-facing);
+  const velocity=fromHeight>0?clamp(d[side+'Velocity'],-240,96):88;
+  const impactTime=(velocity+Math.sqrt(velocity*velocity+2*FALL_GRAVITY*fromHeight))/FALL_GRAVITY;
+  const margin=side==='enemy'&&d.enemyId==='boss'?78:74;
+  return {fromX,fromHeight,facing,direction,velocity,impactTime,margin,
+    toX:clamp(fromX+direction*(23+fromHeight*.18),margin,390-margin),
+    duration:Math.max(.54,impactTime+.13),progress:0,landed:false};
+}
+
+function makeRoomForDraw(hero,enemy){
+  const [left,right]=hero.fromX<=enemy.fromX?[hero,enemy]:[enemy,hero];
+  if(right.toX-left.toX>=120)return;
+  const center=clamp((left.toX+right.toX)/2,left.margin+60,390-right.margin-60);
+  left.toX=center-60;right.toX=center+60;
+}
+function fallX(fall,t){
+  if((fall.toX-fall.fromX)*fall.direction>=0){
+    const travel=1-(1-fall.progress)**2;
+    return fall.fromX+(fall.toX-fall.fromX)*travel;
+  }
+  // At the edge the upright fighter can stand nearer the wall than the
+  // prone body fits. Recoil against it first, then rebound into the arena.
+  const turnTime=.12,wallX=clamp(fall.fromX+fall.direction*10,LEFT,RIGHT);
+  if(t<=turnTime)return fall.fromX+(wallX-fall.fromX)*(1-(1-t/turnTime)**2);
+  const u=Math.min(1,(t-turnTime)/(fall.duration-turnTime));
+  return wallX+(fall.toX-wallX)*u*u*(3-2*u);
 }
 
 export class WuxiaGame extends FieldGame{
@@ -61,10 +115,13 @@ export class WuxiaGame extends FieldGame{
   }));}
   get target(){return this.spots.find(s=>s.active);}
   get nearTarget(){return !!this.target&&Math.hypot(this.player.x-this.target.x,this.player.y-this.target.y)<=36;}
+  get canMove(){return this.phase!=='prefight'&&!this.duel?.outcome&&super.canMove;}
+  get opponentLine(){return openingLines[this.currentChapter.enemyId];}
   get canAct(){return !this.ended&&this.transitionLeft<=0&&(this.phase==='explore'?this.nearTarget:this.canPerform('punch'));}
-  get actionLabel(){return this.phase==='explore'?(this.target?.kind==='teacher'?'수련':'대련'):'주먹';}
+  get actionLabel(){if(this.phase==='prefight')return '대련 시작';return this.phase==='explore'?(this.target?.kind==='teacher'?'수련':'대련'):'주먹';}
   get statusDescription(){return (this.room+1)+'장 · '+this.currentChapter.name;}
   get prompt(){
+    if(this.phase==='prefight')return '';
     if(this.messageLeft>0)return this.message;
     if(this.phase==='training')return this.training.instruction;
     if(this.phase==='duel')return this.duel.telegraph||'거리를 보고 기술을 골라요.';
@@ -74,14 +131,18 @@ export class WuxiaGame extends FieldGame{
   get canUseItem(){return false;}
   flash(){return false;}
   goRoom(){return false;}
-  cancelAction(){this.guardHeld=false;if(this.duel){this.duel.guarding=false;this.duel.upHeld=false;}}
+  cancelAction(){this.guardHeld=false;if(this.duel){this.duel.guarding=false;this.duel.upHeld=false;this.duel.jumpQueued=false;}}
   beginAction(){return this.act();}
   releaseAction(){return false;}
-  blocked(x,y){return this.currentChapter.objects.some(o=>x>o.x&&x<o.x+o.w&&y>o.y&&y<o.y+o.h);}
+  blocked(x,y){
+    const chapter=this.currentChapter;
+    if(!isWuxiaWalkable(chapter.id,x,y))return true;
+    return chapter.objects.some(o=>x>o.x-5&&x<o.x+o.w+5&&y>o.y-2&&y<o.y+o.h+2);
+  }
   act(){
     if(!this.canAct)return false;
     if(this.phase!=='explore')return this.perform('punch');
-    if(this.target.kind==='teacher')this.startTraining();else this.startDuel();
+    if(this.target.kind==='teacher')this.startTraining();else this.beginDuelIntro();
     return true;
   }
   enterSideView(phase){
@@ -92,6 +153,16 @@ export class WuxiaGame extends FieldGame{
     this.messageLeft=0;
     this.queuedMove=null;
     this.player.moving=false;
+  }
+  beginDuelIntro(){
+    this.phase='prefight';
+    this.health=WUXIA.health;
+    this.training=null;this.duel=null;this.guardHeld=false;
+    this.messageLeft=0;this.queuedMove=null;this.player.moving=false;
+  }
+  confirmDuel(){
+    if(this.ended||this.phase!=='prefight')return false;
+    return this.startDuel();
   }
   startDuel(){
     if(this.ended)return false;
@@ -114,7 +185,7 @@ export class WuxiaGame extends FieldGame{
     const d=this.duel;
     return !!(d&&!this.ended&&!d.outcome&&(this.phase==='duel'||this.phase==='training')&&
       !this.training?.completeLeft&&!this.guardHeld&&!d.heroAction&&d.heroHurt<=0&&
-      (id!=='rise'||d.heroHeight===0)&&this.availableSkills.includes(id));
+      ((id!=='rise'&&id!=='wave')||d.heroHeight===0)&&this.availableSkills.includes(id));
   }
   perform(id){
     if(!this.canPerform(id))return false;
@@ -133,10 +204,31 @@ export class WuxiaGame extends FieldGame{
     if(!held)d.guarding=false;
     return true;
   }
+  jump(){
+    const d=this.duel;
+    if(!d||this.ended||d.outcome||this.training?.completeLeft||d.heroHeight>0||
+       this.guardHeld||d.heroHurt>0)return false;
+    const action=d.heroAction;
+    if(action){
+      const move=WUXIA_MOVES[action.id];
+      const remaining=action.startup+move.active+move.recovery-action.age;
+      if(action.id==='wave'||remaining>.12||action.age<action.startup+move.active)return false;
+      d.jumpQueued=true;d.upHeld=true;
+      return true;
+    }
+    d.jumpQueued=false;
+    d.heroHeight=.1;d.heroVelocity=279;d.riseFlight=false;d.upHeld=true;d.heroPose='jump';
+    return true;
+  }
+  queueMove(input){
+    super.queueMove(input);
+    if(this.queuedMove&&input.y<-.3&&this.duel)this.jump();
+  }
   beginMove(side,id){
     const d=this.duel, spec=WUXIA_MOVES[id];
     const faster=side==='enemy'&&d.bossPhase===2?.88:1;
-    const action={id,age:0,facing:d[side+'Facing'],hit:false,spawned:false,startup:spec.startup*faster};
+    const airborne=side==='hero'&&d.heroHeight>0&&Boolean(airStrikes[id]);
+    const action={id,age:0,facing:d[side+'Facing'],hit:false,spawned:false,startup:spec.startup*faster,airborne};
     d[side+'Action']=action;d[side+'Move']=id;d[side+'Pose']='windup';
     if(spec.lift){
       d[side+'Height']=Math.max(d[side+'Height'],.1);d[side+'Velocity']=spec.lift;
@@ -147,8 +239,18 @@ export class WuxiaGame extends FieldGame{
     }
     return action;
   }
+  update(dt,input={}){
+    if(this.phase!=='prefight')super.update(dt,input);
+  }
   move(dt,input){
-    if(this.phase==='explore'){super.move(dt,input);return;}
+    if(this.phase==='explore'){
+      if(!Number.isFinite(dt)||dt<=0)return;
+      // Test the foot path continuously. Keep both axis checks so players can
+      // slide along a bank instead of getting stuck when moving diagonally.
+      const steps=Math.ceil(dt*this.speed),stepTime=dt/steps;
+      for(let i=0;i<steps;i++)super.move(stepTime,input);
+      return;
+    }
     const d=this.duel;
     if(!d||d.outcome||this.training?.completeLeft)return;
     d.previousHeroX=d.heroX;
@@ -162,15 +264,14 @@ export class WuxiaGame extends FieldGame{
     d.guardAge=guarding&&d.guarding?d.guardAge+dt:0;d.guarding=guarding;
     if(!d.heroAction)d.heroFacing=sideOf(d.heroX,d.enemyX,d.heroFacing);
     const up=y<-.3;
-    if(up&&!d.upHeld&&!d.heroHeight&&!guarding&&!d.heroHurt&&!d.heroAction){
-      d.heroHeight=.1;d.heroVelocity=279;d.riseFlight=false;
-    }
+    if(up&&!d.upHeld)this.jump();
     d.upHeld=up;
     const direction=Math.abs(x)>.2?Math.sign(x):0;
     if(d.heroAction&&!d.heroHurt&&d.heroAction.id!=='rise'){
       // A committed attack shortens the player's step, but pressing the attack
       // button and walking forward together still approaches the opponent.
-      d.heroX=clamp(d.heroX+direction*45*dt,LEFT,RIGHT);
+      const speed=d.heroAction.airborne&&d.heroHeight>0?125:45;
+      d.heroX=clamp(d.heroX+direction*speed*dt,LEFT,RIGHT);
     }
     if(!d.heroAction&&!d.heroHurt){
       if(!guarding)d.heroX=clamp(d.heroX+direction*147*dt,LEFT,RIGHT);
@@ -229,7 +330,8 @@ export class WuxiaGame extends FieldGame{
   advanceMove(side,dt,contacts){
     const d=this.duel,a=d[side+'Action'];
     if(!a)return;
-    const spec=WUXIA_MOVES[a.id];const prev=a.age;a.age+=dt;
+    const spec=a.airborne&&d.heroHeight>0?airStrikes[a.id]:WUXIA_MOVES[a.id];
+    const prev=a.age;a.age+=dt;
     const end=a.startup+spec.active;
     const active=a.age>=a.startup&&prev<end;
     d[side+'Pose']=a.age<a.startup?'windup':a.age<end?'strike':'recover';
@@ -245,17 +347,28 @@ export class WuxiaGame extends FieldGame{
     }
     if(active&&spec.projectile&&!a.spawned){
       a.spawned=true;
-      const shot=spec.projectile;
-      const castX=d[side+'X'];
-      d.projectiles.push({owner:side,move:a.id,castX,x:castX+a.facing*shot.originX,height:d[side+'Height']+shot.height,
-        facing:a.facing,radius:shot.radius,speed:shot.speed,age:0});
+      if(side!=='hero'||a.id!=='wave'||d.heroHeight===0){
+        const shot=spec.projectile;
+        const castX=d[side+'X'];
+        d.projectiles.push({owner:side,move:a.id,castX,x:castX+a.facing*shot.originX,height:d[side+'Height']+shot.height,
+          facing:a.facing,radius:shot.radius,speed:shot.speed,age:0});
+      }
     }
-    if(active&&!a.hit&&!spec.projectile&&meleeContact(d[side+'X'],d[side+'Height'],a.facing,spec,this.body(rivalOf(side)))){
-      a.hit=true;contacts.push({side,id:a.id,facing:a.facing});
+    if(active&&!a.hit&&!spec.projectile){
+      const target=this.body(rivalOf(side)),origin=d[side+'X'],feet=d[side+'Height'];
+      if(meleeContact(origin,feet,a.facing,spec,target)){
+        const front=(target.x-origin)*a.facing-target.half;
+        const x=origin+a.facing*clamp(front,0,spec.reach);
+        const height=(Math.max(feet+spec.low,target.low)+Math.min(feet+spec.high,target.high))/2;
+        a.hit=true;
+        contacts.push({side,id:a.id,facing:a.facing,airborne:a.airborne&&d.heroHeight>0,
+          x,height,sourceAction:a,pose:'strike'});
+      }
     }
     if(a.age>=end+spec.recovery){
       d[side+'Action']=null;d[side+'Move']='';d[side+'Pose']='idle';
       if(side==='enemy'){d.enemyGuarding=false;d.brainLeft=this.currentChapter.pause*(d.bossPhase===2?.72:1);}
+      else if(d.jumpQueued){d.jumpQueued=false;this.jump();}
     }
   }
   stepShots(dt,contacts){
@@ -274,7 +387,13 @@ export class WuxiaGame extends FieldGame{
         const target=this.body(rivalOf(p.owner));
         const inFront=p.castX===undefined||(target.x-p.castX)*p.facing>0;
         if(inFront&&shotContact(prev,p,target)){
-          contacts.push({side:p.owner,id:p.move,facing:p.facing,projectile:true});return false;
+          const nearEdge=target.x-p.facing*target.half;
+          const shotX=clamp(nearEdge-p.facing*p.radius,Math.min(prev,p.x),Math.max(prev,p.x));
+          const x=clamp(shotX+p.facing*p.radius,target.x-target.half,target.x+target.half);
+          contacts.push({side:p.owner,id:p.move,facing:p.facing,projectile:true,x,
+            height:clamp(p.height,target.low,target.high),shotX,shotHeight:p.height,radius:p.radius,
+            sourceAction:d[p.owner+'Action'],pose:d[p.owner+'Pose']});
+          return false;
         }
       }
       return p.x>=LEFT-30&&p.x<=RIGHT+30&&p.age<4;
@@ -287,17 +406,30 @@ export class WuxiaGame extends FieldGame{
     d[target+'Feedback']=hit;d.feedback=hit;
     this.onEvent({type:'wuxiaHit',target,label,amount,parried:!!flags.parried,counter:!!flags.counter});
   }
-  resolveHit({side,id,facing}){
+  resolveHit(hit){
+    const {side,id,facing,airborne}=hit;
     const d=this.duel,target=rivalOf(side),spec=WUXIA_MOVES[id];
-    if(d[target+'Safe']>0)return;
+    const hpKey=target==='hero'?'hp':'enemyHp';
+    if(d.outcome||d[hpKey]===0||d[target+'Safe']>0)return;
     const blocker=target==='hero'?d.guarding:d.enemyGuarding;
     const blocked=blocker&&d[target+'Facing']===-facing&&!spec.guardBreak;
     const parried=blocked&&target==='hero'&&d.guardAge<=.24;
     const damage=blocked?(parried||target==='enemy'?0:Math.min(3,Math.ceil(spec.damage/6))):spec.damage;
-    const hpKey=target==='hero'?'hp':'enemyHp', actual=Math.min(d[hpKey],damage);
+    const actual=Math.min(d[hpKey],damage);
     const counter=side==='hero'&&!blocked&&d.enemyPose==='recover';
     d[hpKey]-=actual;this.health=d.hp;
-    let label=blocked?(parried?'받아내기':'방어'):spec.name;
+    if(actual>0&&d[hpKey]===0){
+      const endpoint=this.body(target),source=hit.sourceAction;
+      const action=source?{...source}:null;
+      if(action&&!hit.projectile)action.age=clamp(action.age,action.startup,action.startup+spec.active-1e-6);
+      d.finishingHits[target]={
+        side,move:id,facing,projectile:!!hit.projectile,
+        x:hit.x??endpoint.x,height:hit.height??(endpoint.low+endpoint.high)/2,
+        action,pose:hit.pose??d[side+'Pose'],
+      };
+      if(hit.projectile)Object.assign(d.finishingHits[target],{shotX:hit.shotX,shotHeight:hit.shotHeight,radius:hit.radius});
+    }
+    let label=blocked?(parried?'받아내기':'방어'):airborne?'공중 '+spec.name:spec.name;
     if(!blocked&&blocker&&spec.guardBreak)label='방어 격파';
     if(counter)d.countersLanded++;
     this.showHit(target,label,actual,{parried,counter});
@@ -307,12 +439,13 @@ export class WuxiaGame extends FieldGame{
     }
     d[target+'Flash']=.18;
     d[target+'Safe']=target==='hero'?.48:.18;
-    d[target+'X']=clamp(d[target+'X']+facing*(spec.guardBreak?9:4),LEFT,RIGHT);
+    if(d[hpKey]>0)d[target+'X']=clamp(d[target+'X']+facing*(spec.guardBreak?9:4),LEFT,RIGHT);
     // Enemy tells run to completion through light hits. Breaking a braced enemy
     // interrupts the attack; on recovery the next tell starts independently.
     if(target==='hero'||!d.enemyAction||(spec.guardBreak&&blocker)){
       d[target+'Hurt']=target==='hero'?.28:.24;
       d[target+'Action']=null;d[target+'Move']='';d[target+'Pose']='hurt';
+      if(target==='hero')d.jumpQueued=false;
       if(target==='enemy'){
         d.enemyGuarding=false;d.telegraph='';
         if(spec.guardBreak&&blocker)d.brainLeft=.18;
@@ -369,16 +502,65 @@ export class WuxiaGame extends FieldGame{
   }
   endExchange(){
     const d=this.duel;
+    if(d.outcome)return;
     d.outcome=d.hp===0?(d.enemyHp===0?'draw':'lost'):'won';
-    d.outcomeLeft=1.55;d.telegraph='';
-    this.guardHeld=false;d.guarding=false;d.enemyGuarding=false;
-    if(d.hp===0)d.heroPose='hurt';
-    if(d.enemyHp===0)d.enemyPose='hurt';
-    this.say(d.outcome==='won'?'대련에서 이겼어요!':d.outcome==='draw'?'동시에 쓰러졌어요. 다시 겨뤄요.':'대련을 마쳤어요.',1.55);
+    d.outcomeAge=0;d.outcomeLeft=d.outcomeDuration;d.fallAge=0;d.hitstop=true;d.telegraph='';
+    d.knockdown={hero:d.hp===0?fallingFighter(d,'hero'):null,enemy:d.enemyHp===0?fallingFighter(d,'enemy'):null};
+    if(d.outcome==='draw')makeRoomForDraw(d.knockdown.hero,d.knockdown.enemy);
+    this.cancelAction();this.queuedMove=null;d.enemyGuarding=false;d.projectiles=[];
+    for(const side of ['hero','enemy']){
+      const landedHit=d.finishingHits[rivalOf(side)];
+      if(d.knockdown[side]&&!(d.outcome==='draw'&&landedHit)){
+        d[side+'Action']=null;d[side+'Move']='';d[side+'Pose']='hurt';
+      }else if(landedHit){
+        d[side+'Action']=landedHit.action?{...landedHit.action}:null;
+        d[side+'Move']=landedHit.action?.id??'';
+        d[side+'Pose']=landedHit.pose;
+      }
+    }
+    this.say(d.outcome==='won'?'대련에서 이겼어요!':d.outcome==='draw'?'동시에 쓰러졌어요. 다시 겨뤄요.':'대련을 마쳤어요.',d.outcomeDuration);
+  }
+  animateOutcome(dt){
+    const d=this.duel;
+    d.outcomeAge=Math.min(d.outcomeDuration,d.outcomeAge+dt);
+    d.outcomeLeft=d.outcomeDuration-d.outcomeAge;
+    d.hitstop=d.outcomeAge<HITSTOP-1e-9;
+    const next=fallClock(d.outcomeAge),visualDt=next-d.fallAge;
+    d.fallAge=next;
+    if(!visualDt&&d.hitstop)return;
+    for(const hit of [d.heroFeedback,d.enemyFeedback])if(hit)hit.left=Math.max(0,hit.left-visualDt);
+    for(const side of ['hero','enemy']){
+      const fall=d.knockdown[side];
+      if(!fall){
+        this.moveAir(side,visualDt);
+        const action=d[side+'Action'];
+        if(action){
+          const spec=WUXIA_MOVES[action.id],activeEnd=action.startup+spec.active;
+          action.age+=visualDt;
+          if(action.age<activeEnd+spec.recovery){
+            d[side+'Pose']=action.age<action.startup?'windup':action.age<activeEnd?'strike':'recover';
+            continue;
+          }
+          d[side+'Action']=null;d[side+'Move']='';
+        }
+        d[side+'Pose']=d[side+'Height']>0?'jump':'idle';
+        continue;
+      }
+      if(fall.landed)continue;
+      d[side+'Action']=null;d[side+'Move']='';d[side+'Pose']='fall';
+      const t=d.fallAge;
+      fall.progress=Math.min(1,t/fall.duration);
+      d[side+'X']=fallX(fall,t);
+      d[side+'Height']=t>=fall.impactTime?0:Math.max(0,fall.fromHeight+fall.velocity*t-.5*FALL_GRAVITY*t*t);
+      d[side+'Velocity']=t>=fall.impactTime?0:fall.velocity-FALL_GRAVITY*t;
+      fall.landed=fall.progress===1&&d[side+'Height']===0;
+      if(fall.landed)d[side+'Pose']='down';
+    }
+    if(d.outcomeLeft<=1e-8)this.finishExchange();
   }
   finishExchange(){
     const d=this.duel;
-    if(d.outcome==='draw'){this.startDuel();return;}
+    if(d.outcome==='draw'){this.beginDuelIntro();return;}
     if(d.outcome==='lost'){this.finish(false);return;}
     const spot=this.currentChapter.spots.at(-1);
     this.award(Math.min(this.room*2+2,9),spot.x,spot.y);
@@ -391,10 +573,14 @@ export class WuxiaGame extends FieldGame{
     this.say(this.currentChapter.name+'에 도착했어요.',1.5);
   }
   tick(dt){
+    if(this.phase==='explore'&&this.canMove&&this.target?.kind==='duelist'&&this.nearTarget){
+      this.beginDuelIntro();
+      return;
+    }
     const d=this.duel;
     if(!d||this.ended)return;
+    if(d.outcome){this.animateOutcome(dt);return;}
     for(const hit of [d.heroFeedback,d.enemyFeedback])if(hit)hit.left=Math.max(0,hit.left-dt);
-    if(d.outcome){d.outcomeLeft-=dt;if(d.outcomeLeft<=0)this.finishExchange();return;}
     if(this.training?.completeLeft){this.training.completeLeft-=dt;if(this.training.completeLeft<=0)this.finishTraining();return;}
     d.time+=dt;
     for(const s of ['hero','enemy']){
@@ -415,7 +601,7 @@ export class WuxiaGame extends FieldGame{
       // simply because the hero or enemy is iterated first.
       for(const hit of contacts)this.resolveHit(hit);
       if(d.hp===0||d.enemyHp===0)this.endExchange();
-      this.separate();
+      else this.separate();
     }
   }
   restoreResult(record){

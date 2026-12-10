@@ -8,6 +8,7 @@ import {shadow,questMarker,environment,fieldObstacle,trainingProp} from './wuxia
 const rooms=['inn','bamboo-dock','wind-canyon','snow-pavilion','dragon-hall'];
 const rivalArt=['hongyeon','biryu','cheolsan','seolha','mukcheon'];
 const heroRows={punch:0,guard:1,kick:2,wave:3,rise:4,break:5};
+const jumpRows={haru:0,doyun:3,narin:6,soi:9};
 const themes=['#efa8a0','#9ae6df','#edc38e','#cadbff','#d7b5f1'];
 // Gathering hands sit behind the point of release in the sprite's first two frames.
 const gathers={
@@ -20,7 +21,7 @@ const coachLines=[
   [['바람을 밟고','종을 울려 봐!'],[],['종소리 들었어?','이제 네 기술이야!']],
   [['내 방패가 닫힐 때','밀어붙여!'],['좋다,','한 번만 더!'],['멋지군!','방패를 꿰뚫었어.']],
 ];
-const ground=397,vertical=1.85,sceneColor='#f1eada';
+const ground=397,vertical=1.85;
 
 function loadImage(path){
   return new Promise((resolve,reject)=>{
@@ -32,7 +33,7 @@ function loadImage(path){
 }
 export async function loadWuxiaAssets(character){
   const images={};
-  const sheets=[...rooms,'entrance','veranda','mentors','hero-'+character.id,...rivalArt.map(id=>'rival-'+id)];
+  const sheets=[...rooms,'entrance','veranda','mentors','air-heroes','fall-fighters','hero-'+character.id,...rivalArt.map(id=>'rival-'+id)];
   const entries=sheets.map(id=>[id,'wuxia/'+id+'.webp']);
   for(const pose of ['idle','walk']){
     const file=character.id+'-'+pose+'.webp';
@@ -155,17 +156,16 @@ function duelOutcome(c,d){
   c.textAlign='center';c.textBaseline='middle';c.font='bold 23px system-ui, sans-serif';
   c.fillStyle=won?'#b0f4df':'#ffbcb5';c.fillText(draw?'무승부':won?'대련 승리':'대련 패배',195,122);
   c.fillStyle='#fff8ed';c.font='bold 14px system-ui, sans-serif';
-  c.fillText(draw?'잠시 뒤 다시 겨뤄요':'남은 체력 '+d.hp+' · 반격 '+(d.countersLanded||0)+'회',195,152);c.restore();
+  c.fillText(draw?'대련 시작을 눌러요':'남은 체력 '+d.hp+' · 반격 '+(d.countersLanded||0)+'회',195,152,172);c.restore();
 }
 
 
-function paintField(c,images,g,character,t,clean){
+function paintField(c,images,g,character,t){
   const layers=[],markers=[];
-  if(!clean)for(const a of g.currentChapter.objects){
+  for(const a of g.currentChapter.objects){
     layers.push({y:a.y+a.h,paint:()=>fieldObstacle(c,a)});
   }
   for(const s of g.spots){
-    if(clean&&!s.active)continue;
     const teacher=s.kind==='teacher',size=teacher?62:g.room===4?78:68;
     layers.push({y:s.y,paint:()=>{
       shadow(c,s.x,s.y,teacher?13:16);
@@ -200,7 +200,29 @@ function charge(c,x,y,r,p,color){
   arc(c,0,0,r*(1.4-.4*p),p*4,p*4+Math.PI*1.45,color,2);
   arc(c,0,0,r*.66,-p*4,-p*4+Math.PI*1.5,'#fff2cf',1.5);c.restore();
 }
-function technique(c,id,action,face,x,foot,hero,room){
+// The drawn stroke follows the descending hand or foot in the aerial contact frame.
+function aerialStroke(c,id,reach){
+  if(id==='punch'){
+    curve(c,[38,-62,45,-62,reach-3,-56,reach+3,-54],'#b8f4eb',2.1);
+    curve(c,[42,-60,49,-59,reach-1,-55,reach+4,-56],'#fff1d4',1.2);
+  }else{
+    curve(c,[33,-39,44,-35,reach-16,-34,reach,-24],'#a3eee6',2.8);
+    curve(c,[43,-36,53,-34,reach-8,-31,reach+1,-27],'#fff4d5',1.4);
+  }
+}
+function takeoff(c,d){
+  const height=d.heroHeight;
+  if(height<=0||height>=26||d.heroVelocity<=0||d.riseFlight)return;
+  const p=height/26;
+  c.save();c.translate(d.heroX,ground+1);c.globalAlpha=(1-p)*.8;c.lineCap='round';
+  for(const side of [-1,1]){
+    c.save();c.scale(side,1);
+    curve(c,[8+3*p,-1,13+6*p,-1,18+8*p,-2,19+9*p,-5-p],'#f6e6c4',1.7);
+    c.restore();
+  }
+  c.restore();
+}
+function technique(c,id,action,face,x,foot,hero,room,airborne=false){
   const move=WUXIA_MOVES[id],time=action.age,startup=action.startup??move.startup;
   if(time>=startup+move.active)return;
   const p=Math.min(1,time/startup),range=move.reach,color=hero?'#a8f1e6':themes[room];
@@ -229,6 +251,9 @@ function technique(c,id,action,face,x,foot,hero,room){
   }else{
     const level=Math.max(3,(move.low+move.high)*.5)*vertical;
     c.globalAlpha=.94;
+    if(airborne){
+      aerialStroke(c,id,range);c.restore();return;
+    }
     switch(id){
       case 'punch': case 'ironFist':
         for(let i=0;i<3;i++)curve(c,[20+i*5,-level-7+i*7,30,-level+i*5,range-13,-level+i*5,range-2,-level+i*3],i===1?'#ffefd6':color,i===1?2.4:1.3);
@@ -309,32 +334,106 @@ function guard(c,x,y,face,t,color,braced=false){
   c.quadraticCurveTo(24+radius,-42,24,-29);c.quadraticCurveTo(33,-58,21,-90);c.fill();c.stroke();c.restore();
 }
 
+function downedFighter(c,atlas,row,d,side,size){
+  const fall=d.knockdown[side],p=fall.progress,height=d[side+'Height'];
+  const facing=-fall.direction,x=d[side+'X'],y=ground-height*vertical;
+  let col=0;
+  if(fall.landed||(p>=.91&&height<.6))col=3;
+  else if(p>=.52&&height<12)col=2;
+  else if(p>=.15)col=1;
+  c.save();c.translate(x,y);
+  if(col===1)c.rotate(-facing*.045*Math.sin(p*Math.PI));
+  sprite(c,atlas,col,row,0,0,size,facing);c.restore();
+  const sinceImpact=d.fallAge-fall.impactTime;
+  if(sinceImpact<0||sinceImpact>.23||height>2)return;
+  const spread=sinceImpact/.23;
+  c.save();c.translate(x,ground+1);c.globalAlpha=.78*(1-spread);c.lineCap='round';
+  for(const side of [-1,1]){
+    c.save();c.scale(side,1);
+    curve(c,[17+spread*17,0,25+spread*15,-1,32+spread*11,-1,37+spread*12,-3-spread*3],'#f2debb',2);
+    c.restore();
+  }
+  c.restore();
+}
+function finalContact(c,d,t){
+  const age=d.fallAge;
+  if(!d.finishingHits||age>=.24)return;
+  const fade=1-age/.24;
+  for(const hit of [d.finishingHits.hero,d.finishingHits.enemy]){
+    if(!hit)continue;
+    if(d.hitstop&&hit.projectile){
+      const shot=WUXIA_MOVES[hit.move]?.projectile;
+      if(shot)projectile(c,{move:hit.move,x:hit.shotX,height:hit.shotHeight,facing:hit.facing,radius:shot.radius},t);
+    }
+    const x=hit.x,y=ground-hit.height*vertical;
+    c.save();c.translate(x,y);c.scale(hit.facing,1);c.globalAlpha=fade;
+    const radius=7+(1-fade)*8;
+    c.lineCap='round';c.lineWidth=2.1;c.strokeStyle='#ffddab';
+    for(const angle of [-2.3,-.95,.08,.94]){
+      c.beginPath();c.moveTo(Math.cos(angle)*radius,Math.sin(angle)*radius);
+      c.lineTo(Math.cos(angle)*(radius+7),Math.sin(angle)*(radius+7));c.stroke();
+    }
+    c.fillStyle='#fff2c6';c.beginPath();
+    for(let i=0;i<8;i++){
+      const angle=i*Math.PI/4,r=i%2?2.7:radius*.85;
+      const dx=Math.cos(angle)*r,dy=Math.sin(angle)*r;
+      if(i)c.lineTo(dx,dy);else c.moveTo(dx,dy);
+    }
+    c.closePath();c.fill();c.restore();
+  }
+}
+function fighterShadow(c,x,height,base,fall){
+  if(!fall){shadow(c,x,ground,Math.max(10,base-height*.15));return;}
+  c.save();c.translate(x,ground);c.scale(1,1-.42*fall.progress);
+  shadow(c,0,0,Math.max(10,base+fall.progress*25-height*.16));c.restore();
+}
+
 function drawHero(c,images,character,d,t){
+  if(d.knockdown?.hero&&!(d.hitstop&&d.finishingHits?.enemy&&d.heroAction)){
+    downedFighter(c,images['fall-fighters'],jumpRows[character.id]/3,d,'hero',139);return;
+  }
   const action=d.heroAction,pose=d.heroPose,face=action?.facing||d.heroFacing||1;
   const x=d.heroX,y=ground-d.heroHeight*vertical,img=images['hero-'+character.id];
+  const airborneAttack=Boolean(action?.airborne&&d.heroHeight>0);
   c.save();
   if(action){
-    const move=WUXIA_MOVES[action.id],col=actionColumn(action,move,true);
-    sprite(c,img,col,heroRows[action.id],x,y,139,face);
+    const move=WUXIA_MOVES[action.id];
+    const strike=d.finishingHits?.enemy;
+    const contact=d.hitstop&&!strike?.projectile&&strike?.move===action.id;
+    const col=contact?2:actionColumn(action,move,true);
+    if(airborneAttack){
+      const row=jumpRows[character.id]+(action.id==='punch'?1:2);
+      sprite(c,images['air-heroes'],col,row,x,y,139,face);
+    }else sprite(c,img,col,heroRows[action.id],x,y,139,face);
   }else if(pose==='guard'||d.guarding){
     sprite(c,img,2,heroRows.guard,x,y,139,face);
   }else if(pose==='hurt'){
     c.translate(x,y);c.rotate(-face*.12);sprite(c,img,3,heroRows.guard,0,0,139,face);
+  }else if(pose==='jump'||d.heroHeight>0){
+    // Select takeoff, tuck, apex and landing from actual flight, even at a low frame rate.
+    const speed=d.heroVelocity;
+    const col=speed>165?0:speed>32?1:speed>-135?2:3;
+    sprite(c,images['air-heroes'],col,jumpRows[character.id],x,y,139,face);
   }else{
     c.translate(x,y);
-    if(pose==='jump')c.rotate(-face*.08);
-    drawExplorer(c,images,character,{x:0,y:0,dir:face>0?'right':'left',moving:pose==='walk'||pose==='jump',walk:pose==='jump'?.1:t,hammerAge:99},2.39,'flat');
+    drawExplorer(c,images,character,{x:0,y:0,dir:face>0?'right':'left',moving:pose==='walk',walk:t,hammerAge:99},2.39,'flat');
   }
   c.restore();
   if(d.guarding)guard(c,x,y,face,t,'#b3f2e6');
-  if(action)technique(c,action.id,action,face,x,y,true,0);
+  if(action)technique(c,action.id,action,face,x,y,true,0,airborneAttack);
 }
 function drawRival(c,images,g,d,t){
+  if(d.knockdown?.enemy&&!(d.hitstop&&d.finishingHits?.hero&&d.enemyAction)){
+    downedFighter(c,images['fall-fighters'],4+g.room,d,'enemy',g.room===4?154:137);return;
+  }
   const room=g.room,action=d.enemyAction,face=action?.facing||d.enemyFacing||-1;
   const y=ground-d.enemyHeight*vertical,pose=d.enemyPose;
   let row=0,col=pose==='hurt'?3:d.enemyGuarding||pose==='guard'?2:pose==='walk'?1:0;
   if(action){
-    row=1+g.currentChapter.enemyMoves.indexOf(action.id);col=actionColumn(action,WUXIA_MOVES[action.id],false);
+    row=1+g.currentChapter.enemyMoves.indexOf(action.id);
+    const strike=d.finishingHits?.hero;
+    const contact=d.hitstop&&!strike?.projectile&&strike?.move===action.id;
+    col=contact?2:actionColumn(action,WUXIA_MOVES[action.id],false);
   }
   const x=d.enemyX;
   c.save();c.translate(x,y);
@@ -390,15 +489,17 @@ function trainingCoach(c,images,g){
   const tr=g.training,success=tr.progress>0&&Number.isFinite(tr.lastRepAt)&&tr.age-tr.lastRepAt<2;
   const speech=tr.completeLeft?2:success?1:tr.age<2.7?0:-1;
   const beat=speech===2?tr.age*9:speech>=0?tr.age*6:tr.age*2;
-  shadow(c,46,362,13);
-  c.save();c.translate(46,362);c.rotate(Math.sin(beat)*(speech>=0 ? .028 : .010));
+  // In the open veranda the wooden floor begins below the river-facing threshold.
+  const coachFloor=g.room===0?387:362;
+  shadow(c,46,coachFloor,13);
+  c.save();c.translate(46,coachFloor);c.rotate(Math.sin(beat)*(speech>=0 ? .028 : .010));
   mentor(c,images.mentors,g.room,0,speech===2?-Math.abs(Math.sin(beat))*2:0,72,g.duel.heroX<46?-1:1);
   c.restore();
   if(speech<0)return;
   const lines=coachLines[g.room][speech];
   if(!lines.length)return;
   c.save();c.font='bold 13px system-ui,sans-serif';c.textAlign='left';c.textBaseline='middle';
-  const x=12,y=226,w=Math.max(...lines.map(line=>c.measureText(line).width))+23,h=12+lines.length*17;
+  const x=12,y=coachFloor-136,w=Math.max(...lines.map(line=>c.measureText(line).width))+23,h=12+lines.length*17;
   c.strokeStyle='#584f52';c.lineWidth=1.4;
   roundedBox(c,x,y,w,h,9,'#fff5df');c.stroke();
   c.beginPath();c.moveTo(x+21,y+h-1);c.lineTo(x+30,y+h+10);c.lineTo(x+34,y+h-1);
@@ -412,10 +513,12 @@ function drawSide(c,images,g,character,t){
   if(tr){
     trainingCoach(c,images,g);
     trainingProp(c,tr,ground,vertical,t);
-  }else shadow(c,d.enemyX,ground,Math.max(12,24-d.enemyHeight*.17));
-  shadow(c,d.heroX,ground,Math.max(10,23-d.heroHeight*.15));
-  // Keep the face of a crossing jumper in front of a grounded opponent.
-  if(!tr&&d.heroHeight>d.enemyHeight+18){
+  }else fighterShadow(c,d.enemyX,d.enemyHeight,24,d.knockdown?.enemy);
+  fighterShadow(c,d.heroX,d.heroHeight,23,d.knockdown?.hero);
+  if(!d.outcome)takeoff(c,d);
+  // The falling figure stays in front of the standing opponent until it settles.
+  const heroInFront=Boolean(d.knockdown?.hero&&!d.knockdown.enemy)||d.heroHeight>d.enemyHeight+18;
+  if(!tr&&heroInFront){
     drawRival(c,images,g,d,t);drawHero(c,images,character,d,t);
   }else{
     drawHero(c,images,character,d,t);
@@ -427,17 +530,20 @@ function drawSide(c,images,g,character,t){
     trainingHud(c,g);return;
   }
   const toward=d.heroFacing||1,enemyY=ground-d.enemyHeight*vertical;
-  impact(c,d.heroFeedback,d.heroX,heroY-58,toward);
-  impact(c,d.enemyFeedback,d.enemyX,enemyY-58,-toward);
+  if(d.outcome)finalContact(c,d,d.time+d.fallAge);
+  else{
+    impact(c,d.heroFeedback,d.heroX,heroY-58,toward);
+    impact(c,d.enemyFeedback,d.enemyX,enemyY-58,-toward);
+  }
   const first=hitLabel(c,d.heroFeedback,d.heroX,Math.max(99,heroY-140),-toward);
   hitLabel(c,d.enemyFeedback,d.enemyX,Math.max(99,enemyY-140),toward,first);
   drawDuelHud(c,d,character.name||'탐험가');
-  if(d.outcome)duelOutcome(c,d);
+  if(d.outcome&&d.fallAge>=.25)duelOutcome(c,d);
 }
 
 export class WuxiaRenderer{
-  constructor(canvas,images,options={}){
-    this.canvas=canvas;this.ctx=canvas.getContext('2d');this.images=images;this.tutorial=!!options.tutorial;
+  constructor(canvas,images){
+    this.canvas=canvas;this.ctx=canvas.getContext('2d');this.images=images;
   }
   briefing(c,character,t){
     drawWuxiaBriefing(c,this.images.entrance,(x,y,scale=1,dir='right',moving=false,walk=t)=>{
@@ -447,16 +553,15 @@ export class WuxiaRenderer{
   drawWaiting(game,character){this.draw(game,character);}
   effect(){}
   draw(game,character){
-    const c=this.ctx,t=game.elapsed||0,images=this.images;
+    const c=this.ctx,images=this.images;
+    const finishing=game.duel?.outcome?game.duel:null;
+    const t=(game.elapsed||0)+(finishing?finishing.fallAge-finishing.outcomeAge:0);
     const side=game.phase==='training'||game.phase==='duel',room=game.room;
     c.save();beginScene(c);c.translate(0,170);c.beginPath();c.rect(0,0,390,500);c.clip();
     c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-    if(this.tutorial){c.fillStyle=sceneColor;c.fillRect(0,0,390,500);}
-    else{
-      const scene=side&&room===0?'veranda':rooms[room];
-      environment(c,images[scene],room,t);
-    }
-    if(side)drawSide(c,images,game,character,t);else paintField(c,images,game,character,t,this.tutorial);
+    const scene=side&&room===0?'veranda':rooms[room];
+    environment(c,images[scene],room,t);
+    if(side)drawSide(c,images,game,character,t);else paintField(c,images,game,character,t);
     for(const e of game.effects||[]){
       if(e.type!=='card')continue;
       c.save();c.globalAlpha=Math.min(1,Math.max(0,1.6-e.age*1.35));drawClueCard(c,e.x,e.y-35-e.age*30,18,24);c.restore();

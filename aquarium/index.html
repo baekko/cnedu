@@ -50,8 +50,8 @@
     "./js/hospital-ui.js?v301": "./js/hospital-ui.js?v322",
     "./js/icons.js": "./js/icons.js?v348",
     "./js/icons.js?v245": "./js/icons.js?v348",
-    "./js/instructions.js": "./js/instructions.js?v350",
-    "./js/instructions.js?v304": "./js/instructions.js?v350",
+    "./js/instructions.js": "./js/instructions.js?v351",
+    "./js/instructions.js?v304": "./js/instructions.js?v351",
     "./js/journey.js": "./js/journey.js?v350",
     "./js/journey.js?v307": "./js/journey.js?v350",
     "./js/language-renderer.js?v307": "./js/language-renderer.js?v331",
@@ -80,8 +80,8 @@
     "./js/places.js": "./js/places.js?v348",
     "./js/places.js?v268": "./js/places.js?v348",
     "./js/places.js?v295": "./js/places.js?v348",
-    "./js/play-tutorials.js": "./js/play-tutorials.js?v350",
-    "./js/play-tutorials.js?v307": "./js/play-tutorials.js?v350",
+    "./js/play-tutorials.js": "./js/play-tutorials.js?v351",
+    "./js/play-tutorials.js?v307": "./js/play-tutorials.js?v351",
     "./js/postal-core.js?v268": "./js/postal-core.js?v322",
     "./js/postal-core.js?v305": "./js/postal-core.js?v322",
     "./js/postal-renderer.js?v307": "./js/postal-renderer.js?v331",
@@ -95,12 +95,12 @@
     "./js/temple-core.js?v268": "./js/temple-core.js?v309",
     "./js/temple-core.js?v308": "./js/temple-core.js?v309",
     "./js/temple-renderer.js?v307": "./js/temple-renderer.js?v331",
-    "./js/tutorial-chrome.js": "./js/tutorial-chrome.js?v350",
-    "./js/tutorial-chrome.js?v311": "./js/tutorial-chrome.js?v350",
-    "./js/tutorial-input.js": "./js/tutorial-input.js?v350",
-    "./js/tutorial-input.js?v295": "./js/tutorial-input.js?v350",
-    "./js/tutorial-pages.js": "./js/tutorial-pages.js?v350",
-    "./js/tutorial-pages.js?v304": "./js/tutorial-pages.js?v350",
+    "./js/tutorial-chrome.js": "./js/tutorial-chrome.js?v351",
+    "./js/tutorial-chrome.js?v311": "./js/tutorial-chrome.js?v351",
+    "./js/tutorial-input.js": "./js/tutorial-input.js?v351",
+    "./js/tutorial-input.js?v295": "./js/tutorial-input.js?v351",
+    "./js/tutorial-pages.js": "./js/tutorial-pages.js?v351",
+    "./js/tutorial-pages.js?v304": "./js/tutorial-pages.js?v351",
     "./js/writer-core.js?v307": "./js/writer-core.js?v308",
     "./js/writer-renderer.js?v307": "./js/writer-renderer.js?v331",
     "./js/zoo-core.js?v=155": "./js/zoo-core.js?v317",
@@ -111,10 +111,11 @@
     "./js/expedition-score.js?v295": "./js/expedition-score.js?v347",
     "./js/airport-english.js": "./js/airport-english.js?v347",
     "./js/wuxia-briefing.js": "./js/wuxia-briefing.js?v348",
-    "./js/wuxia-controls.js": "./js/wuxia-controls.js?v350",
-    "./js/wuxia-moves.js": "./js/wuxia-moves.js?v350",
-    "./js/wuxia-core.js": "./js/wuxia-core.js?v350",
-    "./js/wuxia-renderer.js": "./js/wuxia-renderer.js?v350",
+    "./js/wuxia-walkmap.js": "./js/wuxia-walkmap.js?v351",
+    "./js/wuxia-controls.js": "./js/wuxia-controls.js?v351",
+    "./js/wuxia-moves.js": "./js/wuxia-moves.js?v351",
+    "./js/wuxia-core.js": "./js/wuxia-core.js?v351",
+    "./js/wuxia-renderer.js": "./js/wuxia-renderer.js?v351",
     "./js/wuxia-art.js": "./js/wuxia-art.js?v350"
   }
 }
@@ -188,6 +189,9 @@
         </div>
         <section id="cityhall-paper" class="city-paper" hidden aria-label="시장 결재 서류"></section>
         <div id="camera-status" hidden role="status"></div><div id="game-toast" class="game-toast" role="status" aria-live="polite"></div><span id="pursuit-selection-status" class="sr-only" role="status" aria-atomic="true" hidden></span>
+        <section id="wuxia-intro" class="wuxia-intro" hidden aria-labelledby="wuxia-speaker">
+          <h2 id="wuxia-speaker"></h2><p id="wuxia-line"></p>
+        </section>
         <div id="history-message" class="history-message" hidden role="status"></div><div class="controls-panel">
           <div class="control-label"><span>방향키로 이동</span><span id="pilot-label">하루의 잠수함</span></div>
           <div id="dpad" class="dpad" aria-label="잠수함 방향키">
@@ -198,7 +202,7 @@
             <button class="dir down" data-direction="down" aria-label="아래로 이동"><svg viewBox="0 0 24 24"><path d="m12 19-9-12h18Z"/></svg></button>
           </div>
           <div id="cityhall-actions"><button id="cityhall-prev" type="button" class="interact-action" hidden disabled aria-label="대화 이전">이전</button><button id="cityhall-act" type="button" class="interact-action" disabled aria-label="대화 다음">다음</button></div>
-          <div id="field-actions"><button id="field-act" class="interact-action field-act" aria-label="촬영 또는 물길 조작">촬영</button></div><div id="ai-actions"><button id="ai-original" hidden class="interact-action ai-original" aria-label="스캐너로 돌아가기">다시</button><button id="ai-act" class="interact-action ai-act" aria-label="작업실 행동">스캔</button></div><div id="zoo-actions"><button id="zoo-act" class="museum-action zoo-act" aria-label="누르고 힘을 모아 먹이 던지기" data-game-icon="feed"></button></div><div id="literature-actions"><button id="literature-act" class="interact-action literature-act" aria-label="장면에 맞는 행동">행동</button></div><div id="dream-actions"><button id="dream-jump" class="museum-action dream-jump" aria-label="점프" data-game-icon="jump"></button><button id="dream-act" class="interact-action dream-act" aria-label="중력 반전">반전</button></div><div id="monastery-actions"><button id="monastery-balance" class="interact-action monastery-balance" aria-label="누르고 균형 잡기" aria-pressed="false"><b>균형</b><small>누르고 있기</small></button></div><div id="detective-actions"><button id="detective-hide" class="interact-action detective-hide" aria-label="가구 뒤에 숨기">숨기</button><button id="detective-act" class="interact-action detective-act" aria-label="누르고 조사하기">조사</button></div><div id="dessert-actions"><button id="dessert-act" class="interact-action dessert-act" aria-label="오븐에서 꺼내기">꺼내기</button></div><div id="newspaper-actions"><button id="newspaper-act" class="interact-action newspaper-act" aria-label="사진·제목 집기 또는 배치">작업</button></div><div id="language-actions"><button id="language-jump" class="museum-action language-jump" aria-label="점프" data-game-icon="jump"></button><button id="language-act" class="interact-action language-act" aria-label="글자 집기">집기</button></div><div id="writer-actions"><button id="writer-jump" class="museum-action writer-jump" aria-label="점프" data-game-icon="jump"></button><button id="writer-act" class="interact-action writer-act" aria-label="이야기 행동">행동</button></div><div id="space-actions"><button id="brake-button" class="interact-action space-brake" aria-label="제동">제동</button></div><div id="robot-actions"><button id="work-button" class="interact-action robot-work" aria-label="부품 집기 또는 로봇 수리">작업</button></div><div id="history-actions" hidden><button id="hammer-button" class="museum-action hammer-action" aria-label="망치로 내려치기"><span>⚒</span><b>망치</b></button><button id="interact-button" class="interact-action" disabled>탑승</button></div><div id="museum-actions" hidden><button id="jump-button" class="museum-action jump-action" aria-label="점프"><span>↥</span><b>점프</b></button><button id="shoot-button" class="museum-action shoot-action" aria-label="새총 발사"><span>Y</span><b>새총</b></button></div>
+          <div id="field-actions"><button id="field-act" class="interact-action field-act" aria-label="촬영 또는 물길 조작">촬영</button><button id="wuxia-duel-start" class="interact-action field-act" type="button" aria-describedby="wuxia-speaker wuxia-line" hidden>대련 시작</button></div><div id="ai-actions"><button id="ai-original" hidden class="interact-action ai-original" aria-label="스캐너로 돌아가기">다시</button><button id="ai-act" class="interact-action ai-act" aria-label="작업실 행동">스캔</button></div><div id="zoo-actions"><button id="zoo-act" class="museum-action zoo-act" aria-label="누르고 힘을 모아 먹이 던지기" data-game-icon="feed"></button></div><div id="literature-actions"><button id="literature-act" class="interact-action literature-act" aria-label="장면에 맞는 행동">행동</button></div><div id="dream-actions"><button id="dream-jump" class="museum-action dream-jump" aria-label="점프" data-game-icon="jump"></button><button id="dream-act" class="interact-action dream-act" aria-label="중력 반전">반전</button></div><div id="monastery-actions"><button id="monastery-balance" class="interact-action monastery-balance" aria-label="누르고 균형 잡기" aria-pressed="false"><b>균형</b><small>누르고 있기</small></button></div><div id="detective-actions"><button id="detective-hide" class="interact-action detective-hide" aria-label="가구 뒤에 숨기">숨기</button><button id="detective-act" class="interact-action detective-act" aria-label="누르고 조사하기">조사</button></div><div id="dessert-actions"><button id="dessert-act" class="interact-action dessert-act" aria-label="오븐에서 꺼내기">꺼내기</button></div><div id="newspaper-actions"><button id="newspaper-act" class="interact-action newspaper-act" aria-label="사진·제목 집기 또는 배치">작업</button></div><div id="language-actions"><button id="language-jump" class="museum-action language-jump" aria-label="점프" data-game-icon="jump"></button><button id="language-act" class="interact-action language-act" aria-label="글자 집기">집기</button></div><div id="writer-actions"><button id="writer-jump" class="museum-action writer-jump" aria-label="점프" data-game-icon="jump"></button><button id="writer-act" class="interact-action writer-act" aria-label="이야기 행동">행동</button></div><div id="space-actions"><button id="brake-button" class="interact-action space-brake" aria-label="제동">제동</button></div><div id="robot-actions"><button id="work-button" class="interact-action robot-work" aria-label="부품 집기 또는 로봇 수리">작업</button></div><div id="history-actions" hidden><button id="hammer-button" class="museum-action hammer-action" aria-label="망치로 내려치기"><span>⚒</span><b>망치</b></button><button id="interact-button" class="interact-action" disabled>탑승</button></div><div id="museum-actions" hidden><button id="jump-button" class="museum-action jump-action" aria-label="점프"><span>↥</span><b>점프</b></button><button id="shoot-button" class="museum-action shoot-action" aria-label="새총 발사"><span>Y</span><b>새총</b></button></div>
           <div id="postal-actions" class="postal-actions" hidden>
             <button id="postal-map-button" class="interact-action" type="button" aria-label="마을지도" aria-haspopup="dialog">지도</button>
             <button id="postal-deliver" class="interact-action" type="button" disabled>배달</button>
@@ -337,7 +341,7 @@
   <link rel="stylesheet" href="./responsive.css?v344">
   <link rel="stylesheet" href="./welcome.css">
   <link rel="stylesheet" href="./monastery.css?v335">
-  <link rel="stylesheet" href="./field.css?v350">
+  <link rel="stylesheet" href="./field.css?v351">
   <link rel="stylesheet" href="./css/observatory.css?v335">
   <link rel="stylesheet" href="./cityhall.css?v=151">
   <link rel="stylesheet" href="./clue-puzzles.css?v330">
@@ -355,7 +359,7 @@
   <link rel="stylesheet" href="./css/math.css?v335">
   <link rel="stylesheet" href="./css/airport.css?v347">
   <script type="module" async>
-    import('./js/app.js?v350').catch(async error => {
+    import('./js/app.js?v351').catch(async error => {
       const {showStartupError} = await import('./js/opening.js?v254');
       showStartupError();
       console.error(error);

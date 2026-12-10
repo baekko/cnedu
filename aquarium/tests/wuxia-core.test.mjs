@@ -15,6 +15,10 @@ function interact(game, id) {
   assert.ok(spot?.active, id+' is the active objective');
   Object.assign(game.player,{x:spot.x,y:spot.y});
   assert.equal(game.beginAction(),true);
+  if(id==='enemy'){
+    assert.equal(game.phase,'prefight');
+    assert.equal(game.confirmDuel(),true);
+  }
 }
 
 function fightAt(room) {
@@ -313,7 +317,7 @@ test('all five places can be completed using the same movement and action contro
       assert.deepEqual(seenMoves,new Set(game.currentChapter.enemyMoves));
       assert.equal(scene.outcome,'won',game.currentChapter.name+' at '+fps+' fps');
       assert.equal(scene.enemyHp,0);
-      game.update(2);
+      game.update(scene.outcomeDuration+.30);
       assert.equal(game.banked.size,Math.min(room*2+2,9));
     }
     assert.ok(game.ended);
@@ -355,6 +359,8 @@ test('a simultaneous knockout replays just the duel, restoring both health bars 
   assert.deepEqual(events.filter(e=>e.type==='wuxiaHit').map(e=>e.amount),[1,1]);
   assert.equal(game.banked.size,1);
   game.update(2);
+  assert.equal(game.phase,'prefight');
+  assert.ok(game.confirmDuel());
   assert.equal(game.phase,'duel');
   assert.equal(game.room,0);
   assert.equal(game.duel.outcome,'');
@@ -426,4 +432,399 @@ test('one legitimate hit from a rising kick both advances the fighter and clears
   assert.ok(scene.heroHeight>16);
   assert.equal(scene.hp,100);
   assert.deepEqual(events.filter(e=>e.type==='wuxiaHit'&&e.target==='enemy').map(e=>e.amount),[20]);
+});
+
+test('jump punches and kicks connect once while rising or descending at close range',()=>{
+  for(const id of ['punch','kick'])for(const startTime of [.12,.51,.62]){
+    const {game,scene,events}=fightAt(0);
+    Object.assign(scene,{heroX:150,enemyX:206,brainLeft:5});
+    game.queueMove({y:-1});
+    game.update(startTime);
+    assert.ok(scene.heroHeight>0);
+    assert.equal(scene.heroVelocity>0,startTime===.12);
+    assert.ok(game.perform(id));
+    const move=WUXIA_MOVES[id];
+    game.update(move.startup*.5);
+    assert.equal(scene.enemyHp,scene.enemyMaxHp);
+    game.update(move.startup*.5+move.active+.005);
+    assert.equal(scene.enemyMaxHp-scene.enemyHp,move.damage,id+' at '+startTime+' s');
+    assert.equal(scene.enemyFeedback.label,'공중 '+move.name,'damage came from airborne contact');
+    game.update(.9);
+    assert.equal(scene.heroHeight,0);
+    assert.deepEqual(events.filter(e=>e.type==='wuxiaHit'&&e.target==='enemy').map(e=>e.amount),[move.damage]);
+    assert.equal(game.banked.size,0);
+  }
+});
+
+test('an airborne fighter still needs horizontal reach, the committed facing and vertical overlap',()=>{
+  for(const id of ['punch','kick'])for(const miss of ['far','behind','above']){
+    const {game,scene,events}=fightAt(0);
+    Object.assign(scene,{heroX:150,enemyX:206,brainLeft:5});
+    game.update(.17,{y:-1});
+    assert.ok(game.perform(id));
+    if(miss==='far')scene.enemyX=356;
+    if(miss==='behind')scene.enemyX=94;
+    if(miss==='above')Object.assign(scene,{enemyHeight:170,enemyVelocity:160});
+    const move=WUXIA_MOVES[id];
+    game.update(move.startup+move.active+.01);
+    assert.equal(scene.enemyHp,scene.enemyMaxHp,id+' '+miss);
+    assert.ok(!events.some(e=>e.type==='wuxiaHit'&&e.target==='enemy'));
+  }
+});
+
+test('wave rejects airborne inputs and releases from the ground in both training and a duel',()=>{
+  for(const phase of ['training','duel']){
+    const game=phase==='duel'?fightAt(1).game:newGame().game;
+    if(phase==='training'){
+      game.room=1;
+      interact(game,'teacher');
+    }
+    const scene=game.duel;
+    Object.assign(scene,{heroX:70,enemyX:322,brainLeft:5});
+    game.queueMove({y:-1});
+    game.update(.16);
+    for(const dt of [.28,.29]){
+      assert.ok(scene.heroHeight>0);
+      assert.equal(game.canPerform('wave'),false);
+      assert.equal(game.perform('wave'),false);
+      game.update(dt);
+      assert.ok(!scene.projectiles.some(p=>p.owner==='hero'));
+    }
+    game.update(.60);
+    assert.equal(scene.heroHeight,0);
+    assert.equal(scene.heroAction,null,'rejected input must not fire after landing');
+    assert.ok(!scene.projectiles.some(p=>p.owner==='hero'));
+    if(phase==='duel')scene.enemyX=340; // Leave room to inspect the shot before impact.
+    assert.ok(game.perform('wave'));
+    game.update(WUXIA_MOVES.wave.startup+.03,{y:-1});
+    assert.equal(scene.heroHeight,0,'casting a grounded wave locks jumping during its release');
+    assert.equal(scene.projectiles.find(p=>p.move==='wave')?.height,WUXIA_MOVES.wave.projectile.height,phase);
+  }
+});
+
+test('holding up jumps once; release and press again to jump after landing',()=>{
+  const {game,scene}=fightAt(0);
+  scene.brainLeft=8;
+  game.update(.16,{y:-1});
+  assert.ok(scene.heroHeight>0);
+  game.update(1.1,{y:-1});
+  assert.equal(scene.heroHeight,0);
+  game.update(.04,{});
+  game.update(.08,{y:-1});
+  assert.ok(scene.heroHeight>0);
+});
+
+test('an up tap before the next animation frame can start an air strike but never an air wave',()=>{
+  for(const id of ['punch','kick','wave']){
+    const {game,scene}=fightAt(1);
+    game.queueMove({x:0,y:-1});
+    assert.ok(scene.heroHeight>0);
+    assert.equal(game.perform(id),id!=='wave');
+    if(id!=='wave')assert.equal(scene.heroAction.airborne,true);
+    else assert.equal(scene.heroAction,null);
+  }
+});
+
+test('moving over a rival on a jump allows a left-facing kick and leaves the fighters separate on landing',()=>{
+  const {game,scene}=fightAt(0);
+  Object.assign(scene,{heroX:140,enemyX:194,brainLeft:5});
+  game.update(.52,{x:1,y:-1});
+  assert.ok(scene.heroX>scene.enemyX);
+  assert.equal(scene.heroFacing,-1);
+  assert.ok(scene.heroHeight>0);
+  assert.ok(game.perform('kick'));
+  game.update(.24);
+  assert.equal(scene.enemyMaxHp-scene.enemyHp,WUXIA_MOVES.kick.damage);
+  game.update(.45);
+  assert.equal(scene.heroHeight,0);
+  assert.ok(scene.heroX-scene.enemyX>=53.99);
+});
+
+test('a late jump tap is remembered through punch recovery but not through a grounded wave',()=>{
+  for(const id of ['punch','wave']){
+    const {game,scene}=fightAt(1);
+    scene.brainLeft=5;
+    const move=WUXIA_MOVES[id];
+    assert.ok(game.perform(id));
+    game.update(move.startup+move.active+move.recovery-.08);
+    assert.equal(scene.heroPose,'recover');
+    game.queueMove({y:-1});
+    game.update(.04);
+    assert.equal(scene.heroHeight,0);
+    game.update(.1);
+    assert.equal(scene.heroHeight>0,id==='punch');
+    game.update(1);
+    assert.equal(scene.heroHeight,0);
+  }
+});
+
+test('each rival waits for an explicit start and speaks before the fight clock runs',()=>{
+  const lines=new Set();
+  for(let room=0;room<5;room++){
+    const {game,events}=newGame();
+    game.room=room;game.step=1;
+    const rival=game.target;
+    game.health=61;
+    Object.assign(game.player,{x:rival.x,y:rival.y});
+    game.update(.02);
+    assert.equal(game.phase,'prefight');
+    assert.equal(game.health,100);
+    assert.ok(game.opponentLine?.length>10);
+    lines.add(game.opponentLine);
+    game.update(15,{x:1,y:-1});
+    assert.equal(game.canMove,false);
+    assert.deepEqual([game.player.x,game.player.y],[rival.x,rival.y]);
+    assert.equal(game.act(),false);
+    assert.equal(game.perform('punch'),false);
+    assert.equal(game.duel,null);
+    assert.equal(events.length,0);
+    assert.ok(game.confirmDuel());
+    assert.equal(game.confirmDuel(),false);
+    assert.equal(game.duel.time,0);
+    assert.equal(game.duel.hp,100);
+    assert.equal(game.duel.enemyHp,game.currentChapter.enemyHp);
+  }
+  assert.equal(lines.size,5);
+});
+
+test('each defeated rival falls and stays down before exactly one reward; the airborne winner lands',()=>{
+  for(let room=0;room<WUXIA_CHAPTERS.length;room++){
+    const {game,scene,events}=fightAt(room);
+    const before=Math.min(room*2+1,8);
+    for(let n=1;n<=before;n++)game.award(n,130,300);
+    Object.assign(scene,{heroX:150,enemyX:206,enemyHp:1,brainLeft:5});
+    game.update(.1,{y:-1});
+    // Strike during a legitimate opening, including for rivals who guard.
+    const move=WUXIA_MOVES[game.currentChapter.enemyMoves[0]];
+    const enemy=game.beginMove('enemy',move.id);
+    enemy.age=enemy.startup+move.active+.01;
+    assert.ok(game.perform('punch'));
+    game.update(WUXIA_MOVES.punch.startup+.02);
+    const down=scene.knockdown.enemy;
+    assert.equal(scene.outcome,'won');
+    assert.equal(scene.knockdown.hero,null);
+    assert.ok(scene.heroHeight>0,'winner was jumping when the hit connected');
+    assert.equal(scene.hitstop,true);
+    assert.equal(scene.enemyPose,'hurt');
+    assert.equal(down.direction,1);
+    assert.equal(down.fromHeight,0);
+    assert.equal(scene.outcomeDuration,1.85);
+    const hitAge=scene.outcomeAge;
+    assert.equal(game.perform('kick'),false);
+    assert.equal(game.jump(),false);
+    game.update(.20,{x:-1,y:-1});
+    assert.ok(scene.outcomeAge>hitAge);
+    assert.equal(scene.enemyPose,'fall');
+    assert.ok(down.progress>0&&down.progress<1);
+    assert.ok(scene.enemyX>down.fromX);
+    game.update(.85);
+    assert.equal(down.landed,true);
+    assert.equal(scene.enemyPose,'down');
+    assert.equal(scene.enemyHeight,0);
+    assert.equal(scene.heroHeight,0);
+    const restingX=scene.enemyX;
+    game.update(.48);
+    assert.equal(game.phase,'duel');
+    assert.equal(scene.enemyX,restingX);
+    assert.equal(game.banked.size,before);
+    game.update(.5);
+    game.update(.5);
+    assert.equal(game.banked.size,before+1);
+    assert.equal(events.filter(e=>e.type==='card').length,before+1);
+    assert.equal(events.filter(e=>e.type==='end').length,room===4?1:0);
+  }
+});
+
+test('a lethal blow interrupts a real jump at its current altitude, and an outstanding shot cannot land after KO',()=>{
+  const {game,scene,events}=fightAt(1);
+  Object.assign(scene,{heroX:24,enemyX:350,brainLeft:5,hp:1});
+  assert.ok(game.perform('wave'));
+  game.update(.82);
+  assert.ok(scene.projectiles.some(p=>p.owner==='hero'&&p.move==='wave'));
+  Object.assign(scene,{heroX:250,enemyX:305});
+  game.update(.12,{y:-1});
+  const height=scene.heroHeight;
+  assert.ok(height>20);
+  const swing=game.beginMove('enemy','blueDash');
+  swing.age=swing.startup-.006;
+  game.update(.01);
+  assert.equal(scene.outcome,'lost');
+  const down=scene.knockdown.hero;
+  assert.ok(Math.abs(down.fromHeight-height)<3);
+  assert.equal(down.direction,-1);
+  assert.equal(scene.knockdown.enemy,null);
+  assert.equal(scene.projectiles.length,0,'an unrelated live wave retires when the bout ends');
+  assert.equal(game.canPerform('punch'),false);
+  assert.equal(game.setGuard(true),false);
+  game.update(.25);
+  assert.ok(scene.heroX<down.fromX);
+  game.update(.98);
+  assert.equal(scene.heroHeight,0);
+  assert.equal(down.landed,true);
+  assert.equal(scene.heroPose,'down');
+  assert.equal(scene.enemyHp,scene.enemyMaxHp);
+  assert.ok(!events.some(e=>e.type==='wuxiaHit'&&e.target==='enemy'));
+  assert.equal(game.ended,false);
+  game.update(.8);
+  assert.ok(game.ended);
+  assert.deepEqual(events.filter(e=>e.type==='end').map(e=>e.survived),[false]);
+  assert.equal(game.banked.size,0);
+});
+
+test('a double KO shows both fighters down, then requires one fresh start at the same rival',()=>{
+  const {game,scene,events}=fightAt(0);
+  Object.assign(scene,{heroX:148,enemyX:204,hp:1,enemyHp:1});
+  const swap=game.beginMove('enemy','fanPalm');
+  swap.age=swap.startup-WUXIA_MOVES.punch.startup;
+  assert.ok(game.perform('punch'));
+  game.update(.12);
+  assert.equal(scene.outcome,'draw');
+  assert.ok(scene.knockdown.hero&&scene.knockdown.enemy);
+  assert.equal(scene.hitstop,true);
+  assert.deepEqual([scene.heroPose,scene.enemyPose],['strike','strike']);
+  assert.deepEqual([scene.heroAction.id,scene.enemyAction.id],['punch','fanPalm']);
+  const ages=[scene.heroAction.age,scene.enemyAction.age];
+  assert.equal(scene.finishingHits.hero.side,'enemy');
+  assert.equal(scene.finishingHits.hero.move,'fanPalm');
+  assert.equal(scene.finishingHits.enemy.side,'hero');
+  assert.equal(scene.finishingHits.enemy.move,'punch');
+  game.update(.074-scene.outcomeAge);
+  assert.equal(scene.hitstop,true);
+  assert.deepEqual([scene.heroPose,scene.enemyPose],['strike','strike']);
+  assert.deepEqual([scene.heroAction.age,scene.enemyAction.age],ages);
+  game.update(.14-scene.outcomeAge);
+  assert.equal(scene.hitstop,false);
+  assert.deepEqual([scene.heroPose,scene.enemyPose],['fall','fall']);
+  assert.deepEqual([scene.heroAction,scene.enemyAction],[null,null]);
+  game.update(1.2);
+  assert.equal(scene.heroPose,'down');
+  assert.equal(scene.enemyPose,'down');
+  assert.equal(game.confirmDuel(),false);
+  game.update(.8);
+  assert.equal(game.phase,'prefight');
+  game.update(3);
+  assert.equal(game.phase,'prefight');
+  assert.equal(game.room,0);
+  assert.equal(game.confirmDuel(),true);
+  assert.equal(game.confirmDuel(),false);
+  assert.deepEqual([game.duel.hp,game.duel.enemyHp],[100,72]);
+  assert.ok(!events.some(e=>e.type==='card'||e.type==='end'));
+});
+
+test('a finishing punch into either wall knocks outward first, then brings the fallen rival fully into view',()=>{
+  for(const [wall,direction] of [[20,-1],[370,1]]){
+    const {game,scene}=fightAt(0);
+    Object.assign(scene,{heroX:wall-direction*56,enemyX:wall,heroFacing:direction,enemyFacing:-direction,
+      enemyHp:1,brainLeft:6});
+    assert.ok(game.perform('punch'));
+    game.update(.10);
+    assert.equal(scene.outcome,'won');
+    const fall=scene.knockdown.enemy;
+    assert.equal(fall.fromX,wall);
+    assert.equal(fall.direction,direction);
+    let previousX=wall;
+    for(let t of [.074,.10,.13,.17]){
+      game.update(t-scene.outcomeAge);
+      assert.ok((scene.enemyX-previousX)*direction>=-1e-6,'initial recoil follows the punch at wall '+wall+' and t='+t);
+      previousX=scene.enemyX;
+    }
+    game.update(1.1-scene.outcomeAge);
+    assert.equal(scene.enemyPose,'down');
+    assert.equal(scene.enemyHeight,0);
+    assert.equal(fall.landed,true);
+    assert.ok((scene.enemyX-previousX)*direction<0,'the body rebounds into the arena');
+    assert.ok(scene.enemyX>=74&&scene.enemyX<=390-74,'the whole fallen fighter fits inside the scene');
+  }
+});
+
+test('a finishing punch holds the contact frame, eases the fall and ends at the same wall time at 30, 60 and 120 fps',()=>{
+  let reference=null;
+  for(const fps of [30,60,120]){
+    const {game,scene,events}=fightAt(0);
+    Object.assign(scene,{heroX:150,enemyX:206,enemyHp:1,brainLeft:6});
+    game.jump();game.update(.11);game.perform('punch');
+    while(!scene.outcome&&scene.time<1)game.update(1/120);
+    assert.equal(scene.outcome,'won');
+    const advanceTo=t=>{
+      let remaining=t-scene.outcomeAge;
+      while(remaining>1e-9){const dt=Math.min(1/fps,remaining);game.update(dt,{x:-1,y:-1});remaining-=dt;}
+    };
+    const coordinates=()=>[scene.heroX,scene.heroHeight,scene.enemyX,scene.enemyHeight];
+    const frozen=coordinates(), holdPose=[scene.heroPose,scene.enemyPose], attackAge=scene.heroAction.age;
+    assert.equal(scene.heroAction.id,'punch');
+    assert.equal(scene.heroPose,'strike');
+    const hit=scene.finishingHits.enemy;
+    assert.equal(hit.side,'hero');
+    assert.equal(hit.move,'punch');
+    assert.equal(hit.projectile,false);
+    assert.ok(Number.isFinite(hit.height)&&Number.isFinite(hit.x));
+    advanceTo(.074);
+    assert.equal(scene.hitstop,true);
+    assert.equal(scene.fallAge,0);
+    assert.deepEqual(coordinates(),frozen);
+    assert.deepEqual([scene.heroPose,scene.enemyPose],holdPose);
+    assert.equal(scene.heroAction.age,attackAge);
+    assert.equal(game.perform('kick'),false);
+    assert.equal(game.jump(),false);
+    const checkpoints=[];
+    for(const t of [.10,.15,.25,.35,.40,.55,.95]){
+      advanceTo(t);
+      assert.equal(scene.hitstop,false);
+      checkpoints.push([scene.fallAge,...coordinates()]);
+    }
+    const slopes=checkpoints.slice(0,3).map(([age],i)=>(checkpoints[i+1][0]-age)/[.05,.10,.10][i]);
+    assert.ok(slopes[0]>=.39&&slopes[0]<slopes[1]&&slopes[1]<slopes[2]&&slopes[2]<=1.001);
+    assert.ok(Math.abs(checkpoints[5][0]-checkpoints[4][0]-.15)<1e-6,'normal speed resumes after easing');
+    if(reference){
+      for(let i=0;i<reference.length;i++)for(let j=0;j<reference[i].length;j++){
+        assert.ok(Math.abs(reference[i][j]-checkpoints[i][j])<1e-5,fps+' fps, checkpoint '+i+', field '+j);
+      }
+    }else reference=checkpoints;
+    advanceTo(1.84);
+    assert.equal(game.phase,'duel');
+    assert.equal(game.banked.size,0);
+    game.update(.025);
+    assert.equal(game.banked.size,1);
+    assert.equal(events.filter(e=>e.type==='wuxiaHit').length,1);
+  }
+});
+
+test('a lethal flying wave records where it crossed the rival, in either direction',()=>{
+  for(const facing of [1,-1]){
+    const {game,scene,events}=fightAt(1);
+    const targetX=195;
+    Object.assign(scene,{heroX:targetX-122*facing,heroFacing:facing,enemyX:targetX,enemyHp:1,brainLeft:6});
+    assert.ok(game.perform('wave'));
+    game.advanceMove('hero',WUXIA_MOVES.wave.startup,[]);
+    const shot=scene.projectiles[0];
+    shot.age=.1;
+    shot.x=targetX-65*facing;
+    shot.speed=130*60; // The frame crosses the whole target.
+    game.update(1/60);
+    const hit=scene.finishingHits.enemy;
+    assert.equal(scene.outcome,'won');
+    assert.equal(hit.side,'hero');
+    assert.equal(hit.move,'wave');
+    assert.equal(hit.facing,facing);
+    assert.equal(hit.projectile,true);
+    assert.equal(hit.radius,shot.radius);
+    assert.equal(hit.height,WUXIA_MOVES.wave.projectile.height);
+    assert.ok(Math.abs(hit.x-targetX)<=12+shot.radius+2,'flash belongs at impact, not beyond the target');
+    game.update(.4);
+    assert.equal(scene.enemyHp,0);
+    assert.equal(events.filter(e=>e.type==='wuxiaHit'&&e.target==='enemy').length,1);
+  }
+});
+
+test('a nonlethal hit does not freeze the attacker or enter finishing slow motion',()=>{
+  const {game,scene,events}=fightAt(0);
+  Object.assign(scene,{heroX:155,enemyX:209,brainLeft:6});
+  game.perform('punch');game.update(.11);
+  assert.equal(scene.enemyHp,scene.enemyMaxHp-WUXIA_MOVES.punch.damage);
+  const age=scene.heroAction.age;
+  game.update(.04);
+  assert.ok(scene.heroAction.age>age+.035);
+  assert.equal(scene.outcome,'');
+  assert.equal(!!scene.hitstop,false);
+  assert.equal(events.filter(e=>e.type==='wuxiaHit').length,1);
 });

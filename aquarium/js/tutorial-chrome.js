@@ -34,6 +34,10 @@ export class TutorialChrome{
   }
   this.dock.append(actions);
   this.nodes=[this.header,this.hud,this.dock];root.append(...this.nodes);root.style.setProperty('--demo-scene-height',place==='aquarium'?'536px':'500px');this.height=70+(place==='aquarium'?536:500)+138;
+  if(place==='wuxia'){
+   this.intro=copy(source.querySelector('#wuxia-intro'));
+   this.nodes.push(this.intro);root.append(this.intro);
+  }
   if(place==='dessert')this.finishing=new DessertFinishUI(root,{demo:true});
   this.observer=new ResizeObserver(()=>this.fit());this.observer.observe(root.parentElement);this.fit();
  }
@@ -49,7 +53,13 @@ export class TutorialChrome{
    const action=this.find('field-act');
    const sideView=g.phase==='duel'||g.phase==='training';
    action.hidden=sideView;
-   action.textContent=g.actionLabel;action.disabled=!g.canAct;
+   this.intro.hidden=g.phase!=='prefight';
+   if(!this.intro.hidden){
+    this.text('wuxia-speaker',g.currentChapter.enemyName);
+    this.text('wuxia-line',g.opponentLine);
+   }
+   this.dock.querySelector('.up').setAttribute('aria-label',sideView?'점프':'위로 이동');
+   action.textContent=g.actionLabel;action.disabled=!g.canAct&&g.phase!=='prefight';
    syncWuxiaPad(this.wuxiaPad,g);
    for(const b of this.dock.querySelectorAll('.dir'))b.disabled=!g.canMove;
   }
