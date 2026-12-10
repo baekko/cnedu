@@ -1,3 +1,4 @@
+import {WuxiaGame,WUXIA_CHAPTERS} from './wuxia-core.js';
 import {AirportGame,makeAirportPlan} from './airport-game.js';
 import {MathGame} from './math-core.js';
 import {HospitalGame} from './hospital-core.js?v301';
@@ -35,7 +36,7 @@ import {AITutorial} from './ai-tutorial.js';
 import {MonasteryGame,LANTERN_ROUTE,TEMPLE_BELLS,bellPassage} from './monastery-core.js?v228';
 import {awardClue} from './clue-order.js';
 
-export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital','math','airport'];
+export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital','math','airport','wuxia'];
 export class PlayTutorial{
  constructor(game,titles){this.game=game;this.titles=titles;this.total=titles.length;this.seq=[];this.i=0;this.age=0;this.ageHere=0;this.step=0;this.caption='';this.control='';this.done=false;this.fade=0;this.events=[];game.onEvent=e=>{this.events.push(e);this.onEvent?.(e);};}
  get title(){return this.titles[this.step];}
@@ -517,6 +518,81 @@ function postal(characterId){
   .hold(4,'배달할 시간이 10초 늘어나요.',1.65);
  return t;
 }
+function wuxia(characterId){
+ const g=new WuxiaGame({characterId});
+ const t=new PlayTutorial(g,['객잔 탐색','대련','갈림길','밧줄','이단 도약']);
+ const [inn,fork,roof]=WUXIA_CHAPTERS.map(chapter=>Object.fromEntries(chapter.spots.map(s=>[s.id,s])));
+ // A page may be opened directly. Restore the preceding story rewards without
+ // replaying battles or consuming the move shown on the alternate route.
+ function example(room,step,route=''){
+  Object.assign(g,new WuxiaGame({characterId,onEvent:g.onEvent}),{room,step,route});
+  g.clueSources=new Set();
+  for(let i=1;i<=3*room+step;i++)awardClue(g,i);
+  Object.assign(g.player,g.currentChapter.spawn);
+ }
+ const walk=(page,point)=>t.walk(page,point.label+' 쪽으로 걸어요.',point.x,point.y);
+ t.still(0,'객잔에 떨어진 쪽지를 찾아요.',.6);
+ walk(0,inn['inn-sign']).act(0,'조사를 눌러 쪽지를 읽어요.',()=>g.act(),'조사')
+  .hold(0,'쪽지를 읽고 단서 한 장을 얻었어요.',.8)
+  .walk(0,'탁자를 돌아 객잔 주인에게 가요.',inn['inn-sign'].x,inn.innkeeper.y);
+ walk(0,inn.innkeeper).act(0,'대화를 눌러 객잔 주인의 말을 들어요.',()=>g.act(),'대화')
+  .hold(0,'다음에 만날 인물이 나타나요.',1);
+ t.cut(1,'붉은 부채 소녀와 대련을 시작해요.',()=>{
+  example(0,2);
+  Object.assign(g.player,{x:inn.fan.x-12,y:inn.fan.y});g.act();
+ }).still(1,'서로 마주 보고 대련을 시작해요.',.55)
+  .input(1,'상대 쪽으로 움직여요.',.64,{x:1})
+  .input(1,'반대 방향을 눌러 막아요.',.52,{x:-1})
+  .input(1,'↑로 뛰면서 다가가요.',.21,{x:1,y:-1})
+  .act(1,'공중 공격을 눌러요.',()=>g.act(),'공중 공격')
+  .input(1,'공중에서 기술을 펼쳐요.',.32,{x:1})
+  .hold(1,'착지하면 다시 움직일 수 있어요.',.65);
+ t.cut(2,'갈림길 이정표 앞에 왔어요.',()=>example(1,0));
+ walk(2,fork.fork).act(2,'이정표를 조사해요.',()=>g.act(),'조사')
+  .hold(2,'서쪽에는 짐꾼, 동쪽에는 푸른 옷의 인물이 있어요.',.8)
+  .walk(2,'서쪽 길을 택해요.',fork.fork.x,fork.porter.y);
+ walk(2,fork.porter).act(2,'짐꾼과 대화해요.',()=>g.act(),'대화')
+  .hold(2,'나루에서 밧줄을 찾아요.',.6);
+ walk(2,fork.pack).act(2,'나루에 있는 밧줄을 챙겨요.',()=>g.act(),'조사')
+  .hold(2,'밧줄을 짐꾼에게 가져가요.',.6);
+ walk(2,fork.save).act(2,'구조를 눌러 짐꾼을 구해요.',()=>g.act(),'구조')
+  .until(2,'짐꾼이 안전한 곳으로 올라와요.',()=>g.room===2,{},3)
+  .hold(2,'짐꾼과 다시 만날 지붕으로 가요.',.7);
+ function rooftop(page,route){
+  t.cut(page,'끊어진 지붕 앞에서 출발해요.',()=>{
+   example(2,1,route);
+   Object.assign(g.player,{x:roof.gap.x-62,y:roof.gap.y});
+  }).until(page,'지붕 틈에 다가가요.',()=>g.nearTarget,{x:1},2)
+   .act(page,'건너기를 눌러요.',()=>g.act(),'건너기')
+   .until(page,'건너편으로 넘어가요.',()=>g.phase==='explore',{},3);
+  walk(page,roof.roof).act(page,'대련 버튼을 눌러 지붕 위의 상대와 겨뤄요.',()=>g.act(),'대련')
+   .still(page,'지붕 위의 상대와 마주 서요.',.55)
+   .input(page,'상대에게 다가가요.',.64,{x:1});
+ }
+ rooftop(3,'rescue');
+ t.act(3,'밧줄을 눌러 상대를 멈춰요.',()=>g.flash(),'밧줄')
+  .input(3,'밧줄에 걸린 상대에게 다가가요.',.25,{x:1})
+  .act(3,'공격을 눌러요.',()=>g.act(),'공격')
+  .hold(3,'상대가 잠시 움직일 수 없어요.',1.15);
+ t.cut(4,'동쪽 길 끝에서 경공객을 만나요.',()=>{
+  example(1,2,'chase');
+  const rival=fork['blue-rival'];
+  Object.assign(g.player,{x:rival.x-12,y:rival.y});
+ }).act(4,'대련 버튼을 눌러 경공객과 겨뤄요.',()=>g.act(),'대련')
+  .input(4,'경공객과 거리를 좁혀요.',.68,{x:1})
+  .input(4,'↑로 뛰어요.',.15,{x:1,y:-1})
+  .act(4,'공중 공격을 눌러요.',()=>g.act(),'공중 공격')
+  .until(4,'경공객과의 대련을 마쳐요.',()=>g.room===2,{x:1},3)
+  .still(4,'경공객에게 이단 도약을 배웠어요.',.85);
+ rooftop(4,'chase');
+ t.input(4,'↑로 첫 도약을 해요.',.20,{x:1,y:-1})
+  .act(4,'공중에서 이단 도약을 눌러요.',()=>g.flash(),'이단 도약')
+  .input(4,'한 번 더 솟아올라요.',.14,{x:1})
+  .act(4,'공중 공격을 눌러요.',()=>g.act(),'공중 공격')
+  .hold(4,'지붕에 다시 착지해요.',1.0);
+ return t;
+}
+
 function airport(){
  const first={
   caseId:'fr-bottle',guestId:'fr-ines',order:[0,1,2,3,4,5,6,7],
@@ -636,5 +712,5 @@ function hospital(characterId){
   .still(1,'맞힌 종류마다 단서를 한 장 받아요.',1.6);
  return t;
 }
-const factories={airport,math,hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
+const factories={wuxia,airport,math,hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
 export function createTutorial(place,character='haru'){if(place==='ai')return observeTutorial(groupTutorial(new AITutorial(),place),place);const f=factories[place];if(!f)throw Error('No tutorial for '+place);return observeTutorial(groupTutorial(extendExamples(f(character),place),place),place);}

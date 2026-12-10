@@ -1,3 +1,4 @@
+import {WUXIA} from './wuxia-core.js';
 import {syncPursuitStats} from './pursuit-renderer.js?v245';
 import {syncMemoryStats} from './memory-renderer.js?v245';
 import {syncCinemaStats} from './cinema-ui.js?v204-final40';
@@ -13,6 +14,7 @@ export class TutorialChrome{
   Object.assign(this,{root,place,lesson,source,duration,coinMode});root.inert=true;this.nodes=[];this.exchange=place==='exchange';
   this.header=copy(source.querySelector(this.exchange?'.ex-header':'.game-header'));this.header.classList.add('demo-header');
   this.hud=copy(source.querySelector(this.exchange?'.ex-hud':'.hud'));this.hud.classList.add('demo-hud');
+  if(place==='wuxia')this.hud.querySelector('.timer .time-track')?.remove();
   if(place==='airport'){
    this.hud.querySelector('.timer .time-track')?.remove();
    this.hud.querySelector('.clue-stat small')?.remove();
@@ -30,6 +32,22 @@ export class TutorialChrome{
  fit(){const host=this.root.parentElement;const scale=Math.min(Math.max(1,host.clientWidth-88)/390,host.clientHeight/this.height);this.root.style.transform=`translate(-50%,-50%) scale(${scale})`;}
  render(){const {lesson:t,place,source}=this,g=t.game;this.finishing?.render(g);
   if(this.exchange){for(const id of ['ex-year','ex-capital','ex-round','ex-next','ex-previous','ex-double','ex-special']){const src=source.querySelector('#'+id),dst=this.find(id);dst.innerHTML=src.innerHTML;dst.disabled=src.disabled;}}
+  else if(place==='wuxia'){
+   this.text('time-value',`${g.room+1} / 3장`);
+   this.text('history-era',`${g.health} / ${WUXIA.health}`);
+   this.text('clue-value',g.banked.size);
+   const action=this.find('field-act'),item=this.find('flash-button');
+   action.textContent=g.actionLabel;action.disabled=!g.canAct;
+   const kind=g.itemKind;
+   if(item.dataset.wuxiaKind!==kind){
+    item.innerHTML=icon(kind)+'<b></b><span class="flash-count">×<strong></strong></span>';
+    item.querySelector('b').textContent=g.itemLabel;
+    item.dataset.wuxiaKind=kind;
+   }
+   item.querySelector('strong').textContent=g.flashes;
+   item.disabled=!g.canUseItem;
+   for(const b of this.dock.querySelectorAll('.dir'))b.disabled=!g.canMove;
+  }
   else if(place==='math'||place==='airport'){
    if(place==='math'){
     const seconds=Math.max(0,Math.ceil(g.remaining));

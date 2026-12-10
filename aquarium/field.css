@@ -41,3 +41,10 @@
 .memory-item-name{font-size:10px;font-weight:800;line-height:1.15;text-align:center}
 .demo-actions .memory-revisit{width:44px;height:44px}
 #stage-screen[data-place="memory"] #stage-character{display:none}
+
+#app.wuxia-mode .hud-stat.timer .time-track {
+  display: none;
+}
+#app.wuxia-mode #history-era {
+  font-variant-numeric: tabular-nums;
+}
