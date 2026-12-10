@@ -6,6 +6,22 @@ export function observeTutorial(t,place){
  const action=DEMO_ACTIONS[place]?.at(-1),jump=DEMO_ACTIONS[place]?.find(id=>id.includes('jump'));
  const methods={showMap:place==='postal'?'postal-map-button':null,closeMap:place==='postal'?'postal-map-button':null,send:place==='datacenter'?'field-act':null,beginAction:place==='datacenter'?'field-act':null,hide:place==='detective'?'detective-hide':null,act:action,work:action,brake:action,jump,shoot:'shoot-button',hammer:'hammer-button',interact:'interact-button',flash:'flash-button',revisitOriginal:'memory-revisit',next:place==='exchange'?'ex-next':null,previous:'ex-previous',startRound:'panel:start',useSpecial:'ex-special',toggleDouble:'ex-double',maxBudget:'panel:max',select:'panel:stock',selectByOffset:['cityhall','cinema'].includes(place)?'down':null,commit:'panel:invest'};
  for(const [name,id]of Object.entries(methods)){if(!id||typeof g[name]!=='function')continue;const fn=g[name];g[name]=function(...args){pulse(id,args);return fn.apply(this,args);};}
+ if(place==='wuxia'){
+  const perform=g.perform, guard=g.setGuard;
+  g.perform=function(id){
+   const pressed=perform.call(this,id);
+   if(pressed)pulse('wuxia-'+id);
+   return pressed;
+  };
+  g.setGuard=function(held){
+   const changed=guard.call(this,held);
+   if(held&&changed!==false){
+    input.held.add('wuxia-guard');
+    pulse('wuxia-guard');
+   }else input.held.delete('wuxia-guard');
+   return changed;
+  };
+ }
  if(place==='airport'){
   const lookup=g.lookup;
   g.lookup=function(index){

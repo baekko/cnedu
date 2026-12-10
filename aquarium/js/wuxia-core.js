@@ -1,449 +1,430 @@
-import {FieldGame, clamp} from './field-base.js';
+import {FieldGame,clamp} from './field-base.js';
 import {CLUE_PUZZLES} from './clue-puzzles.js';
+import {WUXIA_CHAPTERS,WUXIA_MOVES,WUXIA_HERO_SKILLS} from './wuxia-moves.js';
+export {WUXIA_CHAPTERS} from './wuxia-moves.js';
 
 export const WUXIA = Object.freeze({
-  duration: Infinity, flashes: 1, health: 5,
-  answer: CLUE_PUZZLES.wuxia.answer, hints: CLUE_PUZZLES.wuxia.hints,
+  duration:Infinity, health:100, flashes:0,
+  answer:CLUE_PUZZLES.wuxia.answer, hints:CLUE_PUZZLES.wuxia.hints,
 });
-
-const spot = (id, label, kind, x, y, step, route) => ({id, label, kind, x, y, step, route});
-export const WUXIA_CHAPTERS = [
-  {
-    name: '비 내리는 객잔', spawn: {x: 48, y: 431},
-    objects: [
-      {kind:'table', x:111, y:325, w:54, h:16}, {kind:'table', x:245, y:355, w:56, h:17},
-    ],
-    spots: [
-      spot('inn-sign','객잔의 쪽지','evidence',85,369,0),
-      spot('innkeeper','객잔 주인','npc',216,290,1),
-      spot('fan','붉은 부채 소녀','duelist',308,225,2),
-    ],
-  }, {
-    name: '갈림길', spawn: {x:195, y:439},
-    objects: [
-      {kind:'rock', x:119, y:360, w:30, h:15}, {kind:'rock', x:235, y:292, w:32, h:18},
-    ],
-    spots: [
-      spot('fork','갈림길 이정표','sign',193,386,0),
-      spot('porter','짐꾼','rescue',72,317,1,'rescue'),
-      spot('blue','푸른 옷의 인물','chase',318,317,1,'chase'),
-      spot('pack','나루의 밧줄','evidence',106,221,2,'rescue'),
-      spot('save','물에 고립된 짐꾼','rescue',72,317,2,'rescue'),
-      spot('blue-rival','푸른 옷의 경공객','duelist',277,218,2,'chase'),
-    ],
-  }, {
-    name: '지붕 위의 결투', spawn: {x:50, y:436},
-    objects: [{kind:'gap', x:0, y:302, w:390, h:26}],
-    spots: [
-      spot('eaves','처마의 흔적','evidence',82,399,0),
-      spot('gap','끊어진 지붕','sign',205,350,1),
-      spot('roof','회색 깃의 객','duelist',306,222,2),
-    ],
-  },
-];
-
-const attacks = {
-  sweep: {warning:'낮게 번지는 바람 · 뛰어요!', windup:.86, range:105, recovery:.83},
-  rush: {warning:'돌진 준비 · 물러서서 방어!', windup:.92, range:82, recovery:.76},
-  overhead: {warning:'위에서 오는 일격 · 물러서서 방어!', windup:.98, range:81, recovery:.87},
+const LEFT=20, RIGHT=370, GROUND_GAP=54, BODY_HALF_WIDTH=12, BODY_HEIGHT=57;
+const sideOf=(from,to,fallback=1)=>Math.sign(to-from)||fallback;
+const rivalOf=side=>side==='hero'?'enemy':'hero';
+const drills={
+  kick:{goal:'흔들리는 짚공 차기',targetLabel:'짚공',instruction:'짚공 가까이 가서 발차기를 두 번 맞혀요.',required:2,anchorX:224,anchorHeight:112,targetRadius:12},
+  wave:{goal:'물 위의 등불 맞히기',targetLabel:'등불',instruction:'날아가는 장풍으로 나루의 두 등불을 맞혀요.',required:2,anchorX:226,anchorHeight:37,targetRadius:11},
+  rise:{goal:'파동을 넘어 종 울리기',targetLabel:'매달린 종',instruction:'파동이 다가오면 비천각으로 뛰어넘으며 종을 울려요.',required:1,anchorX:226,anchorHeight:112,targetRadius:11},
+  break:{goal:'방패 격파',targetLabel:'훈련 방패',instruction:'방패가 닫히면 가까이서 파쇄장을 두 번 맞혀요.',required:2,anchorX:238,anchorHeight:0,targetRadius:23},
 };
-const patterns = {fan:['sweep','rush'], 'blue-rival':['sweep'], roof:['rush','sweep','overhead']};
-const story = {
-  'inn-sign':'빗물에 번진 쪽지예요. “무공서를 맡은 짐꾼이 객잔에 돌아오지 않았다.”',
-  innkeeper:'객잔 주인 “저 붉은 부채 소녀가 마지막으로 짐꾼을 봤다오.”',
-  fan:'부채 소녀 “제법이네! 짐꾼과 푸른 옷의 경공객이 갈림길로 갔어.”',
-  fork:'서쪽 냇가에서 외침이, 동쪽 숲에서 빠른 발소리가 들려요.',
-  porter:'짐꾼 “물이 불어 못 건너겠어요. 위쪽 나루에서 밧줄을 가져다주세요!”',
-  pack:'밧줄을 찾았어요! 냇가의 짐꾼에게 돌아가요.',
-  save:'짐꾼 “살려 줘서 고마워요! 지붕에서는 제 밧줄을 잡아요.”',
-  blue:'경공객 “북쪽 고개까지 쫓아와! 겨루어 이기면 이단 도약을 가르쳐 주지.”',
-  'blue-rival':'경공객 “공중에서 한 번 더 발을 굴러 봐! 저 지붕도 건널 수 있어.”',
-  eaves:'붉은 부채 자국이 끊어진 지붕을 지나 건너편 마루로 이어져요.',
-  gap:'건너편 지붕에 도착했어요. 회색 깃의 객이 무공서를 지키고 있어요.',
-};
-const nearby = (p, target) => Math.hypot(p.x - target.x, p.y - target.y);
-const reach = 34;
 
-export class WuxiaGame extends FieldGame {
-  constructor({onEvent, characterId} = {}) {
-    super(WUXIA.duration, onEvent);
-    this.characterId = characterId;
-    this.health = WUXIA.health;
-    this.flashes = WUXIA.flashes;
-    this.speed = 145;
-    this.step = 0;
-    this.route = '';
-    this.duel = null;
-    this.crossing = null;
-    this.carryingRope = false;
-    this.rescueProgress = 0;
-    this.upHeld = false;
-    Object.assign(this.player, this.currentChapter.spawn, {dir:'up'});
+function newScene(chapter){
+  return {
+    hp:100,maxHp:100,enemyHp:chapter.enemyHp,enemyMaxHp:chapter.enemyHp,enemyId:chapter.enemyId,enemyName:chapter.enemyName,
+    heroX:99,enemyX:282,heroHeight:0,enemyHeight:0,heroFacing:1,enemyFacing:-1,
+    heroVelocity:0,enemyVelocity:0,heroPose:'idle',enemyPose:'idle',heroMove:'',enemyMove:'',
+    heroAction:null,enemyAction:null,heroHurt:0,enemyHurt:0,heroSafe:0,enemySafe:0,
+    heroFlash:0,enemyFlash:0,guarding:false,enemyGuarding:false,guardAge:0,
+    heroFeedback:null,enemyFeedback:null,feedback:null,countersLanded:0,
+    projectiles:[],outcome:'',outcomeLeft:0,telegraph:'',poseLeft:0,windupDuration:0,
+    brainLeft:.60,pattern:0,bossPhase:1,time:0,upHeld:false,riseFlight:false,
+  };
+}
+function shotContact(fromX,shot,target){
+  const margin=shot.radius+target.half;
+  return Math.min(fromX,shot.x)<=target.x+margin && Math.max(fromX,shot.x)>=target.x-margin &&
+    shot.height+shot.radius>=target.low && shot.height-shot.radius<=target.high;
+}
+function meleeContact(attackerX,height,facing,move,target){
+  const forward=(target.x-attackerX)*facing;
+  return forward>0 && forward<=move.reach+target.half &&
+    height+move.high>=target.low && height+move.low<=target.high;
+}
+
+export class WuxiaGame extends FieldGame{
+  constructor({onEvent,characterId}={}){
+    super(Infinity,onEvent);
+    this.characterId=characterId;
+    this.health=WUXIA.health;
+    this.flashes=0;
+    this.speed=145;
+    this.step=0;
+    this.learnedSkills=new Set();
+    this.guardHeld=false;
+    this.training=null;
+    this.duel=null;
+    Object.assign(this.player,this.currentChapter.spawn,{dir:'up'});
   }
-
-  get currentChapter() { return WUXIA_CHAPTERS[this.room]; }
-  get spots() {
-    return this.currentChapter.spots.filter(s => {
-      if (s.route && this.route && s.route !== this.route) return false;
-      if (s.id === 'save') return this.carryingRope;
-      if (s.id === 'porter' && this.carryingRope) return false;
-      return true;
-    }).map(s => {
-      const done = s.step < this.step || (s.id === 'pack' && this.carryingRope);
-      return {...s, active:!done && s.step === this.step, done};
+  get currentChapter(){return WUXIA_CHAPTERS[this.room];}
+  get spots(){return this.currentChapter.spots.map(s=>({...s,
+    active:s.kind==='teacher'?this.step===0:!this.currentChapter.teacher||this.step>0,
+    done:s.kind==='teacher'&&this.step>0,
+  }));}
+  get target(){return this.spots.find(s=>s.active);}
+  get nearTarget(){return !!this.target&&Math.hypot(this.player.x-this.target.x,this.player.y-this.target.y)<=36;}
+  get canAct(){return !this.ended&&this.transitionLeft<=0&&(this.phase==='explore'?this.nearTarget:this.canPerform('punch'));}
+  get actionLabel(){return this.phase==='explore'?(this.target?.kind==='teacher'?'수련':'대련'):'주먹';}
+  get statusDescription(){return (this.room+1)+'장 · '+this.currentChapter.name;}
+  get prompt(){
+    if(this.messageLeft>0)return this.message;
+    if(this.phase==='training')return this.training.instruction;
+    if(this.phase==='duel')return this.duel.telegraph||'거리를 보고 기술을 골라요.';
+    return this.target ? this.target.label+(this.nearTarget?' · '+this.actionLabel:' 쪽으로 가요.') : '';
+  }
+  get availableSkills(){return WUXIA_HERO_SKILLS.filter(id=>id==='punch'||this.learnedSkills.has(id)||this.training?.skill===id);}
+  get canUseItem(){return false;}
+  flash(){return false;}
+  goRoom(){return false;}
+  cancelAction(){this.guardHeld=false;if(this.duel){this.duel.guarding=false;this.duel.upHeld=false;}}
+  beginAction(){return this.act();}
+  releaseAction(){return false;}
+  blocked(x,y){return this.currentChapter.objects.some(o=>x>o.x&&x<o.x+o.w&&y>o.y&&y<o.y+o.h);}
+  act(){
+    if(!this.canAct)return false;
+    if(this.phase!=='explore')return this.perform('punch');
+    if(this.target.kind==='teacher')this.startTraining();else this.startDuel();
+    return true;
+  }
+  enterSideView(phase){
+    this.phase=phase;
+    this.duel=newScene(this.currentChapter);
+    this.guardHeld=false;
+    this.health=WUXIA.health;
+    this.messageLeft=0;
+    this.queuedMove=null;
+    this.player.moving=false;
+  }
+  startDuel(){
+    if(this.ended)return false;
+    this.training=null;
+    this.enterSideView('duel');
+    return true;
+  }
+  startTraining(){
+    const skill=this.currentChapter.skill;
+    if(this.ended||!skill||this.learnedSkills.has(skill))return false;
+    this.enterSideView('training');
+    this.training={...drills[skill],skill,progress:0,age:0,targetX:0,targetHeight:0,guarded:false,
+      bellTouched:false,clearedWave:false,completeLeft:0,ringLeft:1.8};
+    this.duel.enemyName=this.training.targetLabel;
+    this.updateTarget(0);
+    if(skill==='rise')this.spawnRing(245);
+    return true;
+  }
+  canPerform(id){
+    const d=this.duel;
+    return !!(d&&!this.ended&&!d.outcome&&(this.phase==='duel'||this.phase==='training')&&
+      !this.training?.completeLeft&&!this.guardHeld&&!d.heroAction&&d.heroHurt<=0&&
+      (id!=='rise'||d.heroHeight===0)&&this.availableSkills.includes(id));
+  }
+  perform(id){
+    if(!this.canPerform(id))return false;
+    const d=this.duel;
+    // Only a new rising kick can connect the two parts of the bell exercise.
+    if(id==='rise'&&this.training?.skill==='rise'){
+      this.training.bellTouched=false;this.training.clearedWave=false;
+    }
+    this.beginMove('hero',id);
+    return true;
+  }
+  setGuard(held){
+    const d=this.duel;
+    if(!d||d.outcome||this.ended)return false;
+    this.guardHeld=!!held;
+    if(!held)d.guarding=false;
+    return true;
+  }
+  beginMove(side,id){
+    const d=this.duel, spec=WUXIA_MOVES[id];
+    const faster=side==='enemy'&&d.bossPhase===2?.88:1;
+    const action={id,age:0,facing:d[side+'Facing'],hit:false,spawned:false,startup:spec.startup*faster};
+    d[side+'Action']=action;d[side+'Move']=id;d[side+'Pose']='windup';
+    if(spec.lift){
+      d[side+'Height']=Math.max(d[side+'Height'],.1);d[side+'Velocity']=spec.lift;
+      if(side==='hero'&&id==='rise')d.riseFlight=true;
+    }
+    if(side==='enemy'){
+      d.windupDuration=action.startup;d.poseLeft=action.startup;d.telegraph=spec.name;
+    }
+    return action;
+  }
+  move(dt,input){
+    if(this.phase==='explore'){super.move(dt,input);return;}
+    const d=this.duel;
+    if(!d||d.outcome||this.training?.completeLeft)return;
+    d.previousHeroX=d.heroX;
+    let x=input.x||0,y=input.y||0;
+    if(this.queuedMove){
+      x ||= this.queuedMove.x; y ||= this.queuedMove.y;
+      this.queuedMove.left-=dt;if(this.queuedMove.left<=0)this.queuedMove=null;
+    }
+    if(typeof input.guard==='boolean')this.setGuard(input.guard);
+    const guarding=this.guardHeld&&!d.heroAction&&!d.heroHurt&&d.heroHeight===0;
+    d.guardAge=guarding&&d.guarding?d.guardAge+dt:0;d.guarding=guarding;
+    if(!d.heroAction)d.heroFacing=sideOf(d.heroX,d.enemyX,d.heroFacing);
+    const up=y<-.3;
+    if(up&&!d.upHeld&&!d.heroHeight&&!guarding&&!d.heroHurt&&!d.heroAction){
+      d.heroHeight=.1;d.heroVelocity=279;d.riseFlight=false;
+    }
+    d.upHeld=up;
+    const direction=Math.abs(x)>.2?Math.sign(x):0;
+    if(d.heroAction&&!d.heroHurt&&d.heroAction.id!=='rise'){
+      // A committed attack shortens the player's step, but pressing the attack
+      // button and walking forward together still approaches the opponent.
+      d.heroX=clamp(d.heroX+direction*45*dt,LEFT,RIGHT);
+    }
+    if(!d.heroAction&&!d.heroHurt){
+      if(!guarding)d.heroX=clamp(d.heroX+direction*147*dt,LEFT,RIGHT);
+      d.heroPose=guarding?'guard':d.heroHeight>0?'jump':direction?'walk':'idle';
+    }
+    if(d.heroHurt)d.heroPose='hurt';
+  }
+  body(side){
+    const d=this.duel;
+    if(this.training&&side==='enemy'){
+      const t=this.training;return {x:t.targetX,low:t.targetHeight-t.targetRadius,high:t.targetHeight+t.targetRadius,half:t.targetRadius};
+    }
+    const height=d[side+'Height'];return {x:d[side+'X'],low:height,high:height+BODY_HEIGHT,half:BODY_HALF_WIDTH};
+  }
+  separate(){
+    const d=this.duel;if(this.training)return;
+    const gap=GROUND_GAP*Math.max(0,1-Math.abs(d.heroHeight-d.enemyHeight)/34);
+    const overlap=gap-Math.abs(d.heroX-d.enemyX);
+    if(overlap<=.00001)return;
+    const side=sideOf(d.heroX,d.enemyX,d.heroFacing);
+    const heroRoom=side>0?d.heroX-LEFT:RIGHT-d.heroX, enemyRoom=side>0?RIGHT-d.enemyX:d.enemyX-LEFT;
+    const heroPush=Math.min(heroRoom,Math.max(overlap/2,overlap-enemyRoom));
+    d.heroX-=side*heroPush;d.enemyX+=side*(overlap-heroPush);
+  }
+  moveAir(side,dt){
+    const d=this.duel,key=side+'Height',v=side+'Velocity';
+    if(!d[key])return;
+    d[key]=Math.max(0,d[key]+d[v]*dt-330*dt*dt);
+    d[v]-=660*dt;
+    if(!d[key]){d[v]=0;if(side==='hero')d.riseFlight=false;}
+  }
+  enemyBrain(dt){
+    const d=this.duel,c=this.currentChapter;
+    d.bossPhase=c.enemyId==='boss'&&d.enemyHp<=c.enemyHp/2?2:1;
+    if(d.enemyAction||d.enemyHurt)return;
+    d.enemyFacing=sideOf(d.enemyX,d.heroX,d.enemyFacing);
+    const distance=Math.abs(d.heroX-d.enemyX);
+    const sequence=d.bossPhase===2?['dragonBreak','dragonWave','dragonClaw','dragonClaw']:c.enemyMoves;
+    // The first half introduces two moves; the third, armor-breaking move belongs to the second half.
+    const index=d.pattern%(c.enemyId==='boss'&&d.bossPhase===1?2:sequence.length);
+    const id=sequence[index],spec=WUXIA_MOVES[id];
+    d.brainLeft=Math.max(0,d.brainLeft-dt);
+    const wantsRange=spec.projectile?226:spec.reach+(spec.stepSpeed||0)*spec.active-4;
+    d.enemyGuarding=false;
+    if(distance>wantsRange || (d.brainLeft>0&&distance>c.range+10)){
+      d.enemyX=clamp(d.enemyX+d.enemyFacing*c.speed*dt,LEFT,RIGHT);
+      d.enemyPose='walk';
+    }else{
+      d.enemyGuarding=c.enemyId==='boss'||(c.enemyId==='iron'&&d.pattern%2===0);
+      d.enemyPose=d.enemyGuarding?'guard':'idle';
+    }
+    if(!d.brainLeft&&distance<=wantsRange+2){
+      d.pattern++;this.beginMove('enemy',id);d.enemyGuarding=!!spec.brace;
+    }
+  }
+  advanceMove(side,dt,contacts){
+    const d=this.duel,a=d[side+'Action'];
+    if(!a)return;
+    const spec=WUXIA_MOVES[a.id];const prev=a.age;a.age+=dt;
+    const end=a.startup+spec.active;
+    const active=a.age>=a.startup&&prev<end;
+    d[side+'Pose']=a.age<a.startup?'windup':a.age<end?'strike':'recover';
+    if(side==='enemy'){
+      d.poseLeft=Math.max(0,a.startup-a.age);
+      d.enemyGuarding=!!spec.brace&&a.age<end;
+      d.telegraph=a.age<a.startup?spec.name:'';
+    }
+    if(spec.stepSpeed){
+      const from=spec.lift?0:a.startup;
+      const amount=Math.max(0,Math.min(a.age,end)-Math.max(prev,from));
+      d[side+'X']=clamp(d[side+'X']+a.facing*spec.stepSpeed*amount,LEFT,RIGHT);
+    }
+    if(active&&spec.projectile&&!a.spawned){
+      a.spawned=true;
+      const shot=spec.projectile;
+      const castX=d[side+'X'];
+      d.projectiles.push({owner:side,move:a.id,castX,x:castX+a.facing*shot.originX,height:d[side+'Height']+shot.height,
+        facing:a.facing,radius:shot.radius,speed:shot.speed,age:0});
+    }
+    if(active&&!a.hit&&!spec.projectile&&meleeContact(d[side+'X'],d[side+'Height'],a.facing,spec,this.body(rivalOf(side)))){
+      a.hit=true;contacts.push({side,id:a.id,facing:a.facing});
+    }
+    if(a.age>=end+spec.recovery){
+      d[side+'Action']=null;d[side+'Move']='';d[side+'Pose']='idle';
+      if(side==='enemy'){d.enemyGuarding=false;d.brainLeft=this.currentChapter.pause*(d.bossPhase===2?.72:1);}
+    }
+  }
+  stepShots(dt,contacts){
+    const d=this.duel;
+    d.projectiles=d.projectiles.filter(p=>{
+      // Cover the extending arm on release, then the full flight segment each frame.
+      const first=p.age===0&&p.castX!==undefined;
+      const prev=first?p.castX+p.facing*19:p.x;
+      p.x+=p.facing*p.speed*dt;p.age+=dt;
+      if(p.move==='trainingRing'){
+        if(d.riseFlight&&d.heroHeight>16&&(prev-(d.previousHeroX??d.heroX))*(p.x-d.heroX)<=0)this.training.clearedWave=true;
+        if(shotContact(prev,p,this.body('hero'))){
+          this.showHit('hero','다시 도전',0);return false;
+        }
+      }else{
+        const target=this.body(rivalOf(p.owner));
+        const inFront=p.castX===undefined||(target.x-p.castX)*p.facing>0;
+        if(inFront&&shotContact(prev,p,target)){
+          contacts.push({side:p.owner,id:p.move,facing:p.facing,projectile:true});return false;
+        }
+      }
+      return p.x>=LEFT-30&&p.x<=RIGHT+30&&p.age<4;
     });
   }
-  get target() {
-    const active = this.spots.filter(s => s.active);
-    return active.sort((a,b) => nearby(this.player,a) - nearby(this.player,b))[0];
+  showHit(target,label,amount,flags={}){
+    const d=this.duel;
+    const hit={target,label,amount,duration:.78,left:.78};
+    if(this.training&&target==='enemy'){hit.x=this.training.targetX;hit.height=this.training.targetHeight;}
+    d[target+'Feedback']=hit;d.feedback=hit;
+    this.onEvent({type:'wuxiaHit',target,label,amount,parried:!!flags.parried,counter:!!flags.counter});
   }
-  get nearTarget() { return !!this.target && nearby(this.player, this.target) <= reach; }
-  get choice() { return this.target?.route === 'chase' ? 1 : 0; }
-  get canMove() {
-    return super.canMove && (this.phase === 'explore' || this.phase === 'choice' ||
-      (this.phase === 'duel' && !this.duel?.outcome));
-  }
-  get canAct() {
-    if (!this.canMove) return false;
-    if (this.phase === 'duel') return !this.duel.attackLeft && !this.duel.hurtLeft;
-    return this.nearTarget;
-  }
-  get actionLabel() {
-    if (this.phase === 'duel') return this.duel.heroHeight > 0 ? '공중 공격' : '공격';
-    if (this.target?.kind === 'duelist') return '대련';
-    if (this.target?.id === 'gap') return '건너기';
-    if (this.target?.id === 'save') return '구조';
-    return ['npc','rescue','chase'].includes(this.target?.kind) ? '대화' : '조사';
-  }
-  get canUseItem() {
-    return this.phase === 'duel' && this.room === 2 && !!this.route && this.flashes > 0 &&
-      !this.ended && !this.duel.outcome && this.duel.hurtLeft === 0;
-  }
-  get itemKind() { return this.route === 'chase' ? 'wuxiaLeap' : this.route === 'rescue' ? 'wuxiaRope' : 'wuxiaBook'; }
-  get itemLabel() { return this.route === 'rescue' ? '밧줄' : this.route === 'chase' ? '이단 도약' : '강호의 인연'; }
-  get itemTip() {
-    if (!this.route) return '갈림길에서 만난 인물이 마지막 대련을 도와줘요.';
-    return this.route === 'rescue' ? '마지막 대련에서 상대의 움직임을 잠시 묶어요 · 1회' :
-      '마지막 대련에서 공중 도약 후 더 강하게 공격해요 · 1회';
-  }
-  get prompt() {
-    if (this.messageLeft > 0) return this.message;
-    if (this.phase === 'duel') return this.duel.telegraph;
-    if (this.phase === 'rescuing') return '밧줄을 잡은 짐꾼이 물 밖으로 올라와요!';
-    if (this.phase === 'crossing') return this.route === 'rescue' ? '짐꾼이 건넨 밧줄을 잡았어요!' : '허공을 다시 딛고 건너요!';
-    if (this.phase === 'choice') return '서쪽 짐꾼을 돕거나 동쪽의 푸른 옷 인물을 따라가요.';
-    return this.target ? this.target.label + (this.nearTarget ? ' · '+this.actionLabel : ' 쪽으로 가요.') : '';
-  }
-  get statusDescription() { return (this.room + 1) + '장 · ' + this.currentChapter.name; }
-
-  goRoom() { return false; }
-  cancelAction() { this.upHeld = false; }
-  beginAction() { return this.act(); }
-  releaseAction() { return false; }
-
-  blocked(x,y) {
-    return this.currentChapter.objects.some(o => x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h);
-  }
-
-  move(dt,input) {
-    if (this.phase === 'duel') {
-      let {x=0,y=0} = input;
-      if (this.queuedMove) {
-        x ||= this.queuedMove.x; y ||= this.queuedMove.y;
-        this.queuedMove.left -= dt;
-        if (this.queuedMove.left <= 0) this.queuedMove = null;
-      }
-      this.moveFighter(dt,x,y);
+  resolveHit({side,id,facing}){
+    const d=this.duel,target=rivalOf(side),spec=WUXIA_MOVES[id];
+    if(d[target+'Safe']>0)return;
+    const blocker=target==='hero'?d.guarding:d.enemyGuarding;
+    const blocked=blocker&&d[target+'Facing']===-facing&&!spec.guardBreak;
+    const parried=blocked&&target==='hero'&&d.guardAge<=.24;
+    const damage=blocked?(parried||target==='enemy'?0:Math.min(3,Math.ceil(spec.damage/6))):spec.damage;
+    const hpKey=target==='hero'?'hp':'enemyHp', actual=Math.min(d[hpKey],damage);
+    const counter=side==='hero'&&!blocked&&d.enemyPose==='recover';
+    d[hpKey]-=actual;this.health=d.hp;
+    let label=blocked?(parried?'받아내기':'방어'):spec.name;
+    if(!blocked&&blocker&&spec.guardBreak)label='방어 격파';
+    if(counter)d.countersLanded++;
+    this.showHit(target,label,actual,{parried,counter});
+    if(blocked){
+      if(parried)d.heroSafe=.18;
       return;
     }
-    if (this.phase === 'crossing' || this.phase === 'rescuing') return;
-    if (this.phase === 'explore' && this.room === 2 && this.step === 1 &&
-        (input.y < 0 || this.queuedMove?.y < 0) && this.nearTarget && this.canMove) {
-      this.startCrossing();
-      return;
-    }
-    super.move(dt,input);
-  }
-
-  act() {
-    if (!this.canAct) return false;
-    if (this.phase === 'duel') {
-      const d = this.duel;
-      d.airAttack = d.heroHeight > 0;
-      d.attackLeft = d.airAttack ? .44 : .38;
-      d.hitPending = true;
-      d.heroPose = d.airAttack ? 'airAttack' : 'attack';
-      d.guarding = false;
-      return true;
-    }
-    const target = this.target;
-    if (target.kind === 'duelist') this.startDuel(target);
-    else if (target.id === 'gap') this.startCrossing();
-    else if (target.id === 'pack') {
-      this.carryingRope = true;
-      this.say(story.pack,3.5);
-    } else if (target.id === 'save') {
-      this.phase = 'rescuing';
-      this.rescueProgress = 0;
-      this.queuedMove = null;
-      this.player.moving = false;
-      this.messageLeft = 0;
-    } else {
-      if (this.phase === 'choice') this.route = target.route;
-      this.collect(target);
-    }
-    return true;
-  }
-
-  collect(target) {
-    const source = this.room * 3 + this.step + 1;
-    this.step++;
-    this.award(source,target.x,target.y);
-    if (this.ended) return;
-    if (this.step === 3) {
-      const next = this.room + 1;
-      super.goRoom(next);
-      this.duel = null;
-      this.step = 0;
-      this.phase = 'explore';
-      Object.assign(this.player, this.currentChapter.spawn);
-    } else {
-      this.phase = this.room === 1 && this.step === 1 ? 'choice' : 'explore';
-    }
-    this.say(story[target.id] || target.label,3.5);
-  }
-
-  startCrossing() {
-    this.phase = 'crossing';
-    this.queuedMove = null;
-    this.crossing = {route:this.route, progress:0, startX:this.player.x, startY:this.player.y,
-      endX:205, endY:278, height:0};
-    this.player.dir = 'up';
-    this.player.moving = false;
-    this.messageLeft = 0;
-  }
-
-  startDuel(target) {
-    const enemyHealth = {fan:4, 'blue-rival':2, roof:6}[target.id];
-    this.phase = 'duel';
-    this.health = WUXIA.health;
-    this.player.moving = false;
-    this.queuedMove = null;
-    this.upHeld = false;
-    this.messageLeft = 0;
-    this.duel = {
-      enemyId:target.id, enemyName:target.label, heroX:103, enemyX:277, heroFacing:1, enemyFacing:-1,
-      hp:this.health, maxHp:WUXIA.health, enemyHp:enemyHealth, enemyMaxHp:enemyHealth,
-      heroHeight:0, velocity:0, heroPose:'idle', enemyPose:'approach', poseLeft:.45, move:'', telegraph:'',
-      attackLeft:0, hurtLeft:0, invulnerable:0, hitPending:false, hitPlayer:false, airAttack:false,
-      boosted:false, guarding:false, moveIndex:0, outcome:'', outcomeLeft:0,
-    };
-  }
-
-  jump(boost = false) {
-    const d = this.duel;
-    if (d.outcome || d.hurtLeft > 0 || (!boost && d.heroHeight > 0)) return false;
-    d.velocity = boost ? 231 : 257;
-    d.heroHeight = Math.max(1,d.heroHeight);
-    d.boosted = boost;
-    d.heroPose = 'jump';
-    return true;
-  }
-
-  flash() {
-    if (!this.canUseItem) return false;
-    const d = this.duel;
-    if (this.route === 'chase' && d.heroHeight <= 0) {
-      this.jump();
-      this.say('공중에서 이단 도약을 한 번 더 눌러요.',1.1);
-      return true;
-    }
-    this.flashes--;
-    if (this.route === 'chase') {
-      this.jump(true);
-      this.say('이단 도약! 공중 공격을 눌러요.',1);
-    } else {
-      d.enemyPose = 'hurt';
-      d.poseLeft = 2.3;
-      d.telegraph = '';
-      this.say('밧줄에 걸렸어요! 지금 가까이 가서 공격해요.',1.3);
-    }
-    return true;
-  }
-
-  moveFighter(dt,x,y) {
-    const d = this.duel;
-    if (d.outcome) return;
-    const up = y < -.35;
-    if (up && !this.upHeld) this.jump();
-    this.upHeld = up;
-    const facing = Math.sign(d.enemyX - d.heroX) || d.heroFacing;
-    d.heroFacing = facing;
-    d.enemyFacing = -facing;
-    const direction = Math.abs(x) > .2 ? Math.sign(x) : 0;
-    d.guarding = direction === -facing && d.heroHeight === 0 && !d.attackLeft && !d.hurtLeft;
-    const speed = d.guarding ? 85 : d.attackLeft ? 62 : 152;
-    if (!d.hurtLeft) {
-      const proposed = clamp(d.heroX + direction * speed * dt,21,369);
-      // Hopping over the other fighter is possible, walking through is not.
-      if (d.heroHeight >= 23 || direction !== facing || Math.abs(proposed - d.enemyX) >= 23) {
-        d.heroX = proposed;
+    d[target+'Flash']=.18;
+    d[target+'Safe']=target==='hero'?.48:.18;
+    d[target+'X']=clamp(d[target+'X']+facing*(spec.guardBreak?9:4),LEFT,RIGHT);
+    // Enemy tells run to completion through light hits. Breaking a braced enemy
+    // interrupts the attack; on recovery the next tell starts independently.
+    if(target==='hero'||!d.enemyAction||(spec.guardBreak&&blocker)){
+      d[target+'Hurt']=target==='hero'?.28:.24;
+      d[target+'Action']=null;d[target+'Move']='';d[target+'Pose']='hurt';
+      if(target==='enemy'){
+        d.enemyGuarding=false;d.telegraph='';
+        if(spec.guardBreak&&blocker)d.brainLeft=.18;
       }
     }
-    if (d.heroHeight > 0) {
-      d.heroHeight = Math.max(0, d.heroHeight + d.velocity * dt - 330 * dt * dt);
-      d.velocity -= 660 * dt;
-      if (!d.heroHeight) {
-        d.velocity = 0;
-        d.boosted = false;
-      }
-    }
-    if (d.hurtLeft) d.heroPose = 'hurt';
-    else if (d.attackLeft) d.heroPose = d.airAttack ? 'airAttack' : 'attack';
-    else if (d.heroHeight > 0) d.heroPose = 'jump';
-    else if (d.guarding) d.heroPose = 'guard';
-    else d.heroPose = direction ? 'walk' : 'idle';
   }
-
-  finishDuel(won) {
-    const d = this.duel;
-    d.outcome = won ? 'won' : 'lost';
-    d.outcomeLeft = .78;
-    d.telegraph = '';
-    if (won) d.enemyPose = 'hurt';
-    else d.heroPose = 'hurt';
-    this.say(won ? '승리! 상대가 길을 열어 주었어요.' : '대련에서 졌어요. 지금까지 얻은 단서를 챙겨요.',1.1);
+  updateTarget(dt){
+    const t=this.training,d=this.duel;t.age+=dt;
+    if(t.skill==='kick'){
+      t.targetX=224+Math.sin(t.age*2.5)*31;t.targetHeight=34+4*(1-Math.cos(t.age*5));
+    }else if(t.skill==='wave'){
+      t.targetX=(t.progress?308:226)+Math.sin(t.age*1.7)*11;t.targetHeight=37+Math.sin(t.age*3)*3;
+    }else if(t.skill==='rise'){
+      t.targetX=226;t.targetHeight=79;
+      t.ringLeft-=dt;
+      if(t.ringLeft<=0){this.spawnRing(288);t.ringLeft=1.85;}
+    }else{
+      t.targetX=238;t.targetHeight=45;t.guarded=(t.age%2.65)<1.65;
+    }
+    d.enemyX=t.targetX;d.enemyGuarding=t.guarded;d.enemyPose=t.guarded?'guard':'idle';
   }
-
-  hitEnemy() {
-    const d = this.duel;
-    d.hitPending = false;
-    const distance = Math.abs(d.heroX - d.enemyX);
-    const range = d.boosted ? 105 : d.airAttack ? 77 : 65;
-    if (distance > range || (!d.boosted && d.heroHeight > 78)) return;
-    const damage = d.boosted ? 3 : d.airAttack ? 2 : 1;
-    d.enemyHp = Math.max(0,d.enemyHp - damage);
-    d.enemyX = clamp(d.enemyX + d.heroFacing * (d.airAttack ? 8 : 4),21,369);
-    d.enemyFlash = .15;
-    if (!d.enemyHp) this.finishDuel(true);
+  spawnRing(x){
+    this.duel.projectiles.push({owner:'enemy',move:'trainingRing',x,height:9,radius:8,facing:-1,speed:139,age:0});
   }
-
-  hitHero() {
-    const d = this.duel, strike = attacks[d.move];
-    if (d.hitPlayer || d.invulnerable || Math.abs(d.heroX - d.enemyX) > strike.range) return;
-    if (d.heroHeight > (d.move === 'sweep' ? 16 : 29) && d.move !== 'overhead') return;
-    d.hitPlayer = true;
-    if (d.guarding) {
-      this.say('막았어요! 틈이 생기면 공격해요.',.75);
-      return;
+  trainingHit(hit){
+    const t=this.training,d=this.duel;
+    if(hit.side!=='hero'||t.completeLeft)return;
+    if(hit.id!==t.skill){this.showHit('enemy',t.guarded?'막힘':'배울 기술을 써요',0);return;}
+    if(t.skill==='break'&&!t.guarded){this.showHit('enemy','방패가 닫힐 때',0);return;}
+    if(t.skill==='wave'&&!hit.projectile)return;
+    if(t.skill==='rise'){
+      if(d.heroHeight<=0||!d.riseFlight)return;
+      t.bellTouched=true;
+      if(!t.clearedWave){this.showHit('enemy','종이 울려요',0);return;}
     }
-    d.hp = Math.max(0,d.hp - 1);
-    this.health = d.hp;
-    d.hurtLeft = .24;
-    d.invulnerable = .85;
-    d.hitPending = false;
-    d.attackLeft = 0;
-    d.heroX = clamp(d.heroX - d.heroFacing * 13,21,369);
-    d.heroPose = 'hurt';
-    if (!d.hp) this.finishDuel(false);
+    this.completeRep();
   }
-
-  tickEnemy(dt) {
-    const d = this.duel;
-    d.poseLeft = Math.max(0,d.poseLeft - dt);
-    const direction = Math.sign(d.heroX - d.enemyX) || d.enemyFacing;
-    d.enemyFacing = direction;
-    const distance = Math.abs(d.heroX - d.enemyX);
-    if (d.enemyPose === 'approach') {
-      const boss = d.enemyId === 'roof';
-      const spacing = boss ? 85 : 62;
-      if (distance > spacing) {
-        const speed = boss ? 92 : 78;
-        d.enemyX = clamp(d.enemyX + direction * Math.min(speed * dt,distance - spacing),21,369);
-      }
-      if (d.poseLeft <= 0 && distance <= 95) {
-        const sequence = patterns[d.enemyId];
-        d.move = sequence[d.moveIndex++ % sequence.length];
-        d.enemyPose = 'windup';
-        d.telegraph = attacks[d.move].warning;
-        d.poseLeft = attacks[d.move].windup;
-      }
-      return;
+  completeRep(){
+    const t=this.training;
+    if(t.completeLeft)return;
+    t.progress++;
+    t.lastRepAt=t.age;
+    this.showHit('enemy',t.skill==='break'?'방패 격파':'명중',WUXIA_MOVES[t.skill].damage);
+    if(t.progress>=t.required){
+      t.completeLeft=.8;this.say(WUXIA_MOVES[t.skill].name+' 수련 성공!',.8);
+    }else this.updateTarget(0);
+  }
+  finishTraining(){
+    const t=this.training,teacher=this.currentChapter.spots[0];
+    this.learnedSkills.add(t.skill);
+    this.award(this.room*2+1,teacher.x,teacher.y);
+    this.step=1;this.phase='explore';this.training=null;this.duel=null;this.guardHeld=false;
+    this.say(WUXIA_MOVES[t.skill].name+' 수련을 마쳤어요. '+this.currentChapter.enemyName+'에게 가요.',1.9);
+  }
+  endExchange(){
+    const d=this.duel;
+    d.outcome=d.hp===0?(d.enemyHp===0?'draw':'lost'):'won';
+    d.outcomeLeft=1.55;d.telegraph='';
+    this.guardHeld=false;d.guarding=false;d.enemyGuarding=false;
+    if(d.hp===0)d.heroPose='hurt';
+    if(d.enemyHp===0)d.enemyPose='hurt';
+    this.say(d.outcome==='won'?'대련에서 이겼어요!':d.outcome==='draw'?'동시에 쓰러졌어요. 다시 겨뤄요.':'대련을 마쳤어요.',1.55);
+  }
+  finishExchange(){
+    const d=this.duel;
+    if(d.outcome==='draw'){this.startDuel();return;}
+    if(d.outcome==='lost'){this.finish(false);return;}
+    const spot=this.currentChapter.spots.at(-1);
+    this.award(Math.min(this.room*2+2,9),spot.x,spot.y);
+    if(this.ended)return;
+    if(this.room===4){this.finish(true);return;}
+    this.room++;this.step=this.currentChapter.teacher?0:1;
+    this.duel=null;this.guardHeld=false;this.phase='explore';this.transitionLeft=.25;this.queuedMove=null;
+    Object.assign(this.player,this.currentChapter.spawn,{dir:'up',moving:false});
+    this.onEvent({type:'fieldRoom',room:this.room});
+    this.say(this.currentChapter.name+'에 도착했어요.',1.5);
+  }
+  tick(dt){
+    const d=this.duel;
+    if(!d||this.ended)return;
+    for(const hit of [d.heroFeedback,d.enemyFeedback])if(hit)hit.left=Math.max(0,hit.left-dt);
+    if(d.outcome){d.outcomeLeft-=dt;if(d.outcomeLeft<=0)this.finishExchange();return;}
+    if(this.training?.completeLeft){this.training.completeLeft-=dt;if(this.training.completeLeft<=0)this.finishTraining();return;}
+    d.time+=dt;
+    for(const s of ['hero','enemy']){
+      for(const key of ['Hurt','Safe','Flash'])d[s+key]=Math.max(0,d[s+key]-dt);
+      this.moveAir(s,dt);
     }
-    if (d.enemyPose === 'windup' && !d.poseLeft) {
-      d.enemyPose = 'strike';
-      d.poseLeft = .24;
-      d.telegraph = '';
-      d.hitPlayer = false;
-      d.strikeFacing = d.enemyFacing;
-    }
-    if (d.enemyPose === 'strike') {
-      if (d.move === 'rush' && distance > 24 && direction === d.strikeFacing) {
-        d.enemyX = clamp(d.enemyX + direction * Math.min(150 * dt,distance - 24),21,369);
-      }
-      this.hitHero();
-      if (!d.poseLeft && !d.outcome) {
-        d.enemyPose = 'recover';
-        d.poseLeft = attacks[d.move].recovery;
-      }
-      return;
-    }
-    if (d.enemyPose === 'recover' && d.enemyId === 'roof' && d.move === 'rush' && distance < 90) {
-      d.enemyX = clamp(d.enemyX - direction * Math.min(98 * dt,90 - distance),21,369);
-    }
-    if ((d.enemyPose === 'recover' || d.enemyPose === 'hurt') && !d.poseLeft) {
-      d.enemyPose = 'approach';
-      d.poseLeft = .27;
+    if(this.training)this.updateTarget(dt);else this.enemyBrain(dt);
+    this.separate();
+    const contacts=[];
+    this.advanceMove('hero',dt,contacts);this.advanceMove('enemy',dt,contacts);
+    this.stepShots(dt,contacts);
+    if(this.training){
+      for(const hit of contacts)this.trainingHit(hit);
+      const t=this.training;
+      if(t.skill==='rise'&&t.bellTouched&&t.clearedWave&&!t.completeLeft)this.completeRep();
+    }else{
+      // Collect both active hitboxes first so simultaneous hits never disappear
+      // simply because the hero or enemy is iterated first.
+      for(const hit of contacts)this.resolveHit(hit);
+      if(d.hp===0||d.enemyHp===0)this.endExchange();
+      this.separate();
     }
   }
-
-  tick(dt) {
-    if (this.phase === 'rescuing') {
-      this.rescueProgress = Math.min(1,this.rescueProgress + dt / 1.15);
-      if (this.rescueProgress >= 1) this.collect(this.target);
-      return;
-    }
-    if (this.phase === 'crossing') {
-      const c = this.crossing;
-      c.progress = Math.min(1, c.progress + dt / 1.25);
-      const t = c.progress;
-      this.player.x = c.startX + (c.endX - c.startX) * t;
-      this.player.y = c.startY + (c.endY - c.startY) * t;
-      if (c.route === 'rescue') c.height = 8 * Math.sin(Math.PI * t);
-      else if (t < .45) c.height = 26 * Math.sin(Math.PI * t / .67);
-      else c.height = 22 * (1 - (t - .45) / .55) + 25 * Math.sin(Math.PI * (t - .45) / .55);
-      if (t >= 1) {
-        this.crossing = null;
-        this.collect(this.target);
-      }
-      return;
-    }
-    if (this.phase !== 'duel') return;
-    const d = this.duel;
-    if (d.outcome) {
-      d.outcomeLeft -= dt;
-      if (d.outcomeLeft <= 0) {
-        if (d.outcome === 'won') this.collect(this.target);
-        else this.finish(false);
-      }
-      return;
-    }
-    d.invulnerable = Math.max(0,d.invulnerable - dt);
-    d.hurtLeft = Math.max(0,d.hurtLeft - dt);
-    d.enemyFlash = Math.max(0,(d.enemyFlash || 0) - dt);
-    if (d.attackLeft > 0) {
-      d.attackLeft = Math.max(0,d.attackLeft - dt);
-      if (d.hitPending && d.attackLeft < (d.airAttack ? .34 : .29)) this.hitEnemy();
-    }
-    if (!d.outcome) this.tickEnemy(dt);
-  }
-
-  restoreResult(record) {
+  restoreResult(record){
     super.restoreResult(record);
-    this.route = ['rescue','chase'].includes(record.route) ? record.route : '';
-    this.health = clamp(record.health ?? WUXIA.health,0,WUXIA.health);
-    this.step = clamp(this.banked.size - this.room * 3,0,3);
-    this.crossing = null;
-    this.duel = null;
+    this.room=clamp(record.room??0,0,4);
+    this.health=clamp(record.health??100,0,100);
+    this.flashes=0;
+    this.learnedSkills=new Set(WUXIA_CHAPTERS.slice(0,4).filter((c,i)=>this.clueSources.has(i*2+1)).map(c=>c.skill));
+    this.step=this.currentChapter.teacher&&!this.learnedSkills.has(this.currentChapter.skill)?0:1;
+    this.training=null;this.duel=null;
   }
 }

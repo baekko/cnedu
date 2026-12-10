@@ -9,6 +9,7 @@ import {normalizeCityPlan as normalizeLegacyCityPlan} from './cityhall-legacy.js
 import {legacySources,normalizeClueRewards,restoreSources} from './clue-order.js';
 import {PHOTO} from './photo-core.js';
 import {AIRPORT} from './airport-game.js';
+import {WUXIA,WUXIA_CHAPTERS} from './wuxia-core.js';
 import {MATH,normalizeMathPlan} from './math-core.js';
 import {OBSERVATORY,normalizeObservatoryPlan} from './observatory-core.js';
 import {DETECTIVE} from './detective-core.js';
@@ -132,10 +133,19 @@ export function readMonasteryRecord(data={}){return {...readMuseumRecord(data),c
 export function readFieldRecord(data={},duration=100,maxFlashes=2){return {...readMuseumRecord(data),elapsed:Math.max(0,Math.min(duration,Number(data.elapsed)||0)),room:Math.max(0,Math.min(2,Math.floor(Number(data.room)||0))),flashes:Number.isFinite(Number(data.flashes))?Math.max(0,Math.min(maxFlashes,Math.floor(Number(data.flashes)))):maxFlashes};}
 
 function readWuxiaRecord(data){
- const record=readFieldRecord(data,Infinity,1);
- record.route=['rescue','chase'].includes(data.route)?data.route:null;
- if(Number.isInteger(data.health))record.health=Math.max(0,Math.min(5,data.health));
- else if(record.phase==='result'&&!record.survived)record.health=0;
+ const modern=data.edition==='five-schools';
+ const record=readFieldRecord(data,Infinity,modern?0:1);
+ if(modern){
+  record.edition='five-schools';
+  record.room=Math.max(0,Math.min(WUXIA_CHAPTERS.length-1,Math.floor(Number(data.room)||0)));
+ }else record.route=['rescue','chase'].includes(data.route)?data.route:null;
+ // Bookshop records originally stored health in five steps.
+ const savedMax=data.healthMax===WUXIA.health?WUXIA.health:5;
+ record.healthMax=WUXIA.health;
+ if(Number.isInteger(data.health)){
+  const savedHealth=Math.max(0,Math.min(savedMax,data.health));
+  record.health=Math.round(savedHealth*WUXIA.health/savedMax);
+ }else record.health=record.phase==='result'&&!record.survived?0:WUXIA.health;
  return record;
 }
 
