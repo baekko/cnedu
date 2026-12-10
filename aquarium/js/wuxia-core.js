@@ -2,10 +2,11 @@ import {FieldGame,clamp} from './field-base.js';
 import {CLUE_PUZZLES} from './clue-puzzles.js';
 import {WUXIA_CHAPTERS,WUXIA_MOVES,WUXIA_HERO_SKILLS} from './wuxia-moves.js';
 import {isWuxiaWalkable} from './wuxia-walkmap.js';
+import {restoreSources} from './clue-order.js';
 export {WUXIA_CHAPTERS} from './wuxia-moves.js';
 
 export const WUXIA = Object.freeze({
-  duration:Infinity, health:100, flashes:0,
+  duration:Infinity, health:100, flashes:0, endingDuration:8,
   answer:CLUE_PUZZLES.wuxia.answer, hints:CLUE_PUZZLES.wuxia.hints,
 });
 const LEFT=20, RIGHT=370, GROUND_GAP=54, BODY_HALF_WIDTH=12, BODY_HEIGHT=57;
@@ -128,6 +129,7 @@ export class WuxiaGame extends FieldGame{
     this.guardHeld=false;
     this.training=null;
     this.duel=null;
+    this.ending=null;
     Object.assign(this.player,this.currentChapter.spawn,{dir:'up'});
   }
   get currentChapter(){return WUXIA_CHAPTERS[this.room];}
@@ -137,13 +139,13 @@ export class WuxiaGame extends FieldGame{
   }));}
   get target(){return this.spots.find(s=>s.active);}
   get nearTarget(){return !!this.target&&Math.hypot(this.player.x-this.target.x,this.player.y-this.target.y)<=36;}
-  get canMove(){return this.phase!=='prefight'&&!this.duel?.outcome&&super.canMove;}
+  get canMove(){return this.phase!=='prefight'&&!this.ending&&!this.duel?.outcome&&super.canMove;}
   get opponentLine(){return openingLines[this.currentChapter.enemyId];}
   get canAct(){return !this.ended&&this.transitionLeft<=0&&(this.phase==='explore'?this.nearTarget:this.canPerform('punch'));}
   get actionLabel(){if(this.phase==='prefight')return '대련 시작';return this.phase==='explore'?(this.target?.kind==='teacher'?'수련':'대련'):'주먹';}
   get statusDescription(){return (this.room+1)+'장 · '+this.currentChapter.name;}
   get prompt(){
-    if(this.phase==='prefight')return '';
+    if(this.phase==='prefight'||this.ending)return '';
     if(this.messageLeft>0)return this.message;
     if(this.phase==='training')return this.training.instruction;
     if(this.phase==='duel')return this.duel.telegraph||'거리를 보고 기술을 골라요.';
@@ -177,6 +179,7 @@ export class WuxiaGame extends FieldGame{
     this.player.moving=false;
   }
   beginDuelIntro(){
+    if(this.ended||this.ending)return false;
     this.phase='prefight';
     this.health=WUXIA.health;
     this.training=null;this.duel=null;this.guardHeld=false;
@@ -187,7 +190,7 @@ export class WuxiaGame extends FieldGame{
     return this.startDuel();
   }
   startDuel(){
-    if(this.ended)return false;
+    if(this.ended||this.ending)return false;
     this.training=null;
     this.enterSideView('duel');
     return true;
@@ -262,8 +265,20 @@ export class WuxiaGame extends FieldGame{
     return action;
   }
   update(dt,input={}){
-    if(this.phase==='prefight'||!Number.isFinite(dt))return;
-    if(this.phase!=='duel'||this.duel?.outcome){super.update(dt,input);return;}
+    if(this.ended||this.phase==='prefight'||!Number.isFinite(dt)||dt<=1e-8)return;
+    if(this.phase==='ending'){
+      this.ending.age=Math.min(this.ending.duration,this.ending.age+dt);
+      if(this.ending.age>=this.ending.duration-1e-8)this.completeEnding();
+      return;
+    }
+    if(this.phase!=='duel'){super.update(dt,input);return;}
+    if(this.duel.outcome){
+      const hold=Math.min(dt,this.duel.outcomeLeft);
+      if(hold>1e-8)super.update(hold,input);
+      else this.finishExchange();
+      if(dt-hold>1e-8)this.update(dt-hold,input);
+      return;
+    }
     let left=dt;
     while(left>1e-8&&!this.ended&&this.phase==='duel'&&!this.duel.outcome){
       this.move(0,input);
@@ -274,7 +289,7 @@ export class WuxiaGame extends FieldGame{
       this.combatSlice=null;
       left-=slice.dt;
     }
-    if(left>1e-8&&this.phase!=='prefight')super.update(left,input);
+    if(left>1e-8)this.update(left,input);
   }
   nextCombatSlice(limit,input){
     const d=this.duel;
@@ -672,17 +687,40 @@ export class WuxiaGame extends FieldGame{
   }
   finishExchange(){
     const d=this.duel;
+    if(this.phase!=='duel'||!d?.outcome)return;
     if(d.outcome==='draw'){this.beginDuelIntro();return;}
     if(d.outcome==='lost'){this.finish(false);return;}
     const spot=this.currentChapter.spots.at(-1);
-    this.award(Math.min(this.room*2+2,9),spot.x,spot.y);
+    if(this.room===WUXIA_CHAPTERS.length-1){
+      this.beginEnding();
+      this.award(9,spot.x,spot.y);
+      this.onEvent({type:'wuxiaEnding'});
+      return;
+    }
+    this.award(this.room*2+2,spot.x,spot.y);
     if(this.ended)return;
-    if(this.room===4){this.finish(true);return;}
     this.room++;this.step=this.currentChapter.teacher?0:1;
     this.duel=null;this.guardHeld=false;this.phase='explore';this.transitionLeft=.25;this.queuedMove=null;
     Object.assign(this.player,this.currentChapter.spawn,{dir:'up',moving:false});
     this.onEvent({type:'fieldRoom',room:this.room});
     this.say(this.currentChapter.name+'에 도착했어요.',1.5);
+  }
+  beginEnding(age=0){
+    this.phase='ending';
+    this.ending={age:clamp(age,0,WUXIA.endingDuration),duration:WUXIA.endingDuration};
+    this.duel=null;this.training=null;this.guardHeld=false;this.queuedMove=null;
+    this.player.moving=false;this.messageLeft=0;
+  }
+  finish(survived=true){
+    // FieldGame's ninth-card award normally ends the run immediately. The
+    // boss has already earned that card, but its ending still has to play.
+    if(this.phase!=='ending')super.finish(survived);
+  }
+  completeEnding(){
+    if(this.phase!=='ending'||this.ended)return false;
+    this.ending.age=this.ending.duration;
+    super.finish(true);
+    return true;
   }
   tick(dt){
     if(this.phase==='explore'&&this.canMove&&this.target?.kind==='duelist'&&this.nearTarget){
@@ -726,5 +764,14 @@ export class WuxiaGame extends FieldGame{
     this.learnedSkills=new Set(WUXIA_CHAPTERS.slice(0,4).filter((c,i)=>this.clueSources.has(i*2+1)).map(c=>c.skill));
     this.step=this.currentChapter.teacher&&!this.learnedSkills.has(this.currentChapter.skill)?0:1;
     this.training=null;this.duel=null;
+    this.ending=this.room===WUXIA_CHAPTERS.length-1&&record.survived===true&&this.clueSources.has(9)?
+      {age:WUXIA.endingDuration,duration:WUXIA.endingDuration}:null;
+  }
+  restoreEnding(record){
+    if(record?.phase!=='ending'||record.room!==WUXIA_CHAPTERS.length-1||!restoreSources(record).has(9))return false;
+    this.restoreResult(record);
+    this.ended=false;
+    this.beginEnding(Number.isFinite(record.endingAge)?record.endingAge:0);
+    return true;
   }
 }

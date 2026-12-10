@@ -137,7 +137,12 @@ function readWuxiaRecord(data){
  const record=readFieldRecord(data,Infinity,modern?0:1);
  if(modern){
   record.edition='five-schools';
-  record.room=Math.max(0,Math.min(WUXIA_CHAPTERS.length-1,Math.floor(Number(data.room)||0)));
+  const finalRoom=WUXIA_CHAPTERS.length-1;
+  record.room=Math.max(0,Math.min(finalRoom,Math.floor(Number(data.room)||0)));
+  if(data.phase==='ending'&&data.room===finalRoom&&record.survived&&record.clues.length===9&&record.clueSources.includes(9)){
+   record.phase='ending';
+   if(Number.isFinite(data.endingAge))record.endingAge=Math.max(0,Math.min(WUXIA.endingDuration,data.endingAge));
+  }
  }else record.route=['rescue','chase'].includes(data.route)?data.route:null;
  // Bookshop records originally stored health in five steps.
  const savedMax=data.healthMax===WUXIA.health?WUXIA.health:5;

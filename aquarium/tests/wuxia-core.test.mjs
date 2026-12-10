@@ -202,6 +202,7 @@ test('result restore preserves room five and the earlier earned rewards after a 
     clues,clueSources:[1,2,3,4,5,6,7,8],clueRule:'count-v1',flashes:0,survived:false});
   assert.equal(game.ended,true);
   assert.equal(game.room,4);
+  assert.equal(game.ending,null);
   assert.deepEqual([...game.banked],clues);
   assert.equal(game.health,0);
   game.update(20);
@@ -320,6 +321,10 @@ test('all five places can be completed using the same movement and action contro
       game.update(scene.outcomeDuration+.30);
       assert.equal(game.banked.size,Math.min(room*2+2,9));
     }
+    assert.equal(game.phase,'ending');
+    assert.equal(game.ended,false);
+    assert.ok(!events.some(e=>e.type==='end'));
+    game.update(game.ending.duration-game.ending.age+.02);
     assert.ok(game.ended);
     game.update(30); game.act();
     assert.deepEqual([...game.clueSources],[1,2,3,4,5,6,7,8,9]);
@@ -337,6 +342,7 @@ test('advancing while repeatedly pressing punch loses the final duel and preserv
     assert.ok(scene.enemyHp>0);
     game.update(2);
     assert.equal(game.ended,true);
+    assert.equal(game.ending,null);
     assert.equal(game.banked.size,8);
     assert.deepEqual(events.filter(e=>e.type==='end').map(e=>e.survived),[false]);
   }
@@ -631,8 +637,123 @@ test('each defeated rival falls and stays down before exactly one reward; the ai
     game.update(.5);
     assert.equal(game.banked.size,before+1);
     assert.equal(events.filter(e=>e.type==='card').length,before+1);
-    assert.equal(events.filter(e=>e.type==='end').length,room===4?1:0);
+    assert.equal(events.filter(e=>e.type==='end').length,0);
+    assert.equal(game.phase,room===4?'ending':'explore');
   }
+});
+
+test('the ninth reward follows the boss knockdown; the ending can finish naturally or be skipped exactly once',()=>{
+  for(const skip of [false,true]){
+    const {game,scene,events}=fightAt(4);
+    for(let source=1;source<=8;source++)game.award(source,180,320);
+    Object.assign(scene,{heroX:150,enemyX:206,enemyHp:8,brainLeft:4});
+    const enemy=game.beginMove('enemy','dragonClaw');
+    enemy.age=enemy.startup+WUXIA_MOVES.dragonClaw.active+.01;
+    assert.ok(game.perform('punch'));
+    game.update(.11);
+    assert.equal(scene.outcome,'won');
+    assert.equal(scene.outcomeDuration,1.85);
+    assert.ok(!game.ending);
+    assert.equal(game.completeEnding(),false);
+    game.update(scene.outcomeDuration-scene.outcomeAge-.015);
+    assert.equal(game.phase,'duel');
+    assert.equal(scene.enemyPose,'down');
+    assert.equal(game.banked.size,8);
+    assert.ok(!events.some(e=>e.type==='end'));
+    game.update(.025);
+    assert.equal(game.phase,'ending');
+    assert.equal(game.ended,false);
+    assert.equal(game.duel,null);
+    assert.ok(game.ending.age>=0&&game.ending.age<game.ending.duration);
+    assert.equal(game.banked.size,9);
+    assert.deepEqual([...game.clueSources],[1,2,3,4,5,6,7,8,9]);
+    assert.equal(events.filter(e=>e.type==='card').length,9);
+    assert.deepEqual(events.slice(-2).map(e=>e.type),['card','wuxiaEnding']);
+    const position=[game.player.x,game.player.y];
+    assert.equal(game.canMove,false);
+    assert.equal(game.act(),false);
+    assert.equal(game.perform('kick'),false);
+    assert.equal(game.setGuard(true),false);
+    assert.equal(game.jump(),false);
+    assert.equal(game.confirmDuel(),false);
+    game.beginDuelIntro();
+    game.startDuel();
+    assert.equal(game.phase,'ending');
+    game.queueMove({x:1,y:-1});
+    game.update(game.ending.duration/2,{x:1,y:-1,guard:true});
+    assert.deepEqual([game.player.x,game.player.y],position);
+    assert.equal(game.duel,null);
+    assert.equal(game.phase,'ending');
+    assert.ok(!events.some(e=>e.type==='end'));
+    if(skip){
+      assert.equal(game.completeEnding(),true);
+    }else{
+      game.update(game.ending.duration-game.ending.age-.012);
+      assert.equal(game.phase,'ending');
+      assert.ok(!events.some(e=>e.type==='end'));
+      game.update(.024);
+    }
+    assert.equal(game.phase,'complete');
+    assert.equal(game.ended,true);
+    assert.equal(game.completeEnding(),false);
+    game.update(20,{x:1,y:-1});
+    assert.deepEqual(events.filter(e=>e.type==='end').map(e=>e.survived),[true]);
+    assert.equal(events.filter(e=>e.type==='card').length,9);
+    assert.equal(events.filter(e=>e.type==='wuxiaEnding').length,1);
+
+    const restored=newGame();
+    restored.game.restoreResult({room:4,phase:'result',health:game.health,healthMax:100,elapsed:game.elapsed,
+      clues:[...game.banked],clueSources:[...game.clueSources],clueRule:'count-v1',flashes:0,survived:true});
+    restored.game.update(20);
+    assert.equal(restored.game.phase,'complete');
+    assert.equal(restored.game.ended,true);
+    assert.equal(restored.game.ending.age,restored.game.ending.duration);
+    assert.equal(restored.game.completeEnding(),false);
+    assert.deepEqual([...restored.game.banked],[...game.banked]);
+    assert.deepEqual(restored.events,[]);
+  }
+});
+
+test('a saved boss ending resumes at its recorded time and awards nothing on reload',()=>{
+  const {game,events}=newGame();
+  const record={room:4,phase:'ending',endingAge:3.25,health:46,healthMax:100,elapsed:103,
+    clues:[1,3,7,9,2,4,6,8,5],clueSources:[1,2,3,4,5,6,7,8,9],clueRule:'count-v1',flashes:0};
+  assert.equal(game.restoreEnding(record),true);
+  assert.equal(game.phase,'ending');
+  assert.equal(game.ended,false);
+  assert.equal(game.ending.age,3.25);
+  assert.equal(game.room,4);
+  assert.equal(game.health,46);
+  assert.equal(game.duel,null);
+  assert.deepEqual([...game.banked],record.clues);
+  assert.deepEqual(events,[]);
+  game.update(game.ending.duration-game.ending.age-.01);
+  assert.equal(game.phase,'ending');
+  assert.deepEqual(events,[]);
+  game.update(.02);
+  assert.equal(game.phase,'complete');
+  assert.equal(game.completeEnding(),false);
+  assert.deepEqual(events.map(e=>e.type),['end']);
+  assert.ok(events[0].survived);
+});
+
+test('trading lethal hits with the final boss returns to the introduction without the ninth reward or ending',()=>{
+  const {game,scene,events}=fightAt(4);
+  for(let source=1;source<=8;source++)game.award(source,180,320);
+  Object.assign(scene,{heroX:150,enemyX:206,hp:1,enemyHp:1,brainLeft:5});
+  const breakPalm=WUXIA_MOVES.break;
+  const boss=game.beginMove('enemy','dragonClaw');
+  boss.age=boss.startup-breakPalm.startup;
+  assert.ok(game.perform('break'));
+  game.update(breakPalm.startup+.03);
+  assert.equal(scene.outcome,'draw');
+  game.update(scene.outcomeDuration);
+  assert.equal(game.phase,'prefight');
+  assert.equal(game.ending,null);
+  assert.equal(game.banked.size,8);
+  assert.ok(!events.some(e=>e.type==='end'));
+  assert.equal(game.confirmDuel(),true);
+  assert.equal(game.duel.enemyHp,WUXIA_CHAPTERS[4].enemyHp);
 });
 
 test('a lethal blow interrupts a real jump at its current altitude, and an outstanding shot cannot land after KO',()=>{
