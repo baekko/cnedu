@@ -10,7 +10,7 @@ import {makeAirportShelf, restoreAirportShelf, shelfPatterns} from './airport-sh
 import {drawAirportRoom} from './airport-intro.js';
 
 export const AIRPORT = Object.freeze({
-  duration: Infinity, credits: 50, wordCost: 1, missCost: 3, flashes: 1, answer: '수하물표',
+  duration: Infinity, credits: 45, wordCost: 1, missCost: 3, flashes: 1, answer: '수하물표',
   hints: ['도착지와 바코드가 적혀 있어 맡긴 짐을 찾을 때 쓰는 표예요.', '비행기에 맡긴 짐을 뜻하는 ‘수하물’ 뒤에 ‘표’를 붙여 보세요.'],
 });
 

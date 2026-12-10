@@ -1529,7 +1529,7 @@ function presentFailure(){
    $('failure-message').textContent='다시 도전하면 새로운 도시들을 추적해요.';
   }
   if(isWuxia()){$('failure-title').textContent='무협 이야기를 중단했어요';$('failure-message').textContent='다시 도전하면 객잔부터 시작해요.';}
-  if(isAirport()){$('failure-title').textContent='분실물 접수를 중단했어요';$('failure-message').textContent='다시 도전하면 크레딧 50개로 시작해요.';}
+  if(isAirport()){$('failure-title').textContent='분실물 접수를 중단했어요';$('failure-message').textContent=`다시 도전하면 크레딧 ${AIRPORT.credits}개로 시작해요.`;}
   if(isMath()){$('failure-title').textContent='쌓기나무 세기를 중단했어요';$('failure-message').textContent='다시 도전하면 새로운 아홉 문제를 풀어요.';}
   if(isMemory()){$('failure-title').textContent='그림 조사를 중단했어요';$('failure-message').textContent='다시 도전하면 새 그림 세 장을 뽑아요.';}
   if(isCinema()){$('failure-title').textContent='영화 관람을 중단했어요';$('failure-message').textContent='다시 도전하면 새로운 아홉 편이 상영돼요.';}

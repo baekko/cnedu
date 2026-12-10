@@ -1,5 +1,5 @@
 import {WuxiaGame,WUXIA_CHAPTERS} from './wuxia-core.js';
-import {AirportGame,makeAirportPlan} from './airport-game.js';
+import {AIRPORT,AirportGame,makeAirportPlan} from './airport-game.js';
 import {MathGame} from './math-core.js';
 import {HospitalGame} from './hospital-core.js?v301';
 import {PursuitGame} from './pursuit-game.js?v252';
@@ -632,15 +632,15 @@ function airport(){
    else g.moveSelection(0,Math.sign(Math.floor(slot/4)-Math.floor(g.shelfCursor/4)));
   });
  }
- t.still(0,'50크레딧으로 시작해요.',.7);
+ t.still(0,`${AIRPORT.credits}크레딧으로 시작해요.`,.7);
  moveUntil(0,'오른쪽 방향키로 gourde를 골라요.',()=>g.wordCursor===wordIndex('gourde'),()=>g.moveSelection(1,0));
  t.hold(0,'선택한 낱말을 확인해요.',.55)
   .act(0,'뜻 보기를 눌러요.',()=>g.act(),'뜻 보기')
-  .hold(0,'물병이라는 뜻이 보이고, 49크레딧이 남아요.',1.25)
+  .hold(0,`물병이라는 뜻이 보이고, ${AIRPORT.credits - AIRPORT.wordCost}크레딧이 남아요.`,1.25)
   .act(0,'같은 낱말을 한 번 더 눌러요.',()=>g.lookup(wordIndex('gourde')),'')
-  .hold(0,'같은 낱말을 다시 확인해서 48크레딧이 남아요.',1.25)
+  .hold(0,`같은 낱말을 다시 확인해서 ${AIRPORT.credits - 2 * AIRPORT.wordCost}크레딧이 남아요.`,1.25)
   .act(0,'verte를 눌러 색을 알아봐요.',()=>g.lookup(wordIndex('verte')),'')
-  .hold(0,'낱말 뜻을 한 번 더 확인해 47크레딧이 남아요.',1.25);
+  .hold(0,`낱말 뜻을 한 번 더 확인해 ${AIRPORT.credits - 3 * AIRPORT.wordCost}크레딧이 남아요.`,1.25);
  t.still(1,'프랑스어로 접수한 손님이에요.',.85)
   .act(1,'영어 버튼을 눌러요.',()=>g.flash(),'영어')
   .hold(1,'같은 손님의 말을 영어로 읽어요.',2.1);
