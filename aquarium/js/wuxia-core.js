@@ -11,6 +11,8 @@ export const WUXIA = Object.freeze({
 const LEFT=20, RIGHT=370, GROUND_GAP=54, BODY_HALF_WIDTH=12, BODY_HEIGHT=57;
 const OUTCOME_DURATION=1.85, FALL_GRAVITY=700;
 const HITSTOP=.075, SLOW_RECOVERY=.28, INITIAL_RATE=.4;
+const TIME_EPSILON=1e-9;
+const fighters=['hero','enemy'];
 // Jump attacks reach forward and down. Heights are relative to the fighter's
 // moving feet, so a punch can pass over a standing rival at the jump apex.
 const airStrikes={
@@ -56,6 +58,26 @@ function meleeContact(attackerX,height,facing,move,target){
   const forward=(target.x-attackerX)*facing;
   return forward>0 && forward<=move.reach+target.half &&
     height+move.high>=target.low && height+move.low<=target.high;
+}
+// Intersect horizontal motion with a height interval. Height is ballistic
+// between takeoff and landing, including when both fighters are airborne.
+function firstOverlap(start,end,x,vx,left,right,y,vy,gravity,low,high){
+  if(vx){
+    const a=(left-x)/vx,b=(right-x)/vx;
+    start=Math.max(start,Math.min(a,b));end=Math.min(end,Math.max(a,b));
+  }else if(x<left||x>right)return Infinity;
+  if(start>end+TIME_EPSILON)return Infinity;
+  const initial=y+vy*start+gravity*start*start;
+  if(initial>=low-1e-8&&initial<=high+1e-8)return start;
+  const distance=y-(initial<low?low:high);
+  let roots;
+  if(gravity){
+    const square=vy*vy-4*gravity*distance;
+    if(square<0)return Infinity;
+    const delta=Math.sqrt(square);
+    roots=[(-vy-delta)/(2*gravity),(-vy+delta)/(2*gravity)];
+  }else roots=vy?[-distance/vy]:[];
+  return Math.min(Infinity,...roots.filter(t=>t>=start-TIME_EPSILON&&t<=end+TIME_EPSILON));
 }
 function fallClock(wallAge){
   // Integrate the smoothly increasing playback rate. Sampling by absolute
@@ -240,7 +262,94 @@ export class WuxiaGame extends FieldGame{
     return action;
   }
   update(dt,input={}){
-    if(this.phase!=='prefight')super.update(dt,input);
+    if(this.phase==='prefight'||!Number.isFinite(dt))return;
+    if(this.phase!=='duel'||this.duel?.outcome){super.update(dt,input);return;}
+    let left=dt;
+    while(left>1e-8&&!this.ended&&this.phase==='duel'&&!this.duel.outcome){
+      this.move(0,input);
+      this.enemyBrain(0);
+      const slice=this.nextCombatSlice(Math.min(1/60,left),input);
+      this.combatSlice=slice;
+      super.update(slice.dt,input);
+      this.combatSlice=null;
+      left-=slice.dt;
+    }
+    if(left>1e-8&&this.phase!=='prefight')super.update(left,input);
+  }
+  nextCombatSlice(limit,input){
+    const d=this.duel;
+    let dt=limit;
+    // Each interval has one action phase and ends by the next change in
+    // attack reach, invulnerability, hitstun or airborne motion.
+    const splitAt=t=>{if(t>1e-8)dt=Math.min(dt,t);};
+    if(!d.enemyAction)splitAt(d.brainLeft);
+    for(const side of fighters){
+      const a=d[side+'Action'],height=d[side+'Height'],velocity=d[side+'Velocity'];
+      if(a){
+        const spec=WUXIA_MOVES[a.id],end=a.startup+spec.active;
+        for(const time of [a.startup,end,end+spec.recovery])splitAt(time-a.age);
+      }
+      if(height>0)splitAt((velocity+Math.sqrt(velocity*velocity+1320*height))/660);
+      splitAt(d[side+'Hurt']);splitAt(d[side+'Safe']);
+    }
+    const contacts=new Map();
+    if(!d.projectiles.length&&!fighters.some(side=>{
+      const a=d[side+'Action'];
+      return a&&!a.hit&&!WUXIA_MOVES[a.id].projectile&&a.age+dt>=a.startup-TIME_EPSILON;
+    }))return {dt,contacts};
+    const motion=this.combatMotion(dt,input);
+    for(const side of fighters){
+      const a=d[side+'Action'];
+      if(!a||a.hit)continue;
+      const m=motion[side],r=motion[rivalOf(side)];
+      const spec=a.airborne&&m.y>0?airStrikes[a.id]:WUXIA_MOVES[a.id];
+      if(spec.projectile||a.age>=a.startup+spec.active-TIME_EPSILON)continue;
+      const t=firstOverlap(Math.max(0,a.startup-a.age),dt,(r.x-m.x)*a.facing,(r.vx-m.vx)*a.facing,
+        1e-8,spec.reach+BODY_HALF_WIDTH,m.y-r.y,m.vy-r.vy,m.gravity-r.gravity,-spec.high,BODY_HEIGHT-spec.low);
+      if(Number.isFinite(t))contacts.set(a,t);
+    }
+    for(const p of d.projectiles){
+      const r=motion[rivalOf(p.owner)],width=p.radius+BODY_HALF_WIDTH;
+      const t=firstOverlap(0,dt,p.x-r.x,p.facing*p.speed-r.vx,-width,width,
+        r.y,r.vy,r.gravity,p.height-p.radius-BODY_HEIGHT,p.height+p.radius);
+      if(Number.isFinite(t)&&(p.castX===undefined||(r.x+r.vx*t-p.castX)*p.facing>0))contacts.set(p,t);
+    }
+    if(contacts.size){
+      const earliest=Math.min(...contacts.values());
+      for(const [source,t] of contacts)if(t>earliest+TIME_EPSILON)contacts.delete(source);
+      // FieldGame ignores deltas at or below 1e-8. An overlap already present
+      // at the start still needs one update to retire its hitbox.
+      dt=Math.min(limit,Math.max(2e-8,earliest));
+    }
+    return {dt,contacts};
+  }
+  combatMotion(dt,input){
+    const d=this.duel,queue=this.queuedMove;
+    // Project the same walk, pushbox and dash as the real update. Recompute
+    // after every contact, since a hit may move or interrupt either fighter.
+    const preview={...d,projectiles:[],heroAction:d.heroAction&&{...d.heroAction},enemyAction:d.enemyAction&&{...d.enemyAction}};
+    this.duel=preview;this.queuedMove=queue&&{...queue};
+    this.move(dt,input);
+    for(const side of fighters)this.moveAir(side,dt);
+    this.enemyBrain(dt);this.separate();
+    for(const side of fighters){
+      const a=preview[side+'Action'];
+      if(a&&d[side+'Action'])this.advanceFootwork(side,a,dt);
+    }
+    this.duel=d;this.queuedMove=queue;
+    const motion={};
+    for(const side of fighters){
+      const x=d[side+'X'],y=d[side+'Height'];
+      motion[side]={x,y,vx:(preview[side+'X']-x)/dt,vy:y>0?d[side+'Velocity']:0,gravity:y>0?-330:0};
+    }
+    return motion;
+  }
+  advanceFootwork(side,a,dt){
+    const d=this.duel,spec=WUXIA_MOVES[a.id];
+    if(!spec.stepSpeed)return;
+    const start=spec.lift?0:a.startup,end=a.startup+spec.active;
+    const duration=Math.max(0,Math.min(a.age+dt,end)-Math.max(a.age,start));
+    d[side+'X']=clamp(d[side+'X']+a.facing*spec.stepSpeed*duration,LEFT,RIGHT);
   }
   move(dt,input){
     if(this.phase==='explore'){
@@ -331,32 +440,31 @@ export class WuxiaGame extends FieldGame{
     const d=this.duel,a=d[side+'Action'];
     if(!a)return;
     const spec=a.airborne&&d.heroHeight>0?airStrikes[a.id]:WUXIA_MOVES[a.id];
-    const prev=a.age;a.age+=dt;
+    const prev=a.age;
+    this.advanceFootwork(side,a,dt);
+    a.age+=dt;
     const end=a.startup+spec.active;
-    const active=a.age>=a.startup&&prev<end;
+    const active=a.age>=a.startup-TIME_EPSILON&&prev<end;
     d[side+'Pose']=a.age<a.startup?'windup':a.age<end?'strike':'recover';
     if(side==='enemy'){
       d.poseLeft=Math.max(0,a.startup-a.age);
       d.enemyGuarding=!!spec.brace&&a.age<end;
       d.telegraph=a.age<a.startup?spec.name:'';
     }
-    if(spec.stepSpeed){
-      const from=spec.lift?0:a.startup;
-      const amount=Math.max(0,Math.min(a.age,end)-Math.max(prev,from));
-      d[side+'X']=clamp(d[side+'X']+a.facing*spec.stepSpeed*amount,LEFT,RIGHT);
-    }
     if(active&&spec.projectile&&!a.spawned){
       a.spawned=true;
       if(side!=='hero'||a.id!=='wave'||d.heroHeight===0){
         const shot=spec.projectile;
         const castX=d[side+'X'];
-        d.projectiles.push({owner:side,move:a.id,castX,x:castX+a.facing*shot.originX,height:d[side+'Height']+shot.height,
-          facing:a.facing,radius:shot.radius,speed:shot.speed,age:0});
+        const projectile={owner:side,move:a.id,castX,x:castX+a.facing*shot.originX,height:d[side+'Height']+shot.height,
+          facing:a.facing,radius:shot.radius,speed:shot.speed,age:0};
+        d.projectiles.push(projectile);
+        if(this.combatSlice)projectile.releaseDelay=clamp(a.startup-prev,0,dt);
       }
     }
     if(active&&!a.hit&&!spec.projectile){
       const target=this.body(rivalOf(side)),origin=d[side+'X'],feet=d[side+'Height'];
-      if(meleeContact(origin,feet,a.facing,spec,target)){
+      if(this.combatSlice?this.combatSlice.contacts.has(a):meleeContact(origin,feet,a.facing,spec,target)){
         const front=(target.x-origin)*a.facing-target.half;
         const x=origin+a.facing*clamp(front,0,spec.reach);
         const height=(Math.max(feet+spec.low,target.low)+Math.min(feet+spec.high,target.high))/2;
@@ -375,9 +483,12 @@ export class WuxiaGame extends FieldGame{
     const d=this.duel;
     d.projectiles=d.projectiles.filter(p=>{
       // Cover the extending arm on release, then the full flight segment each frame.
-      const first=p.age===0&&p.castX!==undefined;
+      const first=!p.releaseChecked&&p.age===0&&p.castX!==undefined;
       const prev=first?p.castX+p.facing*19:p.x;
-      p.x+=p.facing*p.speed*dt;p.age+=dt;
+      const flight=dt-(p.releaseDelay||0);
+      delete p.releaseDelay;
+      p.x+=p.facing*p.speed*flight;p.age+=flight;
+      if(first)p.releaseChecked=true;
       if(p.move==='trainingRing'){
         if(d.riseFlight&&d.heroHeight>16&&(prev-(d.previousHeroX??d.heroX))*(p.x-d.heroX)<=0)this.training.clearedWave=true;
         if(shotContact(prev,p,this.body('hero'))){
@@ -386,7 +497,8 @@ export class WuxiaGame extends FieldGame{
       }else{
         const target=this.body(rivalOf(p.owner));
         const inFront=p.castX===undefined||(target.x-p.castX)*p.facing>0;
-        if(inFront&&shotContact(prev,p,target)){
+        const intersects=(!this.combatSlice||first)?shotContact(prev,p,target):this.combatSlice.contacts.has(p);
+        if(inFront&&intersects){
           const nearEdge=target.x-p.facing*target.half;
           const shotX=clamp(nearEdge-p.facing*p.radius,Math.min(prev,p.x),Math.max(prev,p.x));
           const x=clamp(shotX+p.facing*p.radius,target.x-target.half,target.x+target.half);
@@ -587,18 +699,20 @@ export class WuxiaGame extends FieldGame{
       for(const key of ['Hurt','Safe','Flash'])d[s+key]=Math.max(0,d[s+key]-dt);
       this.moveAir(s,dt);
     }
+    const previousEnemyAction=d.enemyAction;
     if(this.training)this.updateTarget(dt);else this.enemyBrain(dt);
     this.separate();
     const contacts=[];
-    this.advanceMove('hero',dt,contacts);this.advanceMove('enemy',dt,contacts);
+    this.advanceMove('hero',dt,contacts);
+    this.advanceMove('enemy',this.combatSlice&&!previousEnemyAction?0:dt,contacts);
     this.stepShots(dt,contacts);
     if(this.training){
       for(const hit of contacts)this.trainingHit(hit);
       const t=this.training;
       if(t.skill==='rise'&&t.bellTouched&&t.clearedWave&&!t.completeLeft)this.completeRep();
     }else{
-      // Collect both active hitboxes first so simultaneous hits never disappear
-      // simply because the hero or enemy is iterated first.
+      // The slice contains only contacts at the earliest instant. Apply the
+      // whole simultaneous group, then end a KO before considering later hits.
       for(const hit of contacts)this.resolveHit(hit);
       if(d.hp===0||d.enemyHp===0)this.endExchange();
       else this.separate();
