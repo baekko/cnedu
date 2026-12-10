@@ -351,6 +351,9 @@ function setState(next) {
   if(!isCinema())document.querySelector('#game-ui .timer .hud-label').textContent=isWuxia()?'이야기':isAirport()?'크레딧':isPursuit()?'남은 비행':'남은 시간';
   applyCluePuzzle($('app'),arcadeMode?null:activePlace);
   $('app').classList.toggle('field-mode',isField());$('app').classList.toggle('photo-mode',isPhoto());$('app').classList.toggle('observatory-mode',isObservatory());for(const id of ['datacenter','gym','cinema','memory','pursuit','postal','hospital','math','airport','wuxia'])$('app').classList.toggle(id+'-mode',activePlace===id);
+  $('wuxia-intro').hidden=true;
+  $('wuxia-duel-start').hidden=true;
+  $('dpad').querySelector('.up').setAttribute('aria-label','위로 이동');
   $('field-act').disabled=next!=='playing';
   for(const dir of ['up','down'])document.querySelector('.dir.'+dir).disabled=isMonastery()&&next!=='playing';
   for(const id of ['home-button','failure-home'])$(id).textContent='지난 게임 다시하기';
@@ -1184,8 +1187,10 @@ $('flash-button').addEventListener('pointerdown',event=>{
   if(state!=='playing')return;event.preventDefault();flash();
 });
 $('flash-button').addEventListener('click',event=>{if(event.detail===0)flash();});
-function syncPad(){
+function syncPad(mayJump=false){
+  const wasUp=padInput.y<0;
   padInput=padState.value;
+  if(mayJump&&!wasUp&&padInput.y<0&&state==='playing'&&isWuxia()&&isWuxiaFight())game.jump();
   for(const [name,on] of Object.entries({up:padInput.y<0,down:padInput.y>0,left:padInput.x<0,right:padInput.x>0}))document.querySelector(`.dir.${name}`).classList.toggle('pressed',on);
 }
 function pointerDirection(event){return padDirection(event.clientX,event.clientY,$('dpad').getBoundingClientRect());}
@@ -1215,9 +1220,9 @@ $('dpad').addEventListener('pointerdown',event=>{
   if(state!=='playing'||padState.has(event.pointerId))return;advanceLiteratureInput();event.preventDefault();
   if(state!=='playing'||isCityHall()||isCinema()||isPursuit()||isMath()||isAirport()||(isObservatory()&&!game.canMove))return;
   padState.press(event.pointerId,pointerDirection(event));padHadMotion=false;padTapApplied=false;
-  $('dpad').setPointerCapture(event.pointerId);syncPad();unlockAudio();
+  $('dpad').setPointerCapture(event.pointerId);syncPad(true);unlockAudio();
 });
-$('dpad').addEventListener('pointermove',event=>{if(padState.has(event.pointerId)){advanceLiteratureInput();event.preventDefault();padState.move(event.pointerId,pointerDirection(event));syncPad();}});
+$('dpad').addEventListener('pointermove',event=>{if(padState.has(event.pointerId)){advanceLiteratureInput();event.preventDefault();padState.move(event.pointerId,pointerDirection(event));syncPad(true);}});
 function shortMove(direction){if(isMath()){game.movePlayer(.08,direction);hud();return;}if(isPursuit()||isAirport()){game.moveSelection(direction.x,direction.y);hud();return;}if(isCityHall()||isCinema()){game.selectByOffset(direction.y||direction.x);hud();return;}if(isHospital()||isPostal()||isAI()||isZoo()||isLiterature()||isDream()||isLanguage()||isTemple()||isSpace()||isWriter())game.queueMove(direction);else game.movePlayer(.08,direction);}
 function releasePad(event){
   if(!padState.has(event.pointerId))return;
@@ -1225,7 +1230,12 @@ function releasePad(event){
   const released=padState.release(event.pointerId);
   if(!released)return;
   padHadMotion=released.advanced;
-  if(event.type==='pointerup'&&state==='playing'&&!released.advanced){shortMove(released.direction);padTapApplied=true;}
+  if(event.type==='pointerup'&&state==='playing'&&!released.advanced){
+    const {x,y}=released.direction;
+    if(isWuxia()&&isWuxiaFight()&&y<0){if(x)shortMove({x,y:0});}
+    else shortMove(released.direction);
+    padTapApplied=true;
+  }
   syncPad();
 }
 ['pointerup','pointercancel','lostpointercapture'].forEach(type=>$('dpad').addEventListener(type,releasePad));
@@ -1236,7 +1246,10 @@ document.querySelectorAll('.dir').forEach(button=>button.addEventListener('click
   const selecting=isCityHall()||isCinema()||isPursuit()||isMath()||isAirport();
   if(!selecting&&event.detail!==0&&(padHadMotion||padTapApplied))return;
   const direction={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}}[button.dataset.direction];
-  shortMove(direction);padTapApplied=true;
+  if(isWuxia()&&isWuxiaFight()&&direction.y<0){
+    if(event.detail===0)game.jump();
+  }else shortMove(direction);
+  padTapApplied=true;
 }));
 
 window.addEventListener('keydown',event=>{
@@ -1252,7 +1265,20 @@ window.addEventListener('keydown',event=>{
   if(utilityOrigin){if(event.key==='Escape'){event.preventDefault();closeUtilityFromControl();}else if(event.key==='Tab')trapModalFocus(event);return;}
   if(replayOpen){if(event.key==='Escape'){event.preventDefault();closeReplay();}else if(event.key==='Tab')trapModalFocus(event);return;}
   if(homeConfirmOpen){if(event.key==='Escape'){event.preventDefault();cancelHome();}else if(event.key==='Tab')trapModalFocus(event);return;}
+  if(state==='playing'&&isWuxia()&&game.phase==='prefight'&&['Enter','Space'].includes(event.code)&&event.target===$('wuxia-duel-start')){
+    event.preventDefault();
+    if(!event.repeat)startWuxiaBout();
+    return;
+  }
   if(state==='playing'&&isWuxia()&&isWuxiaFight()){
+    if(event.code==='ArrowUp'||event.code==='KeyW'){
+      event.preventDefault();
+      if(!event.repeat){
+        pressed.add(event.code);keyHadMotion.set(event.code,true);
+        unlockAudio();game.jump();
+      }
+      return;
+    }
     const focused=event.target.closest?.('[data-wuxia-move]')?.dataset.wuxiaMove;
     const activate=['Space','Enter'].includes(event.code)&&focused;
     const move=activate||WUXIA_KEYS[event.code];
@@ -2929,11 +2955,19 @@ function memoryHud(){
 }
 function wuxiaHud(){
  const playing=state==='playing',duel=game.phase==='duel',combat=duel||game.phase==='training',action=$('field-act');
+ const intro=playing&&game.phase==='prefight',panel=$('wuxia-intro'),start=$('wuxia-duel-start');
+ const showIntro=intro&&panel.hidden;
+ if(intro){
+   if($('wuxia-speaker').textContent!==game.currentChapter.enemyName)$('wuxia-speaker').textContent=game.currentChapter.enemyName;
+   if($('wuxia-line').textContent!==game.opponentLine)$('wuxia-line').textContent=game.opponentLine;
+ }
+ panel.hidden=!intro;start.hidden=!intro;
+ if(showIntro&&!homeConfirmOpen&&!utilityOrigin&&!quitOpen)start.focus({preventScroll:true});
  syncWuxiaPad(wuxiaPad,game,playing);
  $('field-actions').classList.toggle('wuxia-in-bout',combat);
  const chapter=`${game.room+1} / ${WUXIA_CHAPTERS.length}장`;
  const health=`${game.health} / ${WUXIA.health}`,label=game.actionLabel;
- const directions=combat?'←→ 이동 · ↑ 도약':'방향키로 이동';
+ const directions=combat?'←→ 이동 · ↑ 점프':'방향키로 이동';
  const clueCount=String(game.banked.size),reward=arcadeMode?'금화':'단서';
  const prompt=arcadeRewardText(game.prompt),notice=$('history-message');
  $('time-value').textContent=chapter;
@@ -2947,7 +2981,8 @@ function wuxiaHud(){
  action.classList.toggle('action-ready',!action.disabled);
  for(const button of $('dpad').querySelectorAll('.dir'))button.disabled=!playing||!game.canMove;
  document.querySelector('.control-label span').textContent=directions;
- $('dpad').setAttribute('aria-label',combat?'무공 방향키, 좌우 이동, 위 도약':'무협책방 방향키, 상하좌우 이동');
+ $('dpad').setAttribute('aria-label',combat?'무공 방향키, 좌우 이동, 위 점프':'무협책방 방향키, 상하좌우 이동');
+ $('dpad').querySelector('.up').setAttribute('aria-label',combat?'점프':'위로 이동');
  notice.textContent=prompt;
  notice.hidden=!playing||!prompt;
  notice.classList.toggle('danger',duel&&!!game.duel.telegraph);
@@ -3019,6 +3054,12 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']){
   if(observatoryDrag?.id===event.pointerId)observatoryDrag=null;
  });
 }
+function startWuxiaBout(){
+ if(state!=='playing'||!isWuxia()||game.phase!=='prefight')return;
+ clearInput();unlockAudio();lastFrame=performance.now();
+ if(game.confirmDuel())hud();
+}
+$('wuxia-duel-start').addEventListener('click',startWuxiaBout);
 function isWuxiaFight(){return game?.phase==='duel'||game?.phase==='training';}
 function wuxiaPress(move,source){
  if(!isWuxia()||state!=='playing'||!isWuxiaFight())return;

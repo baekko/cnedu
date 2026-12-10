@@ -530,6 +530,11 @@ function wuxia(characterId){
   g.step=trained||room===4?1:0;
   Object.assign(g.player,g.currentChapter.spawn);
  }
+ function startBout(page){
+  t.until(page,'대련 상대가 말을 걸어요.',()=>g.phase==='prefight',{x:1},2)
+   .still(page,'상대의 말을 들어요.',1.25)
+   .act(page,'대련 시작을 눌러요.',()=>g.confirmDuel(),'대련 시작');
+ }
  function meet(page,room,kind){
   const trained=kind==='enemy';
   t.cut(page,trained?'다음 대련 상대를 찾아가요.':'스승을 찾아 수련해요.',()=>{
@@ -537,8 +542,9 @@ function wuxia(characterId){
    const person=g.spots.find(spot=>spot.id===kind);
    Object.assign(g.player,{x:person.x-48,y:person.y,dir:'right'});
   });
-  t.until(page,'방향키로 가까이 가요.',()=>g.nearTarget,{x:1},2)
-   .act(page,trained?'대련을 시작해요.':'스승과 대화해요.',()=>g.act(),'행동');
+  if(trained)startBout(page);
+  else t.until(page,'방향키로 가까이 가요.',()=>g.nearTarget,{x:1},2)
+   .act(page,'스승과 대화해요.',()=>g.act(),'행동');
  }
  function drill(page,room,ready){
   const chapter=WUXIA_CHAPTERS[room];
@@ -556,10 +562,9 @@ function wuxia(characterId){
   .cut(page,'기술을 배운 뒤 대련 상대를 만나요.',()=>{
    const rival=g.spots.find(spot=>spot.id==='enemy');
    Object.assign(g.player,{x:rival.x-40,y:rival.y,dir:'right'});
-  })
-  .until(page,'가까이 다가가요.',()=>g.nearTarget,{x:1},1)
-  .act(page,'대련을 시작해요.',()=>g.act(),'대련')
-  .hold(page,'아래 조작부에서 배운 기술을 쓸 수 있어요.',.65);
+  });
+  startBout(page);
+  t.hold(page,'아래 조작부에서 배운 기술을 쓸 수 있어요.',.65);
  }
  drill(0,0,(target,d)=>d.heroX<170?{x:1}:target.targetX-d.heroX<56);
  meet(1,0,'enemy');
@@ -572,7 +577,9 @@ function wuxia(characterId){
   .until(1,'방어한 채 공격을 받아요.',()=>g.duel.heroFeedback,{},4)
   .still(1,'방어 자세를 확인해요.',.35)
   .act(1,'방어에서 손을 떼요.',()=>g.setGuard(false),'')
-  .hold(1,'다시 공격할 수 있어요.',.55);
+  .until(1,'상대 쪽으로 뛰어올라요.',()=>g.duel.heroHeight>16,{x:1,y:-1},2)
+  .act(1,'공중에서 발차기를 눌러요.',()=>g.perform('kick'),'발차기')
+  .hold(1,'앞으로 뛰며 발차기를 해요.',.6);
  drill(2,1,()=>true);
  drill(3,2,(target,d)=>{
   if(d.heroAction||d.heroHeight>0)return {};
