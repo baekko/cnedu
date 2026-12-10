@@ -26,7 +26,8 @@
 .arcade-record h2{margin:0 0 3px;font-size:.98rem;overflow-wrap:anywhere}.arcade-record time{color:#48636b;font-size:.73rem}.arcade-record strong{font-size:.89rem;white-space:nowrap}
 .arcade-avatar{display:grid;place-items:center;width:41px;height:41px;overflow:hidden;border-radius:50%;background:#d8eee4}.arcade-avatar img{width:100%;height:100%;object-fit:contain}
 .arcade-empty{margin:24px 10px;text-align:center;color:#365e69;line-height:1.6}
-.arcade-result-coin{display:grid;justify-items:center;gap:5px;padding:16px;background:#f8fbedc7;border:1px solid #afd2c7;border-radius:15px}.arcade-result-coin .arcade-coin{display:inline-block;width:21px;height:21px;flex:none;background:url("./assets/common/arcade-gold-coin.webp") center/contain no-repeat}
+.arcade-result-coin{display:grid;justify-items:center;gap:5px;padding:16px;background:#f8fbedc7;border:1px solid #afd2c7;border-radius:15px}
+.arcade-coin{display:inline-block;width:21px;height:21px;flex:none;background:url("./assets/common/arcade-gold-coin.webp") center/contain no-repeat}
 .arcade-coin-effects{position:absolute;inset:0;z-index:30;overflow:hidden;pointer-events:none}
 .arcade-coin-pop{--pop-origin:-5px;position:absolute;display:flex;gap:3px;align-items:center;font-size:10px;font-weight:800;white-space:nowrap;color:#fff5bf;text-shadow:0 1px 2px #593715,0 0 3px #352211;opacity:0;animation:arcade-pop 1.05s ease-out both}
 .arcade-coin-pop-inward{--pop-origin:calc(-100% + 5px);flex-direction:row-reverse}

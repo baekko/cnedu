@@ -131,12 +131,12 @@ export function drawArcadeResult({place,mode,coins,detail,finished,locker=false}
  showArcadeStatus(detail);
 }
 
-export function popArcadeCoins(count,position,{pointsOnly=false}={}){
+export function popArcadeCoins(count,position){
  const target=document.getElementById('arcade-coin-effects');
  const effects=count>COINS_PER_GAME?1:count;
  for(let i=0;i<effects;i++){
   const effect=document.createElement('span');
-  effect.className='arcade-coin-pop';effect.innerHTML=(pointsOnly?'':coin)+`<small>+${effects===1?coinPoints(count):POINTS_PER_COIN}point</small>`;
+  effect.className='arcade-coin-pop';effect.innerHTML=coin+`<small>+${effects===1?coinPoints(count):POINTS_PER_COIN}point</small>`;
   effect.style.left=position?.x ?? '50%';effect.style.top=position?.y ?? '36%';
   if(position&&parseFloat(position.x)>target.clientWidth-55)effect.classList.add('arcade-coin-pop-inward');
   effect.style.setProperty('--pop-shift',(i-(effects-1)/2)*13+'px');

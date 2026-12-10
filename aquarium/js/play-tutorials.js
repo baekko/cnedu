@@ -573,12 +573,12 @@ function wuxia(characterId){
  t.until(1,'상대에게 가까이 가요.',()=>gap()<62,approach,3)
   .act(1,'공격 버튼을 눌러 주먹을 뻗어요.',()=>g.perform('punch'),'주먹')
   .until(1,'주먹이 닿는 거리를 살펴봐요.',()=>!g.duel.heroAction,{},2)
-  .act(1,'방어를 누르고 있어요.',()=>g.setGuard(true),'방어')
+  .act(1,'상대가 공격할 때 방어를 누르세요.',()=>g.setGuard(true),'방어')
   .until(1,'방어한 채 공격을 받아요.',()=>g.duel.heroFeedback,{},4)
   .still(1,'방어 자세를 확인해요.',.35)
   .act(1,'방어에서 손을 떼요.',()=>g.setGuard(false),'')
   .until(1,'상대 쪽으로 뛰어올라요.',()=>g.duel.heroHeight>16,{x:1,y:-1},2)
-  .act(1,'공중에서 발차기를 눌러요.',()=>g.perform('kick'),'발차기')
+  .act(1,'점프 중에도 발차기를 쓸 수 있어요.',()=>g.perform('kick'),'발차기')
   .hold(1,'앞으로 뛰며 발차기를 해요.',.6);
  drill(2,1,()=>true);
  drill(3,2,(target,d)=>{
