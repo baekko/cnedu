@@ -520,76 +520,79 @@ function postal(characterId){
 }
 function wuxia(characterId){
  const g=new WuxiaGame({characterId});
- const t=new PlayTutorial(g,['객잔 탐색','대련','갈림길','밧줄','이단 도약']);
- const [inn,fork,roof]=WUXIA_CHAPTERS.map(chapter=>Object.fromEntries(chapter.spots.map(s=>[s.id,s])));
- // A page may be opened directly. Restore the preceding story rewards without
- // replaying battles or consuming the move shown on the alternate route.
- function example(room,step,route=''){
-  Object.assign(g,new WuxiaGame({characterId,onEvent:g.onEvent}),{room,step,route});
-  g.clueSources=new Set();
-  for(let i=1;i<=3*room+step;i++)awardClue(g,i);
+ const t=new PlayTutorial(g,['첫 수련','주먹과 방어','장풍','비천각','파쇄장','마지막 대련']);
+ // Each example opens with the progress earned before this encounter.
+ function example(room,trained=false){
+  Object.assign(g,new WuxiaGame({characterId,onEvent:g.onEvent}),{room});
+  for(let i=0;i<room;i++)g.learnedSkills.add(WUXIA_CHAPTERS[i].skill);
+  if(trained&&g.currentChapter.skill)g.learnedSkills.add(g.currentChapter.skill);
+  for(let i=1;i<=Math.min(8,room*2+(trained?1:0));i++)awardClue(g,i);
+  g.step=trained||room===4?1:0;
   Object.assign(g.player,g.currentChapter.spawn);
  }
- const walk=(page,point)=>t.walk(page,point.label+' 쪽으로 걸어요.',point.x,point.y);
- t.still(0,'객잔에 떨어진 쪽지를 찾아요.',.6);
- walk(0,inn['inn-sign']).act(0,'조사를 눌러 쪽지를 읽어요.',()=>g.act(),'조사')
-  .hold(0,'쪽지를 읽고 단서 한 장을 얻었어요.',.8)
-  .walk(0,'탁자를 돌아 객잔 주인에게 가요.',inn['inn-sign'].x,inn.innkeeper.y);
- walk(0,inn.innkeeper).act(0,'대화를 눌러 객잔 주인의 말을 들어요.',()=>g.act(),'대화')
-  .hold(0,'다음에 만날 인물이 나타나요.',1);
- t.cut(1,'붉은 부채 소녀와 대련을 시작해요.',()=>{
-  example(0,2);
-  Object.assign(g.player,{x:inn.fan.x-12,y:inn.fan.y});g.act();
- }).still(1,'서로 마주 보고 대련을 시작해요.',.55)
-  .input(1,'상대 쪽으로 움직여요.',.64,{x:1})
-  .input(1,'반대 방향을 눌러 막아요.',.52,{x:-1})
-  .input(1,'↑로 뛰면서 다가가요.',.21,{x:1,y:-1})
-  .act(1,'공중 공격을 눌러요.',()=>g.act(),'공중 공격')
-  .input(1,'공중에서 기술을 펼쳐요.',.32,{x:1})
-  .hold(1,'착지하면 다시 움직일 수 있어요.',.65);
- t.cut(2,'갈림길 이정표 앞에 왔어요.',()=>example(1,0));
- walk(2,fork.fork).act(2,'이정표를 조사해요.',()=>g.act(),'조사')
-  .hold(2,'서쪽에는 짐꾼, 동쪽에는 푸른 옷의 인물이 있어요.',.8)
-  .walk(2,'서쪽 길을 택해요.',fork.fork.x,fork.porter.y);
- walk(2,fork.porter).act(2,'짐꾼과 대화해요.',()=>g.act(),'대화')
-  .hold(2,'나루에서 밧줄을 찾아요.',.6);
- walk(2,fork.pack).act(2,'나루에 있는 밧줄을 챙겨요.',()=>g.act(),'조사')
-  .hold(2,'밧줄을 짐꾼에게 가져가요.',.6);
- walk(2,fork.save).act(2,'구조를 눌러 짐꾼을 구해요.',()=>g.act(),'구조')
-  .until(2,'짐꾼이 안전한 곳으로 올라와요.',()=>g.room===2,{},3)
-  .hold(2,'짐꾼과 다시 만날 지붕으로 가요.',.7);
- function rooftop(page,route){
-  t.cut(page,'끊어진 지붕 앞에서 출발해요.',()=>{
-   example(2,1,route);
-   Object.assign(g.player,{x:roof.gap.x-62,y:roof.gap.y});
-  }).until(page,'지붕 틈에 다가가요.',()=>g.nearTarget,{x:1},2)
-   .act(page,'건너기를 눌러요.',()=>g.act(),'건너기')
-   .until(page,'건너편으로 넘어가요.',()=>g.phase==='explore',{},3);
-  walk(page,roof.roof).act(page,'대련 버튼을 눌러 지붕 위의 상대와 겨뤄요.',()=>g.act(),'대련')
-   .still(page,'지붕 위의 상대와 마주 서요.',.55)
-   .input(page,'상대에게 다가가요.',.64,{x:1});
+ function meet(page,room,kind){
+  const trained=kind==='enemy';
+  t.cut(page,trained?'다음 대련 상대를 찾아가요.':'스승을 찾아 수련해요.',()=>{
+   example(room,trained);
+   const person=g.spots.find(spot=>spot.id===kind);
+   Object.assign(g.player,{x:person.x-48,y:person.y,dir:'right'});
+  });
+  t.until(page,'방향키로 가까이 가요.',()=>g.nearTarget,{x:1},2)
+   .act(page,trained?'대련을 시작해요.':'스승과 대화해요.',()=>g.act(),'행동');
  }
- rooftop(3,'rescue');
- t.act(3,'밧줄을 눌러 상대를 멈춰요.',()=>g.flash(),'밧줄')
-  .input(3,'밧줄에 걸린 상대에게 다가가요.',.25,{x:1})
-  .act(3,'공격을 눌러요.',()=>g.act(),'공격')
-  .hold(3,'상대가 잠시 움직일 수 없어요.',1.15);
- t.cut(4,'동쪽 길 끝에서 경공객을 만나요.',()=>{
-  example(1,2,'chase');
-  const rival=fork['blue-rival'];
-  Object.assign(g.player,{x:rival.x-12,y:rival.y});
- }).act(4,'대련 버튼을 눌러 경공객과 겨뤄요.',()=>g.act(),'대련')
-  .input(4,'경공객과 거리를 좁혀요.',.68,{x:1})
-  .input(4,'↑로 뛰어요.',.15,{x:1,y:-1})
-  .act(4,'공중 공격을 눌러요.',()=>g.act(),'공중 공격')
-  .until(4,'경공객과의 대련을 마쳐요.',()=>g.room===2,{x:1},3)
-  .still(4,'경공객에게 이단 도약을 배웠어요.',.85);
- rooftop(4,'chase');
- t.input(4,'↑로 첫 도약을 해요.',.20,{x:1,y:-1})
-  .act(4,'공중에서 이단 도약을 눌러요.',()=>g.flash(),'이단 도약')
-  .input(4,'한 번 더 솟아올라요.',.14,{x:1})
-  .act(4,'공중 공격을 눌러요.',()=>g.act(),'공중 공격')
-  .hold(4,'지붕에 다시 착지해요.',1.0);
+ function drill(page,room,ready){
+  const chapter=WUXIA_CHAPTERS[room];
+  meet(page,room,'teacher');
+  t.until(page,'스승 앞에서 새 기술을 연습해요.',()=>g.phase==='explore'&&g.learnedSkills.has(chapter.skill),()=>{
+   if(g.phase!=='training'||g.training.completeLeft>0)return {};
+   const input=ready(g.training,g.duel);
+   if(input===true){
+    if(g.canPerform(chapter.skill))g.perform(chapter.skill);
+    return {};
+   }
+   return input||{};
+  },14)
+  .still(page,'새 기술을 익혔어요.',.55)
+  .cut(page,'기술을 배운 뒤 대련 상대를 만나요.',()=>{
+   const rival=g.spots.find(spot=>spot.id==='enemy');
+   Object.assign(g.player,{x:rival.x-40,y:rival.y,dir:'right'});
+  })
+  .until(page,'가까이 다가가요.',()=>g.nearTarget,{x:1},1)
+  .act(page,'대련을 시작해요.',()=>g.act(),'대련')
+  .hold(page,'아래 조작부에서 배운 기술을 쓸 수 있어요.',.65);
+ }
+ drill(0,0,(target,d)=>d.heroX<170?{x:1}:target.targetX-d.heroX<56);
+ meet(1,0,'enemy');
+ const gap=()=>Math.abs(g.duel.enemyX-g.duel.heroX);
+ const approach=()=>({x:gap()>58?g.duel.heroFacing:0});
+ t.until(1,'상대에게 가까이 가요.',()=>gap()<62,approach,3)
+  .act(1,'공격 버튼을 눌러 주먹을 뻗어요.',()=>g.perform('punch'),'주먹')
+  .until(1,'주먹이 닿는 거리를 살펴봐요.',()=>!g.duel.heroAction,{},2)
+  .act(1,'방어를 누르고 있어요.',()=>g.setGuard(true),'방어')
+  .until(1,'방어한 채 공격을 받아요.',()=>g.duel.heroFeedback,{},4)
+  .still(1,'방어 자세를 확인해요.',.35)
+  .act(1,'방어에서 손을 떼요.',()=>g.setGuard(false),'')
+  .hold(1,'다시 공격할 수 있어요.',.55);
+ drill(2,1,()=>true);
+ drill(3,2,(target,d)=>{
+  if(d.heroAction||d.heroHeight>0)return {};
+  if(d.heroX<167)return {x:1};
+  if(d.heroX>171)return {x:-1};
+  return d.projectiles.some(p=>p.move==='trainingRing'&&p.facing<0&&p.x>190&&p.x<216);
+ });
+ drill(4,3,(target,d)=>d.heroX<185?{x:1}:target.guarded);
+ meet(5,4,'enemy');
+ t.hold(5,'마지막 고수와 마주 서요.',.45)
+  .act(5,'먼 거리에서 장풍을 쏴요.',()=>g.perform('wave'),'장풍')
+  .until(5,'발사한 장풍이 상대에게 날아가요.',()=>g.duel.projectiles.some(p=>p.owner==='hero'),{},2)
+  .until(5,'장풍을 막은 상대가 다가와요.',()=>g.canPerform('punch')&&g.duel.enemyAction?.id==='dragonClaw',{},4)
+  .act(5,'흑룡권을 막을 준비를 해요.',()=>g.setGuard(true),'방어')
+  .until(5,'방어를 누른 채 흑룡권을 막아요.',()=>g.duel.heroFeedback,{},3)
+  .act(5,'방어에서 손을 떼요.',()=>g.setGuard(false),'')
+  .until(5,'다음 공격을 준비하는 상대에게 다가가요.',()=>gap()<68&&g.duel.enemyPose==='windup'&&g.duel.poseLeft>.38&&g.duel.enemyGuarding&&g.canPerform('break'),approach,6)
+  .act(5,'파쇄장으로 방어를 깨요.',()=>g.perform('break'),'파쇄장')
+  .until(5,'지금까지 배운 기술을 이어서 써요.',()=>g.duel.enemyHp<g.duel.enemyMaxHp,{},3)
+  .still(5,'체력 게이지가 줄어든 것을 확인해요.',.75);
  return t;
 }
 

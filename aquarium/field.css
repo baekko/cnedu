@@ -48,3 +48,21 @@
 #app.wuxia-mode #history-era {
   font-variant-numeric: tabular-nums;
 }
+
+/* The directional pad and all combat actions stay in the shared lower dock. */
+.wuxia-pad {display:grid;grid-template-columns:repeat(3,55px);grid-template-rows:repeat(2,55px);grid-template-areas:"punch kick rise" "guard wave break";gap:5px;pointer-events:auto}
+.wuxia-pad[hidden],.wuxia-pad button[hidden]{display:none}
+.controls-panel .wuxia-pad{position:absolute;right:2px;top:calc(var(--dock-controls-top) - 32px)}
+#app:not(.wuxia-mode) .controls-panel .wuxia-pad,.wuxia-mode .flash-control,.wuxia-mode .controls-panel #field-actions.wuxia-in-bout{display:none}
+.wuxia-mode .controls-panel .field-act{right:2px}
+.tutorial-device .demo-actions:has(.wuxia-pad:not([hidden])){top:calc(var(--dock-controls-top) - 32px)}
+.wuxia-pad button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:55px;height:55px;padding:0;border:1.5px solid var(--control-stroke,#467783);border-radius:9px;background:var(--control-fill,#effbf8);color:var(--control-ink,#244f59);box-shadow:0 2px 0 #163c4577;line-height:1.12;font:700 12px/1.06 system-ui,sans-serif;white-space:nowrap;touch-action:none;user-select:none;-webkit-user-select:none}
+.wuxia-pad svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.wuxia-pad [data-wuxia-move=punch]{grid-area:punch}
+.wuxia-pad [data-wuxia-move=guard]{grid-area:guard}
+.wuxia-pad [data-wuxia-move=kick]{grid-area:kick}
+.wuxia-pad [data-wuxia-move=wave]{grid-area:wave}
+.wuxia-pad [data-wuxia-move=rise]{grid-area:rise}
+.wuxia-pad [data-wuxia-move=break]{grid-area:break}
+.wuxia-pad button.wuxia-pressed,.wuxia-pad button:active{background:#ade6db;box-shadow:inset 0 0 0 2px #417f80}
+.wuxia-pad button.wuxia-wait{background:#d2e1df}

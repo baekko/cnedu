@@ -2,40 +2,62 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createTutorial} from '../js/play-tutorials.js';
 import {TutorialPlayback} from '../js/tutorial-playback.js';
+import {WUXIA_CHAPTERS} from '../js/wuxia-moves.js';
 
-function watchPage(page) {
+function watchPage(page,dt=1/60) {
   const lesson = createTutorial('wuxia', 'haru');
+  assert.equal(lesson.total, 6);
   const playback = new TutorialPlayback(lesson, page);
   const game = lesson.game;
-  const phases = new Set(), poses = new Set();
-  for (let frame = 0; !playback.done && frame < 1800; frame++) {
-    playback.update(1 / 60);
+  const start = lesson.inputDisplay.events.length;
+  const phases = new Set(), exchanges = [], xs = new Set(), shots = new Set();
+  let heldGuard = false;
+  for (let frame=0; !playback.done && dt*frame<22; frame++) {
+    playback.update(dt);
     phases.add(game.phase);
-    if (game.duel) poses.add(game.duel.heroPose);
+    if (game.training) xs.add(Math.round(game.training.targetX));
+    if (game.duel) {
+      for (const hit of [game.duel.heroFeedback,game.duel.enemyFeedback]) {
+        if (hit && !exchanges.includes(hit)) exchanges.push(hit);
+      }
+      for (const shot of game.duel.projectiles) shots.add(shot.move);
+      heldGuard ||= game.duel.guarding && lesson.activeButtons().includes('wuxia-guard');
+    }
   }
-  assert.ok(playback.done, 'A page must finish and be able to loop');
-  return {game, phases, poses, inputs: lesson.inputDisplay.events.map(event => event.id)};
+  assert.ok(playback.done, 'Each page must finish independently and be able to loop');
+  return {game, phases, exchanges, xs, shots, heldGuard, inputs:lesson.inputDisplay.events.slice(start).map(e=>e.id)};
 }
 
-test('the guide walks up to the first note and innkeeper, then demonstrates defense and an airborne attack', () => {
-  assert.equal(watchPage(0).game.banked.size, 2);
-  const {game, poses, inputs} = watchPage(1);
-  assert.ok(poses.has('guard') && poses.has('airAttack'));
-  assert.ok(game.duel.enemyHp < game.duel.enemyMaxHp);
-  assert.ok(inputs.includes('field-act'));
+for (const [page,room] of [[0,0],[2,1],[3,2],[4,3]]) {
+  test('the guide completes the actual '+WUXIA_CHAPTERS[room].skill+' exercise and enters its duel', () => {
+    const {game,phases,inputs,xs,shots} = watchPage(page);
+    const chapter = WUXIA_CHAPTERS[room];
+    assert.ok(phases.has('explore') && phases.has('training') && phases.has('duel'));
+    assert.equal(game.duel.enemyId, chapter.enemyId);
+    assert.equal(game.banked.size, room*2+1);
+    assert.equal(game.availableSkills.length+1, room+3); // attacks plus the held guard
+    assert.ok(game.learnedSkills.has(chapter.skill));
+    assert.ok(inputs.includes('field-act') && inputs.includes('wuxia-'+chapter.skill));
+    if (room===0 || room===1) assert.ok(xs.size>4);
+    if (room===2) assert.ok(shots.has('trainingRing'));
+  });
+}
+
+test('first duel uses the attack and held-guard controls against a live opponent', () => {
+  const {game,inputs,heldGuard,exchanges} = watchPage(1);
+  assert.equal(game.duel.enemyId, 'fan');
+  assert.ok(inputs.includes('wuxia-punch') && inputs.includes('wuxia-guard'));
+  assert.ok(heldGuard && !game.duel.guarding);
+  assert.ok(exchanges.some(hit=>hit.target==='enemy' && hit.amount===8));
 });
 
-test('direct page selection can complete the rescue and show either rooftop ability', () => {
-  const rescue = watchPage(2);
-  assert.ok(rescue.phases.has('rescuing'));
-  assert.equal(rescue.game.room, 2);
-  assert.equal(rescue.game.banked.size, 6);
-  for (const [page, route] of [[3, 'rescue'], [4, 'chase']]) {
-    const {game, phases, inputs} = watchPage(page);
-    assert.ok(phases.has('crossing') && phases.has('duel'));
-    assert.equal(game.route, route);
-    assert.equal(game.flashes, 0);
-    assert.ok(inputs.includes('flash-button'));
-    assert.ok(game.duel.enemyHp < game.duel.enemyMaxHp);
-  }
+test('fifth encounter starts as a duel with four learned moves and a 150-HP boss', () => {
+  const {game,phases,shots,exchanges} = watchPage(5,1/30);
+  assert.ok(phases.has('duel') && !phases.has('training'));
+  assert.equal(game.room,4);
+  assert.equal(game.banked.size,8);
+  assert.equal(game.duel.enemyMaxHp,150);
+  assert.equal(game.availableSkills.length,5);
+  assert.ok(shots.has('wave'));
+  assert.ok(exchanges.some(hit=>hit.label==='방어 격파' && hit.amount===26));
 });

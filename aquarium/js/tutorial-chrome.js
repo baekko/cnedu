@@ -1,4 +1,5 @@
-import {WUXIA} from './wuxia-core.js';
+import {WUXIA,WUXIA_CHAPTERS} from './wuxia-core.js';
+import {createWuxiaPad,syncWuxiaPad} from './wuxia-controls.js';
 import {syncPursuitStats} from './pursuit-renderer.js?v245';
 import {syncMemoryStats} from './memory-renderer.js?v245';
 import {syncCinemaStats} from './cinema-ui.js?v204-final40';
@@ -21,9 +22,18 @@ export class TutorialChrome{
   }
   this.dock=document.createElement('div');this.dock.className='demo-dock';this.dock.append(copy(source.querySelector(this.exchange?'.ex-pad':'.dpad')));
   const actions=document.createElement('div');actions.className='demo-actions';
-  const items=this.exchange?['ex-double','ex-special']:place==='memory'?['memory-revisit','flash-button']:['flash-button'];
+  const items=place==='wuxia'?[]:this.exchange?['ex-double','ex-special']:place==='memory'?['memory-revisit','flash-button']:['flash-button'];
   for(const id of [...DEMO_ACTIONS[place],...items]){const b=copy(source.querySelector('#'+id));b.dataset.demoControl=id;b.disabled=false;b.tabIndex=-1;b.hidden=id==='ai-original';actions.append(b);}
-  this.dock.append(actions);this.nodes=[this.header,this.hud,this.dock];root.append(...this.nodes);root.style.setProperty('--demo-scene-height',place==='aquarium'?'536px':'500px');this.height=70+(place==='aquarium'?536:500)+138;
+  if(place==='wuxia'){
+   this.wuxiaPad=createWuxiaPad();
+   for(const button of this.wuxiaPad.querySelectorAll('[data-wuxia-move]')){
+    button.dataset.demoControl='wuxia-'+button.dataset.wuxiaMove;
+    button.tabIndex=-1;
+   }
+   actions.append(this.wuxiaPad);
+  }
+  this.dock.append(actions);
+  this.nodes=[this.header,this.hud,this.dock];root.append(...this.nodes);root.style.setProperty('--demo-scene-height',place==='aquarium'?'536px':'500px');this.height=70+(place==='aquarium'?536:500)+138;
   if(place==='dessert')this.finishing=new DessertFinishUI(root,{demo:true});
   this.observer=new ResizeObserver(()=>this.fit());this.observer.observe(root.parentElement);this.fit();
  }
@@ -33,19 +43,14 @@ export class TutorialChrome{
  render(){const {lesson:t,place,source}=this,g=t.game;this.finishing?.render(g);
   if(this.exchange){for(const id of ['ex-year','ex-capital','ex-round','ex-next','ex-previous','ex-double','ex-special']){const src=source.querySelector('#'+id),dst=this.find(id);dst.innerHTML=src.innerHTML;dst.disabled=src.disabled;}}
   else if(place==='wuxia'){
-   this.text('time-value',`${g.room+1} / 3장`);
+   this.text('time-value',`${g.room+1} / ${WUXIA_CHAPTERS.length}장`);
    this.text('history-era',`${g.health} / ${WUXIA.health}`);
    this.text('clue-value',g.banked.size);
-   const action=this.find('field-act'),item=this.find('flash-button');
+   const action=this.find('field-act');
+   const sideView=g.phase==='duel'||g.phase==='training';
+   action.hidden=sideView;
    action.textContent=g.actionLabel;action.disabled=!g.canAct;
-   const kind=g.itemKind;
-   if(item.dataset.wuxiaKind!==kind){
-    item.innerHTML=icon(kind)+'<b></b><span class="flash-count">×<strong></strong></span>';
-    item.querySelector('b').textContent=g.itemLabel;
-    item.dataset.wuxiaKind=kind;
-   }
-   item.querySelector('strong').textContent=g.flashes;
-   item.disabled=!g.canUseItem;
+   syncWuxiaPad(this.wuxiaPad,g);
    for(const b of this.dock.querySelectorAll('.dir'))b.disabled=!g.canMove;
   }
   else if(place==='math'||place==='airport'){
