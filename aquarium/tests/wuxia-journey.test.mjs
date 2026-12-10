@@ -80,8 +80,7 @@ const winningSchoolRecord={
   clueSources:[1,2,3,4,5,6,7,8,9],clues:[1,3,7,9,2,4,6,8,5],clueRule:'count-v1',
 };
 
-function reloadBookshop(record){
-  const storage=memoryStorage();
+function reloadBookshop(record,storage=memoryStorage()){
   const journey=visitPlace(null,'wuxia','haru','백호');
   Object.assign(journey.wuxia,record);
   assert.ok(saveJourney(storage,journey));
@@ -92,25 +91,35 @@ function reloadBookshop(record){
   return restored;
 }
 
-test('the mountain ending retains one set of rewards and a bounded optional playback position',()=>{
-  for(const [saved,expected] of [[0,0],[3.625,3.625],[8,8],[-1,0],[20,8],[undefined,undefined],['3',undefined]]){
-    const restored=reloadBookshop({...winningSchoolRecord,endingAge:saved});
-    assert.equal(restored.phase,'ending');
-    assert.equal(restored.endingAge,expected);
-    assert.deepEqual(restored.clues,winningSchoolRecord.clues);
-    assert.deepEqual(restored.clueSources,winningSchoolRecord.clueSources);
-    assert.equal(restored.health,21);
+test('v353 completed endings open directly on the result with all rewards in both save slots',()=>{
+  for(const prefix of ['', 'wuxia_trial_']){
+    const storage=memoryStorage();
+    const scoped={
+      getItem:key=>storage.getItem(prefix+key),
+      setItem:(key,value)=>storage.setItem(prefix+key,value),
+    };
+    const otherKey=(prefix?'':'wuxia_trial_')+JOURNEY_KEY;
+    storage.setItem(otherKey,'separate progress');
+    for(const age of [undefined,0,3.625,8]){
+      const restored=reloadBookshop({...winningSchoolRecord,endingAge:age},scoped);
+      assert.equal(restored.phase,'result');
+      assert.equal(Object.hasOwn(restored,'endingAge'),false);
+      assert.deepEqual(restored.clues,winningSchoolRecord.clues);
+      assert.deepEqual(restored.clueSources,winningSchoolRecord.clueSources);
+      assert.equal(restored.health,21);
+    }
+    assert.equal(storage.getItem(otherKey),'separate progress');
   }
   const derived=reloadBookshop({...winningSchoolRecord,clueSources:undefined});
-  assert.equal(derived.phase,'ending');
+  assert.equal(derived.phase,'result');
   assert.deepEqual(derived.clueSources,winningSchoolRecord.clueSources);
 });
 
-test('only a completed modern final duel can resume the ending',()=>{
+test('partial or invalid v353 endings cannot create a winning result; existing results stay results',()=>{
   for(const patch of [{survived:false},{room:3},{room:8},{room:4.5},{clues:[1,2,3,4,5,6,7,8,8]},
     {clueSources:[1,2,3,4,5,6,7,8]},{edition:undefined}]){
     const restored=reloadBookshop({...winningSchoolRecord,...patch,endingAge:3});
-    assert.notEqual(restored.phase,'ending');
+    assert.equal(restored.phase,'title');
     assert.equal(Object.hasOwn(restored,'endingAge'),false);
   }
   for(const edition of ['five-schools',undefined]){
