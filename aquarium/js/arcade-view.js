@@ -113,10 +113,10 @@ export function showArcadeShareStatus(text){
  if(status)status.textContent=text;
 }
 
-export function drawArcadeResult({place,mode,coins,detail,finished},runs){
+export function drawArcadeResult({place,mode,coins,detail,finished,locker=false},runs){
  const maximum=place==='airport'?null:COINS_PER_GAME;
  root().innerHTML=`<div class="arcade-result atlas-result">
- ${heading(placeInfo(place).name+' 결과')}
+ ${heading(locker?'나의 금화 보관함':placeInfo(place).name+' 결과')}
  <div class="atlas-result-stamp">
  <div class="atlas-result-score">${coin}<strong>${coins}${maximum==null?'':'<small> / '+maximum+'</small>'}</strong><span>모은 금화</span><span>${pointTotal(coins,maximum)}</span></div>
  ${maximum==null?'':'<div class="atlas-coin-track" aria-hidden="true">'+Array.from({length:maximum},(_,index)=>index<coins?coin:'<span class="atlas-empty-coin"></span>').join('')+'</div>'}

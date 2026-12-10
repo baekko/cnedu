@@ -2,6 +2,7 @@ import {beginScene} from './layout.js';
 import {drawExplorer} from './heroes.js?v=155';
 import {drawClueCard} from './clue-card-art.js';
 import {drawWuxiaBriefing} from './wuxia-briefing.js';
+import {paintWuxiaEnding} from './wuxia-ending.js';
 import {WUXIA_MOVES} from './wuxia-moves.js';
 import {shadow,questMarker,environment,fieldObstacle,trainingProp} from './wuxia-art.js';
 
@@ -542,21 +543,46 @@ function drawSide(c,images,g,character,t){
 }
 
 export class WuxiaRenderer{
-  constructor(canvas,images){
-    this.canvas=canvas;this.ctx=canvas.getContext('2d');this.images=images;
+  constructor(canvas,images,{tutorial=false}={}){
+    this.canvas=canvas;this.ctx=canvas.getContext('2d');this.images=images;this.tutorial=tutorial;
   }
   briefing(c,character,t){
     drawWuxiaBriefing(c,this.images.entrance,(x,y,scale=1,dir='right',moving=false,walk=t)=>{
       drawExplorer(c,this.images,character,{x,y,dir,moving,walk,hammerAge:99},scale);
     },t);
   }
+  prepareEnding(){
+    if(!this.images.endingRequest){
+      // Only the last chapter needs the summit and the ceremonial poses.
+      const requests=['summit-dawn','summit-salute'].map(async id=>{
+        this.images[id]=await loadImage('wuxia/'+id+'.webp');
+      });
+      this.images.endingRequest=Promise.allSettled(requests);
+    }
+    return this.images.endingRequest;
+  }
+  drawEnding(character,age){
+    this.prepareEnding();
+    const c=this.ctx;
+    c.save();beginScene(c);c.translate(0,170);
+    c.beginPath();c.rect(0,0,390,500);c.clip();
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    paintWuxiaEnding(c,this.images,character,age);
+    c.restore();
+  }
   drawWaiting(game,character){this.draw(game,character);}
   effect(){}
   draw(game,character){
+    if(game.ending&&(game.phase==='ending'||game.phase==='complete')){
+      this.drawEnding(character,game.ending.age);
+      return;
+    }
+    if(!this.tutorial&&game.room===4&&!this.images.endingRequest&&
+       (game.phase==='explore'||game.phase==='prefight'||game.phase==='duel'))this.prepareEnding();
     const c=this.ctx,images=this.images;
     const finishing=game.duel?.outcome?game.duel:null;
     const t=(game.elapsed||0)+(finishing?finishing.fallAge-finishing.outcomeAge:0);
-    const side=game.phase==='training'||game.phase==='duel',room=game.room;
+    const side=game.phase==='training'||game.phase==='duel'||(game.phase==='complete'&&finishing?.outcome==='lost'),room=game.room;
     c.save();beginScene(c);c.translate(0,170);c.beginPath();c.rect(0,0,390,500);c.clip();
     c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
     const scene=side&&room===0?'veranda':rooms[room];

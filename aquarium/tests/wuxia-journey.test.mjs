@@ -74,3 +74,48 @@ test('the final two school results retain their rooms and learned-skill rewards 
     assert.deepEqual(restored.clueSources,journey.wuxia.clueSources);
   }
 });
+
+const winningSchoolRecord={
+  edition:'five-schools',phase:'ending',room:4,survived:true,health:21,healthMax:100,
+  clueSources:[1,2,3,4,5,6,7,8,9],clues:[1,3,7,9,2,4,6,8,5],clueRule:'count-v1',
+};
+
+function reloadBookshop(record){
+  const storage=memoryStorage();
+  const journey=visitPlace(null,'wuxia','haru','백호');
+  Object.assign(journey.wuxia,record);
+  assert.ok(saveJourney(storage,journey));
+  const first=readJourney(storage);
+  assert.ok(saveJourney(storage,first));
+  const restored=readJourney(storage).wuxia;
+  assert.deepEqual(restored,first.wuxia);
+  return restored;
+}
+
+test('the mountain ending retains one set of rewards and a bounded optional playback position',()=>{
+  for(const [saved,expected] of [[0,0],[3.625,3.625],[8,8],[-1,0],[20,8],[undefined,undefined],['3',undefined]]){
+    const restored=reloadBookshop({...winningSchoolRecord,endingAge:saved});
+    assert.equal(restored.phase,'ending');
+    assert.equal(restored.endingAge,expected);
+    assert.deepEqual(restored.clues,winningSchoolRecord.clues);
+    assert.deepEqual(restored.clueSources,winningSchoolRecord.clueSources);
+    assert.equal(restored.health,21);
+  }
+  const derived=reloadBookshop({...winningSchoolRecord,clueSources:undefined});
+  assert.equal(derived.phase,'ending');
+  assert.deepEqual(derived.clueSources,winningSchoolRecord.clueSources);
+});
+
+test('only a completed modern final duel can resume the ending',()=>{
+  for(const patch of [{survived:false},{room:3},{room:8},{room:4.5},{clues:[1,2,3,4,5,6,7,8,8]},
+    {clueSources:[1,2,3,4,5,6,7,8]},{edition:undefined}]){
+    const restored=reloadBookshop({...winningSchoolRecord,...patch,endingAge:3});
+    assert.notEqual(restored.phase,'ending');
+    assert.equal(Object.hasOwn(restored,'endingAge'),false);
+  }
+  for(const edition of ['five-schools',undefined]){
+    const result=reloadBookshop({...winningSchoolRecord,edition,phase:'result',endingAge:3});
+    assert.equal(result.phase,'result');
+    assert.equal(Object.hasOwn(result,'endingAge'),false);
+  }
+});
