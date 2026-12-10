@@ -1,5 +1,4 @@
-#app.airport-mode #game-ui .hud-stat.timer .time-track,
-#app.airport-mode #game-ui .clue-stat small { display: none; }
+#app.airport-mode #game-ui .hud-stat.timer .time-track { display: none; }
 
 .airport-ui {
   box-sizing: border-box;
