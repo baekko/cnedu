@@ -40,8 +40,7 @@ export function drawArcadeMap(mode,runs,{reset=false,notice=''}={}){
  <div class="arcade-map-scroll" aria-label="미니게임 지도"><ol class="arcade-map">
  ${places.map((place,index)=>{
   const game=challenge?runs.run.games[place.id]:null;
-  const maximum=place.id==='airport'&&runs.openEnded?null:COINS_PER_GAME;
-  const status=game?(game.abandoned?'중단':pointTotal(game.coins,maximum)):String(index+1).padStart(2,'0');
+  const status=game?(game.abandoned?'중단':pointTotal(game.coins,COINS_PER_GAME)):String(index+1).padStart(2,'0');
   return `<li><button type="button" data-arcade-place="${place.id}"${game?' disabled':''}>
   <span class="arcade-map-icon">${placeIcon(place.id)}</span><span class="arcade-map-name">${place.name}</span><small>${status}</small>
   </button></li>`;
@@ -93,13 +92,13 @@ export function fillArcadeRecords(records,message){
   article.querySelector('h2').textContent=player.name;
   const time=article.querySelector('time'),when=new Date(row.finishedAt);
   if(!Number.isNaN(+when)){time.dateTime=when.toISOString();time.textContent=dateFormat.format(when);}
-  const count=row.games?.length??row.gameCount??(row.openEnded?null:row.maximum/COINS_PER_GAME);
+  const count=row.games?.length??row.maximum/COINS_PER_GAME;
   if(Number.isInteger(count)&&count>0){
    const countLabel=article.querySelector('.arcade-record-count');
    countLabel.textContent=`${count}개 게임`;
    countLabel.hidden=false;
   }
-  article.querySelector('strong').textContent=pointTotal(row.score,row.openEnded?null:row.maximum);
+  article.querySelector('strong').textContent=pointTotal(row.score,row.maximum);
   return article;
  });
  list.replaceChildren(...rows);
@@ -114,12 +113,12 @@ export function showArcadeShareStatus(text){
 }
 
 export function drawArcadeResult({place,mode,coins,detail,finished,locker=false},runs){
- const maximum=place==='airport'?null:COINS_PER_GAME;
+ const maximum=COINS_PER_GAME;
  root().innerHTML=`<div class="arcade-result atlas-result">
  ${heading(locker?'나의 금화 보관함':placeInfo(place).name+' 결과')}
  <div class="atlas-result-stamp">
- <div class="atlas-result-score">${coin}<strong>${coins}${maximum==null?'':'<small> / '+maximum+'</small>'}</strong><span>모은 금화</span><span>${pointTotal(coins,maximum)}</span></div>
- ${maximum==null?'':'<div class="atlas-coin-track" aria-hidden="true">'+Array.from({length:maximum},(_,index)=>index<coins?coin:'<span class="atlas-empty-coin"></span>').join('')+'</div>'}
+ <div class="atlas-result-score">${coin}<strong>${coins}<small> / ${maximum}</small></strong><span>모은 금화</span><span>${pointTotal(coins,maximum)}</span></div>
+ <div class="atlas-coin-track" aria-hidden="true">${Array.from({length:maximum},(_,index)=>index<coins?coin:'<span class="atlas-empty-coin"></span>').join('')}</div>
  </div>
  <p class="arcade-status atlas-result-detail" role="status" hidden></p>
  ${mode==='challenge'?tally(runs,runs.run.places.length):''}

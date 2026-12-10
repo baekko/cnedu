@@ -19,6 +19,27 @@ export function arcadePlayer(value){
  const name=String(value?.name??'').normalize('NFKC').replace(/[\u0000-\u001f\u007f<>]/g,'').trim().slice(0,12);
  return {character:CHARACTERS.some(c=>c.id===value?.character)?value.character:CHARACTERS[0].id,name:name||'플레이어'};
 }
+function capAirportCoins(game){
+ if(!(game?.coins>COINS_PER_GAME))return false;
+ game.coins=COINS_PER_GAME;
+ return true;
+}
+function migrateAirportScores({run,records}){
+ const finished=capAirportCoins(run?.games?.airport);
+ const active=run?.active?.place==='airport'&&capAirportCoins(run.active);
+ let changed=finished||active;
+ if(run?.openEnded===true){delete run.openEnded;changed=true;}
+ for(const record of records){
+  if(!Array.isArray(record?.games))continue;
+  const airport=record.games.find(game=>game.place==='airport');
+  if(!capAirportCoins(airport)&&record.openEnded!==true)continue;
+  record.score=totalOf(record.games);
+  record.maximum=record.games.length*COINS_PER_GAME;
+  delete record.openEnded;
+  changed=true;
+ }
+ return changed;
+}
 function readSaved(storage){
  try{
   const data=JSON.parse(storage.getItem(saveKey)||'null');
@@ -33,8 +54,7 @@ export class ArcadeRuns{
  get run(){return this.data.run;}
  get records(){return this.data.records;}
  get total(){return totalOf(this.run?.games||{});}
- get openEnded(){return this.run?.openEnded===true;}
- get maximum(){return this.openEnded?null:(this.run?.places.length??arcadePlaces().length)*COINS_PER_GAME;}
+ get maximum(){return (this.run?.places.length??arcadePlaces().length)*COINS_PER_GAME;}
  get completed(){return Object.values(this.run?.games||{}).filter(game=>!game.abandoned).length;}
  get characterSetupId(){return arcadeCharacterSetupId(this.data);}
  get canResume(){return canResumeArcade(this.data);}
@@ -47,11 +67,15 @@ export class ArcadeRuns{
  refresh(){
   if(this.unsaved)return;
   this.data=readSaved(this.storage);
+  const migrated=migrateAirportScores(this.data);
   const run=this.run;
   const earnedGarden=run?.games?.garden&&!run.games.garden.abandoned;
   const earnedMarket=run?.games?.market&&!run.games.market.abandoned;
   const retire=place=>isRetiredPlace(place)&&!(place==='garden'&&earnedGarden)&&!(place==='market'&&earnedMarket);
-  if(!Array.isArray(run?.places)||!run.places.some(retire))return;
+  if(!Array.isArray(run?.places)||!run.places.some(retire)){
+   if(migrated)this.save();
+   return;
+  }
   const replaceGarden=run.places.includes('garden')&&!earnedGarden&&!run.places.includes('observatory');
   run.places=run.places.filter(place=>!retire(place)||(place==='garden'&&replaceGarden))
    .map(place=>place==='garden'&&replaceGarden?'observatory':place);
@@ -63,7 +87,6 @@ export class ArcadeRuns{
  start(player,{reuseCharacter=false}={}){
   this.refresh();
   this.data.run={id:this.createId(),player:arcadePlayer(player),places:arcadePlaces().map(place=>place.id),games:{},active:null,ticket:null};
-  if(this.run.places.includes('airport'))this.run.openEnded=true;
   if(reuseCharacter)this.run.reusedCharacter=true;
   if(player.registrationKey)this.run.registrationKey=player.registrationKey;
   this.save();
@@ -75,8 +98,6 @@ export class ArcadeRuns{
  begin(place){
   this.refresh();
   if(!this.canPlay(place))return false;
-  // An older run can reach the airport for the first time under the new rules.
-  if(place==='airport')this.run.openEnded=true;
   this.run.active={place,coins:0};
   this.save();
   return true;
@@ -84,8 +105,10 @@ export class ArcadeRuns{
  progress(place,coins){
   const active=this.run?.active;
   if(active?.place!==place)return;
-  const wanted=place==='airport'&&this.openEnded?coins:Math.min(COINS_PER_GAME,Math.trunc(Number(coins)||0));
-  if(!Number.isSafeInteger(wanted)||wanted<=active.coins||!Number.isSafeInteger(this.total+wanted))return;
+  const count=Math.trunc(Number(coins));
+  if(!Number.isSafeInteger(count))return;
+  const wanted=Math.min(COINS_PER_GAME,count);
+  if(wanted<=active.coins)return;
   active.coins=wanted;
   this.save();
  }
@@ -110,7 +133,6 @@ export class ArcadeRuns{
   if(!this.canRecord||this.records.some(record=>record.id===run.id))return;
   this.records.unshift({id:run.id,player:run.player,finishedAt:this.clock().toISOString(),score:this.total,maximum:this.maximum,
    games:run.places.map(id=>({place:id,coins:run.games[id].coins})),ticket:run.ticket,shared:false,
-   ...(this.openEnded?{openEnded:true}:{}),
    ...(run.registrationKey?{registrationKey:run.registrationKey}:{})});
  }
  markShared(id){

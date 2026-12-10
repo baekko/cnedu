@@ -74,7 +74,7 @@ export class TutorialChrome{
     this.text('time-value',g.credits);
     this.find('time-value').closest('.timer').classList.toggle('urgent',g.credits<=3);
     this.text('history-era',g.round+1);
-    this.text('clue-value',g.handbacks);
+    this.text('clue-value',g.banked.size);
    }else{
     this.text('history-era',`${g.round+1} / 9`);
     this.text('clue-value',g.banked.size);

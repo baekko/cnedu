@@ -35,13 +35,12 @@ export async function registerArcadePlayer(storage,player,completedRunId){
  return {...registered,registrationKey};
 }
 
-export const loadSharedArcadeRecords=()=>request('/api/records?scoring=2');
+export const loadSharedArcadeRecords=()=>request('/api/records');
 export async function getArcadeTicket(id){
  const {ticket}=await request('/api/runs',{id});
  return ticket;
 }
 export async function shareArcadeRecord(record){
  const ticket=record.ticket||await getArcadeTicket(record.id);
- return request('/api/records',{id:record.id,ticket,player:record.player,games:record.games,registrationKey:record.registrationKey,
-  ...(record.openEnded?{openEnded:true}:{})});
+ return request('/api/records',{id:record.id,ticket,player:record.player,games:record.games,registrationKey:record.registrationKey});
 }

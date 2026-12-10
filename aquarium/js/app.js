@@ -723,7 +723,7 @@ async function selectArcadePlace(place){
 }
 function syncArcadeCoins(event){
  if(!arcadeMode||!game)return;
- const count=isAirport()?game.handbacks:Math.min(COINS_PER_GAME,game.banked?.size||0);
+ const count=Math.min(COINS_PER_GAME,game.banked?.size||0);
  if(count<=arcadeCoins)return;
  if(arcadeMode==='challenge')arcadeRuns.progress(arcadePlace,count);
  const position=arcadeCoinPosition({place:arcadePlace,game,event,layout,overlay:$('arcade-coin-effects')});
@@ -754,7 +754,7 @@ function showArcadeResult(result){
 }
 function arcadeScoreHTML(){
  const score=(coins,maximum)=>`${coinPoints(coins)}<small>${maximum===null?'':' / '+coinPoints(maximum)}점</small>`;
- return `<div class="score-summary"><span>챌린지 누적<strong>${score(arcadeRuns.total,arcadeRuns.maximum)}</strong></span><span>이번 게임<strong>${score(arcadeCoins,isAirport()?null:COINS_PER_GAME)}</strong></span></div><p class="panel-note">금화 한 개는 ${POINTS_PER_COIN}점이에요.</p>`;
+ return `<div class="score-summary"><span>챌린지 누적<strong>${score(arcadeRuns.total,arcadeRuns.maximum)}</strong></span><span>이번 게임<strong>${score(arcadeCoins,COINS_PER_GAME)}</strong></span></div><p class="panel-note">금화 한 개는 ${POINTS_PER_COIN}점이에요.</p>`;
 }
 function prepareArcadeTicket(){
  const run=arcadeRuns.run;
@@ -972,10 +972,10 @@ function hud() {
   $('flash-button').disabled=state!=='playing'||game.flashes===0||(isObservatory()&&!game.canUseWide)||(isPhoto()&&(!!game.autoShot||!game.target))||(activePlace==='datacenter'&&!game.canCleanVirus)||(isMonastery()&&!game.canShield)||((isSpace()||isWriter())&&!game.canRecover)||(isLiterature()&&!game.canShield)||((isRobot()||isLanguage())&&!game.canMagnet)||(isDetective()&&!game.canDecoy)||(isDessert()&&!game.canFreeze)||(isNewspaper()&&!game.canUseBag)||(isAI()&&!game.canAutoMatch)||(isZoo()&&!game.canShield)||(isDream()&&!game.canErase)||(isTemple()&&!game.canShield)||((isMuseum()||isGym())&&game.freezeLeft>0)||(isHistory()&&(game.phase!=='explore'||game.boostLeft>0));
 }
 function handleGameEvent(event) {
-  if(arcadeMode&&(event.type==='card'||event.type==='airport-handback')){syncArcadeCoins(event);return;}
   if(event.type==='airport-handback'){
-    trackRunScore();toast('단서 +1장');tone(660,.12);tone(880,.15,.09);return;
+    tone(660,.12);tone(880,.15,.09);return;
   }
+  if(arcadeMode&&event.type==='card'){syncArcadeCoins(event);return;}
   if(event.type==='wuxiaHit'){
     if(event.parried){tone(740,.075,0,'triangle',.028);tone(1110,.12,.045,'sine',.025);}
     else if(event.counter){tone(170,.09,0,'triangle',.045);tone(590,.12,.035,'triangle',.028);}
@@ -1529,7 +1529,7 @@ function presentFailure(){
    $('failure-message').textContent='다시 도전하면 새로운 도시들을 추적해요.';
   }
   if(isWuxia()){$('failure-title').textContent='무협 이야기를 중단했어요';$('failure-message').textContent='다시 도전하면 객잔부터 시작해요.';}
-  if(isAirport()){$('failure-title').textContent='분실물 접수를 중단했어요';$('failure-message').textContent='다시 도전하면 여행객 아홉 명의 물건을 찾아요.';}
+  if(isAirport()){$('failure-title').textContent='분실물 접수를 중단했어요';$('failure-message').textContent='다시 도전하면 크레딧 50개로 시작해요.';}
   if(isMath()){$('failure-title').textContent='쌓기나무 세기를 중단했어요';$('failure-message').textContent='다시 도전하면 새로운 아홉 문제를 풀어요.';}
   if(isMemory()){$('failure-title').textContent='그림 조사를 중단했어요';$('failure-message').textContent='다시 도전하면 새 그림 세 장을 뽑아요.';}
   if(isCinema()){$('failure-title').textContent='영화 관람을 중단했어요';$('failure-message').textContent='다시 도전하면 새로운 아홉 편이 상영돼요.';}
@@ -1585,7 +1585,7 @@ function showResult(result) {
   if(isSpace()){$('history-message').hidden=true;$('result-title').textContent=complete?'모든 관측 기록을 찾았어요!':'우주에서 단서를 모았어요!';$('result-description').textContent=`단서 ${progress.clues.length}장을 회수했어요. 그림을 조합해 보세요.`;}
   if(isRobot()){$('history-message').hidden=true;$('result-title').textContent=complete?'모든 로봇이 깨어났어요!':'고친 로봇들의 선물이에요!';$('result-description').textContent=`로봇 ${progress.clues.length}대를 고치고 단서 ${progress.clues.length}장을 받았어요.`;}
   $('result-time').innerHTML=isWuxia()?`${game.room+1}<small>장</small>`:`${Math.floor(result.elapsed)}<small>초</small>`;
-  $('result-new').innerHTML=`+${isAirport()?game.handbacks:result.found.length}<small>장</small>`;
+  $('result-new').innerHTML=`+${result.found.length}<small>장</small>`;
   document.querySelector('.result-stats>div:first-child>span').textContent=isWuxia()?'도달한 장':isExchange()?'최종 투자 자본':isPursuit()?'비행 횟수':'게임 시간';
   if(isPursuit()){
    const current=runRecord()?.traceRule===PURSUIT_TRACE_RULE;
@@ -1739,15 +1739,15 @@ function syncCurrentPlaceHeaders(){syncPlaceHeaders(document,activePlace);}
 function trackRunScore(){
  if(!game)return;
  if(arcadeMode){syncArcadeCoins();return;}
- const count=isAirport()?game.handbacks:game.banked?.size||0;
+ const count=game.banked?.size||0;
  if(scoreRun!==game||scoreClues!==count){
   scoreRun=game;scoreClues=count;
-  scores.finish(activePlace,isAirport()?count:[...(game.banked||[])]);
+  scores.finish(activePlace,[...(game.banked||[])]);
  }
 }
 function updateResultScore(){
  const row=scores.get(activePlace);
- $('result-score').innerHTML=`<span>게임 ${row.game}${isAirport()?'':' / 9'} · 문제 ${row.problem} / 6</span><strong>${row.total}${isAirport()?'':' / 15'}점</strong><button type="button" class="icon-button inline-score" data-shell-action="score" aria-label="점수 자세히 보기">${icon('score')}</button>`;
+ $('result-score').innerHTML=`<span>게임 ${row.game} / 9 · 문제 ${row.problem} / 6</span><strong>${row.total} / 15점</strong><button type="button" class="icon-button inline-score" data-shell-action="score" aria-label="점수 자세히 보기">${icon('score')}</button>`;
 }
 function openUtility(kind,trigger){
  const menu=kind==='menu',score=kind==='score';
@@ -2996,7 +2996,7 @@ function wuxiaHud(){
 function airportHud(){
   $('time-value').textContent=String(game.credits);
   $('time-value').closest('.timer').classList.toggle('urgent',game.credits<=3);
-  $('clue-value').textContent=String(game.handbacks);
+  $('clue-value').textContent=String(game.banked.size);
   $('history-era').textContent=String(game.round+1);
   $('pilot-label').textContent=character.name+' · 분실물 접수대';
   $('history-message').hidden=true;
