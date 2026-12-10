@@ -1870,7 +1870,7 @@ function trapModalFocus(event){
 
 function frame(timestamp) {
   const dt=lastFrame?Math.min(65,Math.max(0,(timestamp-lastFrame)/1000)):0;
-  lastFrame=isMonastery()?Math.max(lastFrame,timestamp):timestamp;
+  lastFrame=isMonastery()||isWuxia()?Math.max(lastFrame,timestamp):timestamp;
   if(!['help','paused','panel','countdown','city-summary','result','failed','stopped'].includes(state))animationTime+=dt;
   if(state==='naming'&&nameMotion)nameMotion.draw(dt);
   if(!renderer||ARCADE_SCREENS.has(state)||['title','loading','select','naming','stage'].includes(state)){requestAnimationFrame(frame);return;}
