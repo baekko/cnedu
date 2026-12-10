@@ -25,20 +25,26 @@ test('airport handoffs above nine retain their full value through save, finish a
  assert.equal(resumed.run.active.coins,15000);resumed.finish('airport');
  for(const place of resumed.run.places.filter(p=>p!=='airport'))finish(resumed,place,100);
  const record=new ArcadeRuns(storage).records[0];
- assert.equal(record.games.length,29);assert.equal(record.games.find(g=>g.place==='airport').coins,15000);
- assert.equal(record.score,15252);assert.equal(record.openEnded,true);assert.equal(record.maximum,null);
- assert.equal(coinPoints(record.score),152520);
+ assert.equal(record.games.length,30);assert.equal(record.games.find(g=>g.place==='airport').coins,15000);
+ assert.equal(record.games.find(g=>g.place==='wuxia').coins,9);
+ assert.equal(record.score,15261);assert.equal(record.openEnded,true);assert.equal(record.maximum,null);
+ assert.equal(coinPoints(record.score),152610);
 });
 
 test('retains fixed historical runs and switches old unfinished runs only upon starting the new airport game',()=>{
  const {runs,storage}=session();
  const legacy=JSON.parse(storage.getItem(storageKey));delete legacy.run.openEnded;
+ legacy.run.places=legacy.run.places.filter(place=>place!=='wuxia');
  legacy.records=[{id:'finished',score:256,maximum:261,shared:true}];
  storage.setItem(storageKey,JSON.stringify(legacy));runs.refresh();
  assert.equal(runs.maximum,261);
+ assert.equal(runs.canPlay('wuxia'),false);
  finish(runs,'art',24);assert.equal(runs.run.games.art.coins,9);assert.equal(runs.openEnded,false);
  finish(runs,'airport',40);assert.equal(runs.openEnded,true);assert.equal(runs.run.games.airport.coins,40);
  assert.deepEqual(runs.records,legacy.records);
+ for(const place of runs.run.places.filter(p=>!runs.run.games[p]))finish(runs,place,9);
+ assert.equal(runs.records[0].games.length,29);assert.equal(runs.records[0].score,292);
+ assert.equal(runs.records[0].maximum,null);
  legacy.run.games.airport={coins:9,abandoned:false};storage.setItem(storageKey,JSON.stringify(legacy));runs.refresh();
  for(const place of runs.run.places.filter(p=>p!=='airport'))finish(runs,place,9);
  assert.equal(runs.records[0].maximum,261);assert.equal(runs.records[0].openEnded,undefined);
