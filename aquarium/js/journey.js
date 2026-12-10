@@ -139,9 +139,9 @@ function readWuxiaRecord(data){
   record.edition='five-schools';
   const finalRoom=WUXIA_CHAPTERS.length-1;
   record.room=Math.max(0,Math.min(finalRoom,Math.floor(Number(data.room)||0)));
+  // v353 could save a winning run during its epilogue.
   if(data.phase==='ending'&&data.room===finalRoom&&record.survived&&record.clues.length===9&&record.clueSources.includes(9)){
-   record.phase='ending';
-   if(Number.isFinite(data.endingAge))record.endingAge=Math.max(0,Math.min(WUXIA.endingDuration,data.endingAge));
+   record.phase='result';
   }
  }else record.route=['rescue','chase'].includes(data.route)?data.route:null;
  // Bookshop records originally stored health in five steps.
