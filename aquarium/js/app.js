@@ -727,7 +727,7 @@ function syncArcadeCoins(event){
  if(count<=arcadeCoins)return;
  if(arcadeMode==='challenge')arcadeRuns.progress(arcadePlace,count);
  const position=arcadeCoinPosition({place:arcadePlace,game,event,layout,overlay:$('arcade-coin-effects')});
- popArcadeCoins(count-arcadeCoins,position,{pointsOnly:arcadePlace==='detective'});arcadeCoins=count;
+ popArcadeCoins(count-arcadeCoins,position);arcadeCoins=count;
  tone(784,.07,0,'sine',.027);tone(988,.1,.055,'sine',.023);
 }
 function settleArcadeExchange(){
