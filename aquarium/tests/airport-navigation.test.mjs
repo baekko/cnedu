@@ -57,8 +57,8 @@ test('Every wrong handback costs credits without moving the shelf or changing th
   const guest = game.guest;
   const shelf = game.shelf;
   const wrong = game.order.find(option => option !== game.record.target);
-  assert.equal(game.credits, 50);
-  for (const balance of [47, 44, 41]) {
+  assert.equal(game.credits, 45);
+  for (const balance of [42, 39, 36]) {
     assert(game.examine(wrong));
     assert.equal(game.act(), false);
     assert.equal(game.credits, balance);
@@ -128,7 +128,7 @@ test('Correct handbacks extend the run beyond nine and retain distinct reward ev
     assert(game.examine(game.record.target));
     assert(game.act());
     assert.equal(game.handbacks, count);
-    assert.equal(game.credits, 50);
+    assert.equal(game.credits, 45);
     game.update(3);
     assert.equal(game.round, count);
     assert.equal(game.ended, false);

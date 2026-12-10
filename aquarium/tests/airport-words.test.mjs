@@ -59,11 +59,11 @@ test('Confirming a repeated spelling shows the selected meaning and costs anothe
           trial.lookup(i);
           if (trial.lookups.size === 3) break;
         }
-        assert.equal(trial.credits, 47);
+        assert.equal(trial.credits, 42);
         assert(trial.lookup(index));
         assert.equal(trial.lookups.get(part.key).meaning, part.meaning);
         assert.equal(trial.lookups.size, 3);
-        assert.equal(trial.credits, 46);
+        assert.equal(trial.credits, 41);
         assert.equal(trial.flashes, 1);
         alternateSenses++;
       }
@@ -80,9 +80,9 @@ test('Each confirmed lookup costs one credit and time alone never ends a visit',
   assert.equal(game.round, 0);
   assert.equal(game.ended, false);
   for (const i of words.slice(0, 5)) assert(game.lookup(i));
-  assert.equal(game.credits, 45);
+  assert.equal(game.credits, 40);
   assert(game.lookup(words[0]));
-  assert.equal(game.credits, 44);
+  assert.equal(game.credits, 39);
   game.credits = 1;
   assert(game.lookup(words[5]));
   assert.equal(game.credits, 0);
@@ -110,11 +110,11 @@ test('English changes the current matched report once without spending credits',
     assert.deepEqual(game.parts, parseAirportLine(airportEnglishLine(record)));
     assert.equal(game.shelf, shelf);
     assert.equal(game.guest, guest);
-    assert.equal(game.credits, 49);
+    assert.equal(game.credits, 44);
     assert.equal(game.flashes, 0);
     assert.equal(game.flash(), false);
     assert(game.lookup(game.words[0]));
-    assert.equal(game.credits, 48);
+    assert.equal(game.credits, 43);
     assert(game.examine(record.target));
     assert(game.act());
     assert.equal(game.guestReply, LANGUAGES[record.lang].thanks);
