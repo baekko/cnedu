@@ -1196,8 +1196,13 @@ function syncPad(mayJump=false){
 }
 function pointerDirection(event){return padDirection(event.clientX,event.clientY,$('dpad').getBoundingClientRect());}
 function updatePlay(dt){
- const elapsed=game.elapsed;
+ const elapsed=game.elapsed,room=game.room;
  game.update(dt,input());
+ if(isWuxia()&&game.room!==room){
+   beginCountdown();
+   wuxiaHud();
+   return;
+ }
  if(isPostal()&&game.phase==='report'&&game.room+1<POSTAL.villageCount){
    game.nextVillage();
    beginCountdown();
@@ -2962,7 +2967,9 @@ function wuxiaHud(){
  const showIntro=intro&&panel.hidden;
  if(intro){
    if($('wuxia-speaker').textContent!==game.currentChapter.enemyName)$('wuxia-speaker').textContent=game.currentChapter.enemyName;
-   if($('wuxia-line').textContent!==game.opponentLine)$('wuxia-line').textContent=game.opponentLine;
+   const speech=$('wuxia-line');
+   const lines=game.opponentLine.replace(/([.!?。！？])\s+(?=\S)/gu,'$1\n');
+   if(speech.textContent!==lines)speech.textContent=lines;
  }
  panel.hidden=!intro;start.hidden=!intro;
  if(showIntro&&!homeConfirmOpen&&!utilityOrigin&&!quitOpen)start.focus({preventScroll:true});
