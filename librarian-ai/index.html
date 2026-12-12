@@ -38,6 +38,132 @@ dialog[data-person="A"] .action{flex:none;min-width:67px;white-space:nowrap}
  dialog[data-person="A"] .file-icon{width:25px;height:29px;font-size:14px}
  dialog[data-person="A"] .action{padding:8px;min-width:52px;font-size:13px}
 }
+body.dialogue-edit-mode {
+  --edit-border: #ced9cd;
+  --edit-fill: #f8f9f1;
+  --edit-secondary: #52655c;
+  padding-bottom: 28px;
+}
+.dialogue-edit-mode .mast, .dialogue-edit-mode main {
+  width: min(calc(100% - clamp(24px, 5vw, 72px)), 1480px);
+}
+.dialogue-edit-mode main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 400px);
+  grid-template-areas: 'film editor' 'cues editor';
+  align-items: start;
+  gap: 18px;
+}
+.dialogue-edit-mode .theater {grid-area: film; min-width: 0}
+.dialogue-edit-mode #manage, .dialogue-edit-mode #full {display:none}
+.edit-toolbar {display:flex;align-items:center;gap:8px}
+.edit-toolbar-button {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:39px;padding:8px 13px;border:1px solid #b3c5b7;border-radius:9px;
+  background:var(--cream);font-size:14px;font-weight:750;white-space:nowrap;cursor:pointer;
+}
+.edit-toolbar-button .ico{width:17px;height:17px}
+.edit-toolbar-button:hover {background:#edf1e4}
+.edit-toolbar-button.edit-primary {border-color:var(--teal);background:var(--teal);color:white}
+.edit-toolbar-button.edit-primary:hover {background:#1f584d}
+.edit-panel,.edit-transcript {
+  min-width:0;color:var(--ink);background:#fffef8;border:1px solid #afc0b1;border-radius:15px;
+}
+.edit-panel {grid-area:editor;align-self:start;position:sticky;top:12px}
+.edit-section-title,.edit-cues-heading {
+  display:flex;align-items:center;gap:9px;margin:0;
+}
+.edit-section-title {
+  padding:18px 20px 15px;border-bottom:1px solid var(--edit-border);
+}
+.edit-section-title .ico{width:21px;height:21px;color:var(--teal)}
+.edit-section-title h2,.edit-cues-heading h2 {margin:0;font-size:19px;line-height:1.25;letter-spacing:-.045em}
+.edit-fields {padding:17px 20px}
+.edit-label {display:block;font-size:14px;font-weight:800;letter-spacing:-.025em;color:var(--ink)}
+.edit-scene,.edit-fields textarea,.edit-seconds-control {
+  border:1px solid #98ada0;border-radius:9px;background:#fff;color:var(--ink);
+}
+.edit-scene {display:block;width:100%;height:41px;margin-top:7px;padding:0 10px;font:inherit;font-size:14px;cursor:pointer}
+.edit-text-label {display:flex;gap:8px;align-items:center;justify-content:space-between;margin:20px 0 7px}
+#edit-who{display:flex;align-items:center;gap:7px}
+#edit-who::before,.edit-cue-speaker::before {
+  content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--edit-voice);flex:none;
+}
+.edit-number,.edit-duration,.edit-total-label,.edit-original-seconds,.edit-cues-heading>span,.edit-cue-time {
+  font-size:12px;font-variant-numeric:tabular-nums;color:var(--edit-secondary);
+}
+.edit-fields textarea {
+  display:block;width:100%;min-height:115px;resize:vertical;padding:11px 12px;font:inherit;
+  font-size:16px;line-height:1.55;letter-spacing:-.025em;
+}
+.edit-field-notes {display:flex;justify-content:space-between;gap:8px;margin-top:6px;color:var(--edit-secondary);font-size:11px;line-height:1.5}
+#edit-count{flex:none;font-variant-numeric:tabular-nums}
+.edit-timing {margin-top:18px}
+.edit-timing-fields {display:flex;align-items:center;gap:12px;margin-top:7px}
+.edit-seconds-control {display:flex;align-items:center;gap:2px;padding:0 9px 0 0}
+.edit-seconds-control input {
+  width:66px;min-height:37px;padding:5px 2px 5px 9px;border:0;border-radius:8px;background:transparent;
+  color:inherit;font:inherit;font-size:15px;font-variant-numeric:tabular-nums;
+}
+.edit-seconds-control span,.edit-seconds-error {font-size:12px}
+.edit-total-label strong {font-size:13px;color:var(--ink)}
+.edit-length-note,.edit-seconds-error:not(:empty) {display:block;margin:7px 0 0;color:#864c22;font-size:12px;line-height:1.5}
+.edit-length-note[hidden], .edit-seconds-error:empty {display:none}
+.edit-original {margin-top:17px;padding-top:13px;border-top:1px solid var(--edit-border)}
+.edit-original summary {font-size:13px;font-weight:650;color:var(--edit-secondary);cursor:pointer}
+.edit-original p {margin:10px 0 5px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55}
+.edit-original-seconds {display:block}
+.edit-text-button {margin:8px 0 0;padding:5px 0;text-decoration:underline;text-underline-offset:3px;color:var(--teal);font-size:13px;font-weight:750;cursor:pointer}
+.edit-text-button:disabled {color:#718177;opacity:.68;cursor:default}
+.edit-save-line {display:flex;align-items:center;gap:6px;background:#eef3e9;color:#365e49;border-top:1px solid var(--edit-border);border-radius:0 0 15px 15px;padding:11px 18px;font-size:12px;line-height:1.45}
+.edit-save-line .ico {width:16px;height:16px;flex:none}
+.edit-save-warning{background:#fff0df;color:#804f23}
+.edit-save-warning .ico{display:none}
+.edit-transcript {grid-area:cues;padding:15px 17px 16px}
+.edit-cues-heading {justify-content:space-between;margin-bottom:11px}
+.edit-cues-heading h2{font-size:16px}
+#edit-cues {display:grid;gap:5px}
+.edit-cue {
+  min-width:0;width:100%;padding:8px 10px;display:grid;grid-template-columns:3.2em 5.2em minmax(0,1fr);align-items:center;
+  gap:7px;border:1px solid transparent;border-radius:7px;text-align:left;background:transparent;cursor:pointer;
+}
+.edit-cue:hover {background:#f2f4ea}
+.edit-cue[aria-current="true"] {background:#e7f0e3;border-color:#adc2ad;box-shadow:inset 3px 0 0 var(--teal)}
+.edit-cue-speaker {display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px;font-weight:800}
+.edit-cue-copy {font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#374c41}
+.edit-fields :is(select,textarea,input):focus-visible,.edit-cue:focus-visible,
+.edit-toolbar-button:focus-visible,.edit-original summary:focus-visible,.edit-text-button:focus-visible {outline:3px solid #3f8577;outline-offset:2px}
+@media (min-width:901px) and (max-width:1150px){
+  .dialogue-edit-mode .control-row{gap:4px}
+  .dialogue-edit-mode .scene-heading{gap:5px}
+  .dialogue-edit-mode .scene-heading h2{font-size:14px}
+  .dialogue-edit-mode .clock{display:none}
+}
+@media (max-width:900px){
+  .dialogue-edit-mode main{grid-template-columns:minmax(0,1fr);grid-template-areas:'film' 'editor' 'cues';gap:12px}
+  .edit-panel{position:static}
+}
+@media (max-width:620px){
+  .dialogue-edit-mode .mast,.dialogue-edit-mode main{width:calc(100% - 18px)}
+  .dialogue-edit-mode .mast {min-height:58px;gap:4px}
+  .dialogue-edit-mode .identity {gap:5px}
+  .dialogue-edit-mode .identity h1 {font-size:clamp(14px,3.9vw,20px)}
+  .dialogue-edit-mode .identity p {font-size:10px}
+  .dialogue-edit-mode .brand-icon {display:none}
+  .dialogue-edit-mode .stage {aspect-ratio:1.55;height:auto;min-height:0}
+  .edit-toolbar {gap:4px}
+  .edit-toolbar-button {min-height:34px;padding:6px 8px;font-size:12px;gap:4px}
+  .edit-toolbar-button .ico{width:14px;height:14px}
+  .edit-section-title {padding:12px 13px}
+  .edit-fields {padding:12px 13px}
+  .edit-section-title h2{font-size:17px}
+  .edit-cue{grid-template-columns:2.8em 4.5em minmax(0,1fr);padding:8px;gap:4px}
+  .edit-save-line{padding:9px 12px}
+  .edit-transcript {padding:12px 11px}
+  .edit-text-label{margin-top:14px}
+  .edit-fields textarea {min-height:86px;height:100px}
+}
+
 </style><script type="text/plain" id="font-license">Files: *
 Copyright: 2010-2012, Google Corporation
 License: SIL-1.1
@@ -247,71 +373,81 @@ SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
   G:{name:'최민주', color:'#a15752', height:.93, slots:1}
 };
 const team = ['C','A','B','E','F','D'];
-const line = (who, text, sec, pose='') => ({who,text,sec,pose});
+const line = (who, text, sec, pose, motionSec) => ({who,text,sec,pose,motionSec});
 const scenes = [
   {title:'마법의 서가', year:'2023', place:'예산도서관', bg:'library', kind:'shelf', ids:['A'], xs:[31], height:50, lines:[
-    line('A','안녕하세요, 사서 박성민입니다.\n저는 책장을 보면 딴생각이 좀 나요.',5.7),
-    line('A','책 한 권을 쏙 당겼는데\n거기서 이야기가 열리면 어떨까요?',5.4),
-    line('A','좋아, 직접 만들어 보자!\n이름은 ‘마법의 서가’!',5.2,'build')
+    line("A", "안녕하세요, 사서 박성민입니다.", 3.0, "", 5.7),
+    line("A", "책을 쏙 당겨서\n이야기를 열어 볼까요?", 3.7, "", 5.4),
+    line("A", "좋아, 만들어 보자.\n‘마법의 서가’!", 3.4, "build", 5.2)
   ]},
   {title:'삽화 앞에서 멈칫', year:'2023', place:'예산도서관', bg:'studio', kind:'estimate', ids:['A'], xs:[30], height:48, lines:[
-    line('A','나무로 만든 서가, 완성!\n이제 이야기에 들어갈 그림만 있으면…',5.6,'build'),
-    line('A','삽화 한 장, 두 장, 세 장…\n어라? 견적서가 동화책보다 길어지네?',5.8,'worry'),
-    line('A','서가 문은 열었는데 예산이 잠겼네.\n스토리 삽화는 여기서 접자.',5.8,'worry')
+    line("A", "작은 서가 완성!\n이제 삽화 차례네.", 3.4, "build", 5.6),
+    line("A", "어라? 견적서가\n동화책보다 기네?", 3.1, "worry", 5.8),
+    line("A", "서가 문은 열었는데\n예산이 잠겼네.", 3.5, "worry", 5.8)
   ]},
   {title:'해미에서 온 초대', year:'2024', place:'예산도서관 · 해미도서관', bg:'library', split:'outside', kind:'call', ids:['A','B'], xs:[25,75], height:46, lines:[
-    line('B','성민 쌤, 해미도서관으로 오세요!\n우리 같이 오픈형 방탈출 만들어요.',6.1,'bcall'),
-    line('A','그럼 제 첫 번째 미션은…\n해미도서관 찾아가기?',4.9,'phone'),
-    line('B','딩동댕! 첫 미션은\n제가 입구에서 기다릴게요.',4.7,'bcall')
+    line("B", "해미도서관에서 오픈형 방탈출,\n같이 만들어요!", 4.5, "bcall", 6.1),
+    line("A", "첫 미션은…\n해미도서관 찾아가기?", 3.1, "phone", 4.9),
+    line("B", "딩동댕! 입구에서 봐요.", 2.8, "bcall", 4.7)
   ]},
   {title:'모바일은 누가 만들죠?', year:'2024', place:'해미도서관', bg:'outside', kind:'arrival', ids:['A','B'], xs:[32,72], height:46, lines:[
-    line('B','성민 쌤, 여기예요!\n해미도서관에 오신 걸 환영합니다.',5.4),
-    line('A','도착! 이제 서가에서 단서를 찾고\n휴대폰에 정답을 넣게 해 봐요.',5.5,'phone'),
-    line('B','좋아요. 그런데 그 모바일 시스템은…\n우리 둘 중 누가 만들 줄 알죠?',5.9),
-    line('A','……일단 둘 다\n휴대폰 켜는 건 자신 있잖아요?',5.0,'worry')
+    line("B", "성민 쌤, 여기예요!", 2.8, "", 5.4),
+    line("A", "서가에서 단서를 찾고\n답은 휴대폰에 넣어요.", 4.0, "phone", 5.5),
+    line("B", "그런데 그 자물쇠,\n누가 만들죠?", 3.2, "", 5.9),
+    line("A", "일단… 폰은 켤 줄 아는데요.", 3.1, "worry", 5.0)
   ]},
   {title:'AI와 쓰는 첫 줄', year:'2024', place:'해미도서관', bg:'night', kind:'code', ids:['A'], xs:[30], height:48, lines:[
-    line('A','코딩 강의, 일단 재생!\n잠깐만요, 선생님. 다시 10초 전으로…',5.8,'type'),
-    line('A','AI야, 정답을 입력하면\n다음 단서가 뜨는 화면을 만들어 줘.',6.0,'type'),
-    line('A','어? 틀려도 열리잖아!\nAI야, 정답일 때만 열어 줘.',5.4,'worry'),
-    line('A','틀리면 멈추고, 맞히면 다음 단서.\n됐다! 내 휴대폰에서도 된다!',5.6,'phone')
+    line("A", "코딩 강의부터!\n잠깐, 10초만 뒤로…", 3.5, "type", 5.8),
+    line("A", "AI야, 정답이면\n다음 단서를 열어 줘.", 3.5, "type", 6.0),
+    line("A", "어? 틀려도 열리잖아!", 2.7, "worry", 5.4),
+    line("A", "오답은 멈추고, 정답은 통과.\n됐다!", 4.1, "phone", 5.6)
   ]},
   {title:'관장님의 비밀업무', year:'2025', place:'해미도서관', bg:'archive', kind:'secret', ids:['A'], xs:[31], height:49, lines:[
-    line('A','제가 혼자 개발한 오픈형 방탈출,\n‘관장님의 비밀업무’를 공개합니다!',6.1,'key'),
-    line('A','관장님께 무슨 비밀업무가 있냐고요?\n제가 말하면 방탈출이 3초 만에 끝나요.',6.3)
+    line("A", "혼자 만든 첫 방탈출,\n‘관장님의 비밀업무’입니다.", 4.2, "key", 6.1),
+    line("A", "무슨 비밀이냐고요?\n말하면 게임 끝인데!", 3.4, "", 6.3)
   ]},
   {title:'리브레이크 결성', year:'2025', place:'국립중앙도서관 사서학습공동체', bg:'club', kind:'team', ids:team, xs:[10,26,42,58,74,90], height:37, lines:[
-    line('C','국립중앙도서관 사서학습공동체에\n우리 여섯 이름으로 신청해요!',6.2,'lead'),
-    line('D','공진숙 팀장님, 여섯 명 다 모였어요.\n우리 팀 ‘리브레이크’, 출발이네요!',5.8),
-    line('A','팀에서 나가면 야쿠자처럼…\n새끼손가락 자르고 가는 거예요! ㅋㅋ',6.4),
-    line('C','그 회칙은 반려합니다.\n새끼손가락은 마감 약속할 때 쓰세요!',5.7,'lead')
+    line("C", "사서학습공동체에\n우리 여섯이 신청해요!", 3.7, "lead", 6.2),
+    line("D", "팀장님, 다 모였어요.\n리브레이크 출발!", 3.4, "", 5.8),
+    line("A", "팀에서 나가면…\n새끼손가락은 두고 가요!", 3.6, "", 6.4),
+    line("C", "그 회칙은 반려!\n손가락은 약속할 때만요.", 3.6, "lead", 5.7)
   ]},
   {title:'여섯이 만든 몬스터도서관', year:'2025', place:'리브레이크', bg:'monsterRoom', kind:'monster', ids:team, xs:[8,21,34,66,79,92], height:34, lines:[
-    line('B','도서관 몬스터가 제일 무서워하는 게\n뭔지 아세요?',5.0),
-    line('D','혹시…\n연체 안내 문자요?',4.1),
-    line('E','쉿! 얘 들었나 봐요.\n책을 꼭 끌어안고 있잖아요!',5.1),
-    line('F','여섯이 함께 만든 오픈형 방탈출,\n‘몬스터도서관’이 문을 엽니다!',6.1)
+    line("B", "몬스터가 제일 무서워하는 건?", 3.0, "", 5.0),
+    line("D", "혹시… 연체 안내 문자요?", 2.8, "", 4.1),
+    line("E", "쉿! 얘 좀 봐요.\n책을 꼭 안았어요!", 3.1, "", 5.1),
+    line("F", "여섯이 만든 ‘몬스터도서관’,\n문을 엽니다!", 4.0, "", 6.1)
   ]},
   {title:'새끼손가락은 두고 가?', year:'2025년 말', place:'리브레이크', bg:'club', kind:'farewell', ids:['C','A','B','E','D','F'], xs:[9,25,41,55,69,85], height:35.5, lines:[
-    line('F','저는 리브레이크를 떠나요.\n우리 몬스터, 잘 부탁해요!',5.5,'wave'),
-    line('A','손가락 자르고 가.',3.4),
-    line('F','대신 새끼손가락 걸고 갈게요.\n다음 작품 들고 놀러 오기로, 약속!',5.7,'pinky'),
-    line('A','그거면 되죠. 다솜 쌤,\n다음 작품 들고 꼭 놀러 와요!',5.6)
+    line("F", "전 팀을 떠나요.\n우리 몬스터 잘 부탁해요!", 3.7, "wave", 5.5),
+    line("A", "새끼손가락은 두고 가?", 2.5, "", 3.4),
+    line("F", "대신 손가락 걸게요.\n새 작품 들고 올게요!", 3.6, "pinky", 5.7),
+    line("A", "약속이에요, 다솜 쌤.\n꼭 놀러 와요!", 4.3, "", 5.6)
   ]},
   {title:'새봉황이 날다', year:'그 후', place:'공주 봉황초 동문', bg:'school', kind:'phoenix', ids:['F','G'], xs:[29,72], height:46, lines:[
-    line('F','민주 쌤, 우리 둘이 팀을 만들면요.\n둘 다 공주 봉황초 출신이잖아요?',5.9),
-    line('G','그럼 팀 이름은 ‘새봉황’ 어때요?\n봉황초의 봉황이 새로 날아오르는 거죠!',6.0),
-    line('F','새봉황, 좋아요!\n착륙은… 일단 뜨고 나서 생각해요!',5.3,'pinky')
+    line("F", "민주 쌤, 우리도 팀 할래요?\n공주 봉황초 동문끼리!", 4.2, "", 5.9),
+    line("G", "‘새봉황’ 어때요?\n우리 학교 봉황이 다시 나는 거예요!", 5.0, "", 6.0),
+    line("F", "좋아요! 착륙은…\n일단 뜨고 나서 생각해요!", 4.5, "pinky", 5.3)
   ]}
 ];
-let filmLength=0;
-scenes.forEach(scene=>{
-  scene.start=filmLength;
-  let position=0;
-  scene.lines.forEach(cue=>{cue.at=position; position+=cue.sec;});
-  scene.duration=position;
-  filmLength+=position;
-});
+let filmLength = 0;
+function recalculateTimeline() {
+  let totalTenths = 0;
+  for (const scene of scenes) {
+    const start = totalTenths;
+    scene.start = start / 10;
+    let motionTime = 0;
+    for (const cue of scene.lines) {
+      cue.at = (totalTenths - start) / 10;
+      cue.motionAt = motionTime;
+      motionTime += cue.motionSec;
+      totalTenths += Math.round(cue.sec * 10);
+    }
+    scene.duration = (totalTenths - start) / 10;
+  }
+  filmLength = totalTenths / 10;
+}
+recalculateTimeline();
 const friendlyTime = seconds => Math.floor(Math.max(0,seconds)/60)+':'+String(Math.floor(Math.max(0,seconds)%60)).padStart(2,'0');
 </script><script>'use strict';
 const $ = id=>document.getElementById(id);
@@ -514,7 +650,9 @@ function draw(time){
    state.line=li;measured=null;$('speaker').textContent=cast[cue.who].name;$('dialogue').textContent=cue.text;
    bubble.setAttribute('aria-label',cast[cue.who].name+'의 대사. '+cue.text.replace(/\n/g,' '));
  }
- stageObjects(s,li,t,local);const person=castPositions(s,cue,li,t,local);placeBubble(s,cue,person);
+ const motionLocal = local * cue.motionSec / cue.sec;
+ const motionTime = cue.motionAt + motionLocal;
+ stageObjects(s,li,motionTime,motionLocal);const person=castPositions(s,cue,li,motionTime,motionLocal);placeBubble(s,cue,person);
  $('now').textContent=friendlyTime(state.time);$('tracks').children[si].style.setProperty('--fill',(t/s.duration*100)+'%');
  $('prev').disabled=si===0&&li===0;$('next').disabled=si===scenes.length-1&&li===s.lines.length-1;
 }
@@ -581,7 +719,7 @@ for(let i=0;i<scenes.length;i++){
 $('duration').textContent=friendlyTime(filmLength);$('play').onclick=()=>setPlaying(!state.playing);$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('chapters').onclick=contents;$('close').onclick=closePanel;$('full').onclick=fullscreen;document.addEventListener('fullscreenchange',fullLabel);
 document.addEventListener('keydown',e=>{
- if(dialog.open||e.altKey||e.ctrlKey||e.metaKey||e.target.isContentEditable||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ if(dialog.open||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.target.isContentEditable||e.target.closest('input,select,textarea,[role=textbox],#dialogue-editor')||(e.code==='Space'&&e.target.closest('button,a')))return;
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)setPlaying(!state.playing);}
  else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}
  else if(e.key==='Escape'&&document.body.classList.contains('screen-fallback')){document.body.classList.remove('screen-fallback');fullLabel();}
@@ -676,6 +814,7 @@ async function restoreWorks(){
      if(dialog.open&&dialog.dataset.panel==='manager')showManager();
      if(dialog.open&&dialog.dataset.panel==='works')showWorks(dialog.dataset.person);
    };
+   await new Promise(done=>{req.addEventListener('success',done,{once:true});req.addEventListener('error',done,{once:true});});
  }catch{}
 }
 async function rememberWorks(slot){
@@ -723,15 +862,17 @@ function showFile(slot){
  else view.append(el('p','manager-intro','이 파일은 내려받아 열 수 있습니다.'));
  const get=anchor('파일 받기',url,'action');get.download=file.name;actions.append(button('작품 목록',()=>showWorks(slot[0])),get);body.append(view,actions);
 }
-function savePresentation(){
+async function savePresentation(){
+ await restoredWorks;
  const root=pristine.cloneNode(true),script=root.querySelector('#packed-works'),edition='story-'+(globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2));
- script.textContent=JSON.stringify({edition,slots:libraryWorks}).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
+ script.textContent=JSON.stringify({edition,slots:libraryWorks,dialogue:exportedDialogue()}).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
  const doc=new Blob(['<!DOCTYPE html>\n',root.outerHTML],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(doc),a=anchor('',url);
  a.download='사서가_게임을_만들면_발표본.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),45000);
 }
 function showManager(){
  const body=openPanel('작품 연결');dialog.dataset.panel='manager';
  body.append(el('p','manager-intro','링크나 파일을 연결한 뒤 ‘발표본 저장’을 누르면, 작품이 담긴 HTML을 다른 컴퓨터에서도 열 수 있어요.'));
+ const editorLink=button('대사 편집',openDialogueEditor);body.append(editorLink);
  const list=el('div','slot-list');body.append(list);
  validSlots.forEach(slot=>{
    const id=slot[0],entry=libraryWorks[slot],row=el('div','slot-row'),person=el('span','slot-person',cast[id].name+(id==='A'?' '+slot.slice(1):'')),main=el('div','work-main');
@@ -776,5 +917,374 @@ function editSlot(slot,back){
  };
  toggle(mode);
 }
-$('manage').onclick=showManager;screenSize();buttonState();restoreWorks();
+// Exports get their own edition, so drafts on this device cannot override another copy.
+const dialogueEdition = 'film-dialogue/v1/' + packed.edition + '/';
+const originalDialogue = scenes.map((scene, si) => scene.lines.map((cue, li) => {
+  const saved = packed.dialogue?.[si]?.[li];
+  const text = typeof saved?.text === 'string' ? saved.text : cue.text;
+  const sec = validSeconds(saved?.sec) ? saved.sec : cue.sec;
+  return {text, sec};
+}));
+let dialogueStorageAvailable = true;
+function validSeconds(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 1 && value <= 60 &&
+    Math.abs(value * 10 - Math.round(value * 10)) < 0.000001;
+}
+function dialogueKey(si, li, field) {
+  return dialogueEdition + si + '/' + li + '/' + field;
+}
+function storedDialogue(si, li, field) {
+  const fallback = originalDialogue[si][li][field];
+  try {
+    const raw = localStorage.getItem(dialogueKey(si, li, field));
+    if (raw === null) return fallback;
+    if (field === 'text') return raw;
+    return validSeconds(Number(raw)) ? Number(raw) : fallback;
+  } catch {
+    dialogueStorageAvailable = false;
+    return fallback;
+  }
+}
+function hydrateDialogue() {
+  for (const [si, scene] of scenes.entries()) {
+    for (const [li, cue] of scene.lines.entries()) {
+      cue.text = storedDialogue(si, li, 'text');
+      cue.sec = storedDialogue(si, li, 'sec');
+    }
+  }
+  recalculateTimeline();
+  $('duration').textContent = friendlyTime(filmLength);
+}
+function changeDialogue(si, li, field, value, write = true) {
+  const cue = scenes[si]?.lines[li];
+  if (!cue || (field === 'sec' && !validSeconds(value)) || (field === 'text' && typeof value !== 'string')) return false;
+  const currentScene = scenes[state.scene];
+  const currentCue = currentScene?.lines[state.line];
+  const atEnd = state.time >= filmLength;
+  const elapsed = currentCue ? Math.max(0, state.time - currentScene.start - currentCue.at) : 0;
+  cue[field] = value;
+  if (field === 'sec') {
+    recalculateTimeline();
+    $('duration').textContent = friendlyTime(filmLength);
+    if (currentCue) {
+      seek(atEnd ? filmLength : currentScene.start + currentCue.at + Math.min(elapsed, currentCue.sec - .001));
+    }
+  } else if (currentCue === cue) {
+    state.line = -1;
+    draw(state.time);
+  }
+  if (!write) {
+    document.dispatchEvent(new CustomEvent('dialogue-change',{detail:{si,li,field}}));
+    return true;
+  }
+  try {
+    const key = dialogueKey(si, li, field);
+    if (value === originalDialogue[si][li][field]) localStorage.removeItem(key);
+    else localStorage.setItem(key, String(value));
+    dialogueStorageAvailable = true;
+    return true;
+  } catch {
+    dialogueStorageAvailable = false;
+    return false;
+  }
+}
+function exportedDialogue() {
+  return scenes.map(scene => scene.lines.map(({text, sec}) => ({text, sec})));
+}
+window.addEventListener('storage', event => {
+  if (event.storageArea !== window.localStorage) return;
+  if (event.key === null) {
+    for (const [si, scene] of scenes.entries()) {
+      for (const [li, cue] of scene.lines.entries()) {
+        for (const field of ['text', 'sec']) {
+          const value = storedDialogue(si, li, field);
+          if (value !== cue[field]) changeDialogue(si, li, field, value, false);
+        }
+      }
+    }
+  } else if (event.key.startsWith(dialogueEdition)) {
+    const match = /^(\d+)\/(\d+)\/(text|sec)$/.exec(event.key.slice(dialogueEdition.length));
+    if (!match || !scenes[Number(match[1])]?.lines[Number(match[2])]) return;
+    const si = Number(match[1]), li = Number(match[2]), field = match[3];
+    changeDialogue(si, li, field, storedDialogue(si, li, field), false);
+  }
+});
+let unmountDialogueEditor = null;
+function setEditorURL(enabled) {
+  const address = new URL(location.href);
+  if (enabled) address.searchParams.set('edit','1');
+  else address.searchParams.delete('edit');
+  try { history.replaceState(history.state, '', address.href); } catch {}
+}
+function openDialogueEditor() {
+  if (dialog.open) closePanel();
+  if (unmountDialogueEditor) return;
+  setPlaying(false);
+  setEditorURL(true);
+  unmountDialogueEditor = mountDialogueEditor({
+    originalText:(si, li) => originalDialogue[si][li].text,
+    originalSeconds:(si, li) => originalDialogue[si][li].sec,
+    updateText:(si, li, value) => changeDialogue(si, li, 'text', value),
+    updateSeconds:(si, li, value) => changeDialogue(si, li, 'sec', value),
+    canPersist:() => dialogueStorageAvailable,
+    exportFilm:savePresentation,
+    exitEditor:closeDialogueEditor,
+  });
+}
+function closeDialogueEditor() {
+  setPlaying(false);
+  if (unmountDialogueEditor) unmountDialogueEditor();
+  unmountDialogueEditor = null;
+  setEditorURL(false);
+  screenSize();
+  $('play').focus({preventScroll:true});
+}
+
+function mountDialogueEditor(api) {
+  const main = document.querySelector('main');
+  const mast = document.querySelector('.mast-tools');
+  const subtitle = document.querySelector('.identity p');
+  const oldSubtitle = subtitle.textContent;
+  const oldTitle = document.title;
+  const renderText = (node, value) => {
+    if (node.textContent !== value) node.textContent = value;
+  };
+
+  const toolbar = el('div', 'edit-toolbar');
+  toolbar.innerHTML = `
+    <button type="button" id="edit-exit" class="edit-toolbar-button">발표 화면</button>
+    <button type="button" id="edit-download" class="edit-toolbar-button edit-primary">
+      ${icon('save')}<span>발표본 다운로드</span>
+    </button>`;
+  const panel = el('section', 'edit-panel');
+  panel.setAttribute('aria-labelledby', 'edit-heading');
+  panel.innerHTML = `
+    <div class="edit-section-title">${icon('edit')}<h2 id="edit-heading">대사 편집</h2></div>
+    <div class="edit-fields">
+      <label class="edit-label" for="edit-scene">장면 선택</label>
+      <select id="edit-scene" class="edit-scene"></select>
+      <div class="edit-text-label">
+        <label for="edit-text" class="edit-label" id="edit-who"></label>
+        <span id="edit-number" class="edit-number"></span>
+      </div>
+      <textarea id="edit-text" rows="5" spellcheck="false" aria-describedby="edit-guidance edit-length-note"></textarea>
+      <div class="edit-field-notes">
+        <span id="edit-guidance">줄바꿈도 말풍선에 반영됩니다.</span>
+        <span id="edit-count"></span>
+      </div>
+      <p id="edit-length-note" class="edit-length-note" hidden>긴 대사는 말풍선 크기와 재생 시간을 확인해 주세요.</p>
+      <div class="edit-timing">
+        <label for="edit-duration" class="edit-label">표시 시간</label>
+        <div class="edit-timing-fields"><div class="edit-seconds-control">
+          <input type="number" id="edit-duration" min="1" max="60" step="0.1" inputmode="decimal" aria-describedby="edit-seconds-error">
+          <span>초</span></div>
+          <span class="edit-total-label">영상 전체 <strong id="edit-total"></strong></span>
+        </div>
+        <span id="edit-seconds-error" class="edit-seconds-error" role="status"></span>
+      </div>
+      <details id="edit-original" class="edit-original">
+        <summary>원래 대사 보기</summary>
+        <p id="edit-original-text"></p>
+        <span id="edit-original-seconds" class="edit-original-seconds"></span>
+        <button type="button" id="edit-restore" class="edit-text-button">이 대사를 원래대로</button>
+      </details>
+    </div>
+    <div class="edit-save-line">
+      ${icon('check')}<span id="edit-save-status" role="status"></span>
+    </div>`;
+  const transcript = el('section', 'edit-transcript');
+  transcript.setAttribute('aria-labelledby', 'edit-cues-title');
+  transcript.innerHTML = `
+    <div class="edit-cues-heading">
+      <h2 id="edit-cues-title">장면 속 대사</h2>
+      <span id="edit-scene-time"></span>
+    </div>
+    <div id="edit-cues"></div>`;
+
+  document.body.classList.add('dialogue-edit-mode');
+  document.title = '대사 편집 · 사서가 게임을 만들면';
+  subtitle.textContent = '발표 애니메이션 대사 편집기';
+  mast.append(toolbar);
+  main.append(panel, transcript);
+
+  const sceneSelect = $('edit-scene'), field = $('edit-text'), cues = $('edit-cues');
+  const original = $('edit-original-text'), restore = $('edit-restore');
+  const saveStatus = $('edit-save-status');
+  const seconds = $('edit-duration'), secondsError = $('edit-seconds-error');
+  let currentScene = -1, currentLine = -1;
+  let isComposing = false;
+  const cueRows = [];
+  for (const [i, s] of scenes.entries()) {
+    const option = el('option', '', (i + 1) + '장 · ' + s.title);
+    option.value = i;
+    sceneSelect.append(option);
+  }
+
+  function setSaveStatus(saved, justEdited = false) {
+    const text = saved
+      ? (justEdited ? '이 브라우저에 저장했습니다.' : '수정한 대사는 이 브라우저에 자동 저장됩니다.')
+      : '브라우저 저장을 사용할 수 없습니다. 발표본을 다운로드해 주세요.';
+    saveStatus.parentElement.classList.toggle('edit-save-warning', !saved);
+    renderText(saveStatus, text);
+  }
+  function navigateTo(si, li) {
+    setPlaying(false);
+    seek(scenes[si].start + scenes[si].lines[li].at);
+    syncSelection();
+  }
+  function renderScene(si) {
+    const s = scenes[si];
+    sceneSelect.value = String(si);
+    $('edit-scene-time').textContent = friendlyTime(s.start) + ' – ' + friendlyTime(s.start + s.duration);
+    const fragment = document.createDocumentFragment();
+    cueRows.length = 0;
+    for (const [li, cue] of s.lines.entries()) {
+      const row = el('button', 'edit-cue');
+      row.type = 'button';
+      row.dataset.line = li;
+      row.style.setProperty('--edit-voice', cast[cue.who].color);
+      const time = el('span', 'edit-cue-time', friendlyTime(s.start + cue.at));
+      const who = el('span', 'edit-cue-speaker', cast[cue.who].name);
+      const sample = el('span', 'edit-cue-copy', cue.text.replace(/\s+/g, ' ').trim() || '(빈 말풍선)');
+      row.append(time, who, sample);
+      row.setAttribute('aria-label', (li + 1) + '번째 대사, ' + cast[cue.who].name + ', ' + (cue.text || '빈 말풍선'));
+      row.addEventListener('click', () => navigateTo(si, li));
+      fragment.append(row);
+      cueRows.push({row, sample, time});
+    }
+    cues.replaceChildren(fragment);
+  }
+  function refreshCueRow(si, li) {
+    const cue = scenes[si].lines[li];
+    const {row, sample} = cueRows[li];
+    renderText(sample, cue.text.replace(/\s+/g, ' ').trim() || '(빈 말풍선)');
+    const label = (li + 1) + '번째 대사, ' + cast[cue.who].name + ', ' + (cue.text || '빈 말풍선');
+    if (row.getAttribute('aria-label') !== label) row.setAttribute('aria-label', label);
+  }
+  function refreshText() {
+    const cue = scenes[currentScene].lines[currentLine];
+    const source = api.originalText(currentScene, currentLine);
+    if (!isComposing && field.value !== cue.text) field.value = cue.text;
+    refreshCueRow(currentScene, currentLine);
+    renderText(original, source);
+    const originalSec = api.originalSeconds(currentScene, currentLine);
+    renderText($('edit-original-seconds'), '원래 표시 시간 ' + originalSec + '초');
+    restore.disabled = cue.text === source && cue.sec === originalSec;
+    const length = Array.from(cue.text).length;
+    renderText($('edit-count'), length + '자');
+    $('edit-length-note').hidden = length <= 100 && cue.text.split('\n').length <= 4;
+  }
+  function syncSelection() {
+    const si = state.scene, li = state.line;
+    if (!scenes[si]?.lines[li]) return;
+    if (currentScene !== si) renderScene(si);
+    if (currentScene !== si || currentLine !== li) {
+      currentScene = si;
+      currentLine = li;
+      const cue = scenes[si].lines[li];
+      const voice = cast[cue.who];
+      $('edit-who').style.setProperty('--edit-voice', voice.color);
+      renderText($('edit-who'), voice.name + '의 대사');
+      renderText($('edit-number'), (li + 1) + ' / ' + scenes[si].lines.length);
+      seconds.value = String(cue.sec);
+      renderText(secondsError, '');
+      cueRows.forEach(({row}, i) => {
+        if (i === li) row.setAttribute('aria-current', 'true');
+        else row.removeAttribute('aria-current');
+      });
+    }
+    refreshText();
+    refreshTiming();
+  }
+  function refreshTiming() {
+    const scene = scenes[currentScene];
+    const cue = scene.lines[currentLine];
+    if (document.activeElement !== seconds) seconds.value = String(cue.sec);
+    const tenths = Math.round(filmLength * 10);
+    renderText($('edit-total'), friendlyTime(Math.floor(tenths / 10)) + (tenths % 10 ? '.' + tenths % 10 : ''));
+    renderText($('edit-scene-time'), friendlyTime(scene.start + 0.000001) + ' – ' + friendlyTime(scene.start + scene.duration + 0.000001));
+    cueRows.forEach(({time}, i) => renderText(time, friendlyTime(scene.start + scene.lines[i].at + 0.000001)));
+  }
+  function applyText(text) {
+    const saved = api.updateText(currentScene, currentLine, text);
+    setSaveStatus(saved, true);
+    refreshText();
+  }
+
+  sceneSelect.onchange = () => navigateTo(Number(sceneSelect.value), 0);
+  field.onfocus = seconds.onfocus = () => {
+    setPlaying(false);
+    syncSelection();
+  };
+  field.addEventListener('compositionstart', () => { isComposing = true; });
+  field.addEventListener('compositionend', () => {
+    isComposing = false;
+    if (field.value !== scenes[currentScene].lines[currentLine].text) applyText(field.value);
+  });
+  field.oninput = () => applyText(field.value);
+  seconds.oninput = () => renderText(secondsError, '');
+  seconds.onchange = () => {
+    const value = seconds.valueAsNumber;
+    if (!Number.isFinite(value) || !seconds.validity.valid || value < 1 || value > 60) {
+      seconds.value = String(scenes[currentScene].lines[currentLine].sec);
+      renderText(secondsError, '1~60초 사이의 값을 소수점 한 자리까지 입력해 주세요.');
+      return;
+    }
+    const saved = api.updateSeconds(currentScene, currentLine, value);
+    setSaveStatus(saved, true);
+    seconds.value = String(scenes[currentScene].lines[currentLine].sec);
+    refreshTiming();
+    refreshText();
+  };
+  seconds.onkeydown = event => {
+    if (event.key === 'Enter') { event.preventDefault(); seconds.blur(); }
+  };
+  restore.onclick = () => {
+    const originalLine = api.originalText(currentScene, currentLine);
+    field.value = originalLine;
+    applyText(originalLine);
+    const originalSec = api.originalSeconds(currentScene, currentLine);
+    if (scenes[currentScene].lines[currentLine].sec !== originalSec) {
+      setSaveStatus(api.updateSeconds(currentScene, currentLine, originalSec), true);
+      refreshTiming();
+      refreshText();
+    }
+    renderText(secondsError, '');
+    field.focus();
+  };
+  $('edit-exit').onclick = () => api.exitEditor();
+  $('edit-download').onclick = () => api.exportFilm();
+  function allowNativeKeys(event) {
+    if (event.code === 'Space' || event.key === 'ArrowLeft' || event.key === 'ArrowRight') event.stopPropagation();
+  }
+  [toolbar, panel, transcript].forEach(node => node.addEventListener('keydown', allowNativeKeys));
+  function reflectOtherTab() {
+    syncSelection();
+    cueRows.forEach((_, li) => refreshCueRow(currentScene, li));
+  }
+  document.addEventListener('dialogue-change', reflectOtherTab);
+  const observer = new MutationObserver(syncSelection);
+  observer.observe($('dialogue'), {childList:true});
+  observer.observe($('speaker'), {childList:true});
+  setSaveStatus(typeof api.canPersist === 'function' ? api.canPersist() : true);
+  screenSize();
+  syncSelection();
+  return function unmountDialogueEditor() {
+    observer.disconnect();
+    document.removeEventListener('dialogue-change', reflectOtherTab);
+    toolbar.remove();
+    panel.remove();
+    transcript.remove();
+    document.body.classList.remove('dialogue-edit-mode');
+    document.title = oldTitle;
+    subtitle.textContent = oldSubtitle;
+    screenSize();
+  };
+}
+
+hydrateDialogue();
+$('manage').onclick=showManager;screenSize();buttonState();
+const restoredWorks = restoreWorks();
+if (new URLSearchParams(location.search).get('edit') === '1') openDialogueEditor();
+
 </script></body></html>
