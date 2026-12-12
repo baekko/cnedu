@@ -8,6 +8,10 @@
   padding: 20px 18px 23px;
 }
 
+#arcade-rules-title:focus {
+  outline: none;
+}
+
 #arcade-rules-overlay .instruction-list {
   margin-top: 13px;
 }
