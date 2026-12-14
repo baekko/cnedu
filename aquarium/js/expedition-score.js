@@ -39,12 +39,15 @@ export class ExpeditionScores{
  get total(){return this.rows().reduce((sum,r)=>sum+r.total,0);}
  change(place,update){
   const id=placeId(place);if(!ids.has(id))return false;
-  const latest=readScores(this.storage);
+  const saved=readScoreSave(this.storage);
+  const latest=scoreStages(saved);
   // Hints can only increase, including after a second tab writes an old view.
   for(const p of PLACES){const a=latest[p.id],b=this.stages[p.id];a.hints=Math.max(a.hints,b.hints);a.solved=a.solved||b.solved;}
   const current=latest[id],next=record(update({...current}));next.hints=Math.max(current.hints,next.hints);next.solved=current.solved||next.solved;
   latest[id]=next;this.stages=latest;
-  return this.save({version:1,stages:latest});
+  // Preserve legacy results separately from the currently playable totals.
+  const stages=saved?.stages?.palace?{...latest,palace:saved.stages.palace}:latest;
+  return this.save({version:1,stages});
  }
  finish(place,clues){return this.change(place,r=>({...r,played:true,game:cluePoints(clues)}));}
  hint(place,level){return this.change(place,r=>({...r,hints:Math.max(r.hints,clamp(level,3))}));}

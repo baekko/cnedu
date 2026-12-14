@@ -1,7 +1,7 @@
 import {connectTitleModes,showStartupError} from './opening.js?v254';
 import {AIRPORT,AirportGame,AirportRenderer,AirportUI,loadAirportAssets} from './airport-game.js';
-import {PALACE,PalaceGame} from './palace-core.js';
-import {PalaceRenderer,loadPalaceAssets} from './palace-renderer.js';
+import {RELAY,RelayGame} from './relay-core.js';
+import {RelayRenderer,loadRelayAssets} from './relay-renderer.js';
 import {WUXIA,WUXIA_CHAPTERS,WuxiaGame} from './wuxia-core.js';
 import {createWuxiaPad,syncWuxiaPad,WUXIA_KEYS} from './wuxia-controls.js';
 import {WuxiaRenderer,loadWuxiaAssets} from './wuxia-renderer.js';
@@ -110,6 +110,8 @@ import {ModeCharacters} from './mode-characters.js?v307';
 const $ = id => document.getElementById(id);
 const postalUI=new PostalUI($);
 const wuxiaPad=createWuxiaPad();
+const relayDuckInputs=new Set();
+const relayPointers=new Map();
 const wuxiaGuardInputs=new Set();
 $('field-actions').after(wuxiaPad);
 const gameInstructionList=$('brief-overlay').querySelector('.instruction-list');
@@ -124,7 +126,7 @@ const publicGamePath='/aquarium/';
 const publicGame=['/aquarium',publicGamePath,publicGamePath+'index.html'].includes(location.pathname);
 const incomingStart=new URLSearchParams(location.search).get('start');
 const previewPlace=incomingStart||(incomingStart===null?location.hash.slice(1):'');
-const directTrialLink=['palace','wuxia','airport','math','postal','hospital','observatory','garden'].includes(previewPlace);
+const directTrialLink=['relay','palace','wuxia','airport','math','postal','hospital','observatory','garden'].includes(previewPlace);
 if(publicGame&&!directTrialLink&&(location.pathname!==publicGamePath||location.search||location.hash)){
  history.replaceState(history.state,'',publicGamePath);
 }
@@ -133,8 +135,8 @@ const requestedEntry=entryParams.get('start');
 const requestedPlace=requestedEntry||location.hash.slice(1);
 const withdrawnEntry=requestedPlace==='market'||isWithdrawnResearchPlace(requestedPlace);
 if(withdrawnEntry)history.replaceState(null,'',location.pathname);
-const entry=withdrawnEntry?null:requestedPlace==='garden'?'observatory':isRetiredPlace(requestedPlace)?'cityhall':requestedPlace==='travel'?'pursuit':requestedEntry;
-const trialKind=entry==='palace'||location.hash==='#palace'?'palace':entry==='wuxia'||location.hash==='#wuxia'?'wuxia':entry==='airport'||location.hash==='#airport'?'airport':entry==='math'||location.hash==='#math'?'math':entry==='hospital'||location.hash==='#hospital'?'hospital':entry==='postal'||location.hash==='#postal'?'postal':entry==='pursuit'||location.hash==='#pursuit'?'pursuit':entry==='memory'||location.hash==='#memory'?'memory':entry==='cinema'||location.hash==='#cinema'?'cinema':entry==='gym'||location.hash==='#gym'?'gym':entry==='cityhall'||location.hash==='#cityhall'?'cityhall':entry==='datacenter'||location.hash==='#datacenter'?'datacenter':entry==='photo'||location.hash==='#photo'?'photo':entry==='observatory'||location.hash==='#observatory'?'observatory':entry==='monastery'||location.hash==='#monastery'?'monastery':entry==='detective'||location.hash==='#detective'?'detective':entry==='dessert'||location.hash==='#dessert'?'dessert':entry==='ai'||location.hash==='#ai'?'ai':entry==='zoo'||location.hash==='#zoo'?'zoo':entry==='literature'||location.hash==='#literature'?'literature':entry==='dream'||location.hash==='#dream'?'dream':entry==='newspaper'||location.hash==='#newspaper'?'newspaper':entry==='language'||location.hash==='#language'?'language':entry==='writer'||location.hash==='#writer'?'writer':entry==='space'||location.hash==='#space'?'space':entry==='robot'||location.hash==='#robot'?'robot':entry==='temple'||location.hash==='#temple'?'temple':entry==='exchange'||location.hash==='#exchange'?'exchange':entry==='museum'||location.hash==='#museum'?'museum':null;
+const entry=withdrawnEntry?null:requestedPlace==='palace'?'relay':requestedPlace==='garden'?'observatory':isRetiredPlace(requestedPlace)?'cityhall':requestedPlace==='travel'?'pursuit':requestedEntry;
+const trialKind=entry==='relay'||location.hash==='#relay'?'relay':entry==='wuxia'||location.hash==='#wuxia'?'wuxia':entry==='airport'||location.hash==='#airport'?'airport':entry==='math'||location.hash==='#math'?'math':entry==='hospital'||location.hash==='#hospital'?'hospital':entry==='postal'||location.hash==='#postal'?'postal':entry==='pursuit'||location.hash==='#pursuit'?'pursuit':entry==='memory'||location.hash==='#memory'?'memory':entry==='cinema'||location.hash==='#cinema'?'cinema':entry==='gym'||location.hash==='#gym'?'gym':entry==='cityhall'||location.hash==='#cityhall'?'cityhall':entry==='datacenter'||location.hash==='#datacenter'?'datacenter':entry==='photo'||location.hash==='#photo'?'photo':entry==='observatory'||location.hash==='#observatory'?'observatory':entry==='monastery'||location.hash==='#monastery'?'monastery':entry==='detective'||location.hash==='#detective'?'detective':entry==='dessert'||location.hash==='#dessert'?'dessert':entry==='ai'||location.hash==='#ai'?'ai':entry==='zoo'||location.hash==='#zoo'?'zoo':entry==='literature'||location.hash==='#literature'?'literature':entry==='dream'||location.hash==='#dream'?'dream':entry==='newspaper'||location.hash==='#newspaper'?'newspaper':entry==='language'||location.hash==='#language'?'language':entry==='writer'||location.hash==='#writer'?'writer':entry==='space'||location.hash==='#space'?'space':entry==='robot'||location.hash==='#robot'?'robot':entry==='temple'||location.hash==='#temple'?'temple':entry==='exchange'||location.hash==='#exchange'?'exchange':entry==='museum'||location.hash==='#museum'?'museum':null;
 let trial=!!trialKind;
 const normalStorage=storage;
 const arcadeRuns=new ArcadeRuns(normalStorage);
@@ -154,7 +156,7 @@ if(trial)storage={getItem:key=>normalStorage.getItem(trialKind+'_trial_'+key),se
 if(entry==='character'||entry==='title'){
  resetJourney(normalStorage);
  history.replaceState(null,'',location.pathname);
-}else if(entry==='palace'||(trialKind==='palace'&&!readJourney(storage))||entry==='wuxia'||(trialKind==='wuxia'&&!readJourney(storage))||entry==='airport'||(trialKind==='airport'&&!readJourney(storage))||entry==='math'||(trialKind==='math'&&!readJourney(storage))||entry==='hospital'||(trialKind==='hospital'&&!readJourney(storage))||entry==='postal'||entry==='pursuit'||entry==='memory'||entry==='cinema'||entry==='gym'||entry==='cityhall'||entry==='datacenter'||entry==='photo'||entry==='observatory'||(trialKind==='observatory'&&!readJourney(storage))||entry==='monastery'||entry==='detective'||entry==='dessert'||entry==='ai'||entry==='zoo'||entry==='museum'||entry==='exchange'||entry==='temple'||entry==='robot'||entry==='space'||entry==='writer'||entry==='language'||entry==='newspaper'||entry==='dream'||entry==='literature'){
+}else if(entry==='relay'||(trialKind==='relay'&&!readJourney(storage))||entry==='wuxia'||(trialKind==='wuxia'&&!readJourney(storage))||entry==='airport'||(trialKind==='airport'&&!readJourney(storage))||entry==='math'||(trialKind==='math'&&!readJourney(storage))||entry==='hospital'||(trialKind==='hospital'&&!readJourney(storage))||entry==='postal'||entry==='pursuit'||entry==='memory'||entry==='cinema'||entry==='gym'||entry==='cityhall'||entry==='datacenter'||entry==='photo'||entry==='observatory'||(trialKind==='observatory'&&!readJourney(storage))||entry==='monastery'||entry==='detective'||entry==='dessert'||entry==='ai'||entry==='zoo'||entry==='museum'||entry==='exchange'||entry==='temple'||entry==='robot'||entry==='space'||entry==='writer'||entry==='language'||entry==='newspaper'||entry==='dream'||entry==='literature'){
  // A direct game link starts this game anew, even when an older trial is saved.
  // Keep the regular adventure and its chosen explorer in normalStorage.
  const reviewHaru=entry==='postal'&&entryParams.get('character')==='haru';
@@ -170,11 +172,11 @@ if(journey)progress.character=journey.character;
 let character = {...(CHARACTERS.find(c => c.id === progress.character) || CHARACTERS[0])};
 character.name=journey?.playerName||'플레이어';
 let nameMotion=null,nameToken=0;
-let palaceImages=null,wuxiaImages=null,airportImages=null,mathImages=null,hospitalImages=null,cinemaImages=null,cinemaUI=null,memoryImages=null,pursuitImages=null,postalImages=null;
+let relayImages=null,wuxiaImages=null,airportImages=null,mathImages=null,hospitalImages=null,cinemaImages=null,cinemaUI=null,memoryImages=null,pursuitImages=null,postalImages=null;
 let gymImages=null,photoImages=null,observatoryImages=null,dataCenterImages=null,cityHallImages=null,cityHallUI=null;
-const FIELD={palace:{
- rules:PALACE,Game:PalaceGame,Renderer:PalaceRenderer,rooms:PALACE.rooms,name:'고궁',
- item:'회귀',itemTip:'직전 시대 전환을 되돌려요 · 2회 사용 가능',result:'고궁의 유물을 모두 찾았어요!'
+const FIELD={relay:{
+ rules:RELAY,Game:RelayGame,Renderer:RelayRenderer,rooms:RELAY.rooms,name:'조선역참',
+ item:'당근',itemTip:'말의 체력을 최대 35% 회복해요 · 2회 사용 가능',result:'한양에 도착했어요!'
 },wuxia:{
  rules:WUXIA,Game:WuxiaGame,Renderer:WuxiaRenderer,rooms:WUXIA_CHAPTERS.map(chapter=>chapter.name),name:'무협책방',
  result:'무협 대련을 모두 마쳤어요!'
@@ -204,7 +206,7 @@ const isCinema=()=>activePlace==='cinema';
 const isMemory=()=>activePlace==='memory';
 const isPursuit=()=>activePlace==='pursuit';
 const isAirport=()=>activePlace==='airport';
-const isPalace=()=>activePlace==='palace';
+const isRelay=()=>activePlace==='relay';
 const isWuxia=()=>activePlace==='wuxia';
 const isMath=()=>activePlace==='math';
 const isHospital=()=>activePlace==='hospital';
@@ -310,6 +312,9 @@ document.addEventListener('click',event=>{
 });syncSound();
 
 function clearInput(){
+  relayDuckInputs.clear();
+  relayPointers.clear();
+  if(game instanceof RelayGame)game.setDuck(false);
   wuxiaGuardInputs.clear();
   if(isField())game?.cancelAction?.();
   game?.cancelThrow?.();
@@ -354,12 +359,13 @@ function setState(next) {
   cinemaUI?.render(game,isCinema()&&next==='playing');
   airportUI.render(isAirport()?game:null,isAirport()&&next==='playing');
   mathUI.render(isMath()?game:null,isMath()&&next==='playing');
-  if(!isCinema())document.querySelector('#game-ui .timer .hud-label').textContent=isPalace()?'남은 전환':isWuxia()?'이야기':isAirport()?'크레딧':isPursuit()?'남은 비행':'남은 시간';
+  if(!isCinema())document.querySelector('#game-ui .timer .hud-label').textContent=isRelay()?'말 체력':isWuxia()?'이야기':isAirport()?'크레딧':isPursuit()?'남은 비행':'남은 시간';
   applyCluePuzzle($('app'),arcadeMode?null:activePlace);
-  $('app').classList.toggle('field-mode',isField());$('app').classList.toggle('photo-mode',isPhoto());$('app').classList.toggle('observatory-mode',isObservatory());for(const id of ['datacenter','gym','cinema','memory','pursuit','postal','hospital','math','airport','wuxia','palace'])$('app').classList.toggle(id+'-mode',activePlace===id);
+  $('app').classList.toggle('field-mode',isField());$('app').classList.toggle('photo-mode',isPhoto());$('app').classList.toggle('observatory-mode',isObservatory());for(const id of ['datacenter','gym','cinema','memory','pursuit','postal','hospital','math','airport','wuxia','relay'])$('app').classList.toggle(id+'-mode',activePlace===id);
   $('wuxia-intro').hidden=true;
   $('wuxia-duel-start').hidden=true;
-  $('dpad').querySelector('.up').setAttribute('aria-label','위로 이동');
+  $('dpad').querySelector('.up').setAttribute('aria-label',isRelay()?'점프':'위로 이동');
+  $('dpad').querySelector('.down').setAttribute('aria-label',isRelay()?'누르고 있는 동안 숙이기':'아래로 이동');
   $('field-act').disabled=next!=='playing';
   for(const dir of ['up','down'])document.querySelector('.dir.'+dir).disabled=isMonastery()&&next!=='playing';
   for(const id of ['home-button','failure-home'])$(id).textContent='지난 게임 다시하기';
@@ -406,7 +412,7 @@ function setState(next) {
   $('memory-revisit').hidden=!isMemory();
   $('memory-revisit').disabled=next!=='playing'||!game?.canRevisit;
   $('dpad').querySelectorAll('.dir').forEach(b=>b.disabled=next!=='playing');
-  if(isPalace()&&game instanceof PalaceGame)palaceHud();
+  if(isRelay()&&game instanceof RelayGame)relayHud();
   if(['briefing','help'].includes(next))$('brief-title').focus({preventScroll:true});
   if(next==='tutorial')$('tutorial-start').focus({preventScroll:true});
   if(next==='paused')$('pause-title').focus({preventScroll:true});
@@ -421,7 +427,7 @@ function syncCharacters() {
   $('pilot-label').textContent=`${character.name}의 잠수함`;
 }
 function clearCharacterAssets(){
-  postalImages=null;wuxiaImages=null;palaceImages=null;
+  postalImages=null;wuxiaImages=null;relayImages=null;
   cinemaImages?.movies?.pause();cinemaImages=null;gymImages=null;mathImages=null;
   photoImages=null;observatoryImages=null;cityHallImages=null;cityHallUI=null;dataCenterImages=null;monasteryImages=null;detectiveImages=null;dessertImages=null;aiImages=null;museumImages=null;historyImages=null;exchangeImages=null;templeImages=null;robotImages=null;spaceImages=null;writerImages=null;languageImages=null;zooImages=null;literatureImages=null;dreamImages=null;newspaperImages=null;exchangeUI=null;
 }
@@ -749,14 +755,12 @@ function recordArcadeResult(abandoned){
  arcadeSettled=arcadeRuns.finish(arcadePlace,{abandoned});
  if(arcadeRuns.canRecord)void sharePendingArcadeRecords();
 }
-function palaceResult(count){
- if(!count)return '이번에는 유물을 찾지 못했어요.';
- return arcadeMode?`고궁에서 유물 ${count}개를 찾았어요.`:`유물 ${count}개를 찾아 단서 ${count}장을 모았어요.`;
+function relayResult(){
+ return game.delivered?FIELD.relay.result:'말의 체력이 다했어요.';
 }
 function showArcadeResult(result){
  const locker=isWuxia()&&result.survived&&game.room===WUXIA_CHAPTERS.length-1;
- const detail=locker?'수련과 대련으로 모은 금화예요.':endReason==='leave'?'게임을 중단했어요.':isPalace()?
-  palaceResult(game.banked.size):isWuxia()?
+ const detail=locker?'수련과 대련으로 모은 금화예요.':endReason==='leave'?'게임을 중단했어요.':isRelay()?relayResult():isWuxia()?
   `제${game.room+1}장 · ${game.currentChapter.name} · ${result.survived?'이야기를 마쳤어요.':'체력을 모두 썼어요.'}`:!result.survived?(isPursuit()?'범인을 놓쳤어요.':isExchange()?'투자 자본이 소진됐어요.':'도전이 끝났어요. · '+Math.floor(result.elapsed||0)+'초'):isExchange()?
   `최종 자본 ${(game.ledger.at(-1)?.after??game.cash).toLocaleString('ko-KR')}만원`:isAirport()?`크레딧을 모두 썼어요. 손님 ${game.handbacks}명에게 물건을 돌려줬어요.`:isMath()?
   `아홉 문제 중 ${game.banked.size}문제 정답`:isCityHall()?
@@ -922,7 +926,7 @@ function hud() {
   if(isMath()){mathHud();return;}
   if(isPostal()){postalHud();return;}
   if(isAirport()){airportHud();return;}
-  if(isPalace()){palaceHud();return;}
+  if(isRelay()){relayHud();return;}
   if(isWuxia()){wuxiaHud();return;}
   const remaining=Math.ceil(Math.max(0,isHistory()?game.remaining:duration()-game.elapsed));
   const timeText=`${String(Math.floor(remaining/60)).padStart(2,'0')}:${String(remaining%60).padStart(2,'0')}`;
@@ -997,14 +1001,10 @@ function handleGameEvent(event) {
     return;
   }
   if(isField()&&journey?.[activePlace]&&game)Object.assign(journey[activePlace],{room:game.room,flashes:game.flashes});
-  if(isPalace()&&event.type==='fieldRoom'){
-    beginCountdown();
-    return;
-  }
-  if(event.type==='palaceSwitch'||event.type==='palaceRewind'){
-    tone(event.type==='palaceSwitch'?710:420,.14,0,'sine',.025);
-    return;
-  }
+  if(event.type==='relayHit')tone(145,.13,0,'triangle',.035);
+  if(event.type==='relayJump')tone(460,.055,0,'sine',.018);
+  if(event.type==='relaySwap')tone(710,.14,0,'sine',.025);
+  if(event.type==='relayCarrot')tone(840,.09,0,'sine',.025);
   if(event.type==='pursuitTakeoff')tone(420,.18,0,'sine',.025);
   if(event.type==='pursuitArrival'&&!event.correct)tone(260,.12,0,'triangle',.02);
   if(event.type==='pursuitClue')tone(630,.12,0,'triangle',.025);
@@ -1141,12 +1141,12 @@ function beginCountdown(target=isExchange()?'exchange':'playing') {
   countdownTarget=target;trackRunScore();
   unlockAudio();countdownLeft=3;lastCount=3;lastFrame=performance.now();
   $('count-number').textContent='3';$('count-number').classList.remove('pop');void $('count-number').offsetWidth;$('count-number').classList.add('pop');
-  $('countdown').querySelector('span').textContent=isPalace()?`고궁 · ${game.room+1} / ${FIELD.palace.rooms.length}`:isWuxia()?`제${game.room+1}장`:isHospital()?`${game.room+1}차 동물 세기`:isPostal()?`${game.room+1}차 배달 시작`:'게임을 시작해요!';
-  $('countdown').querySelector('p').textContent=arcadeRewardText(isPalace()?FIELD.palace.rooms[game.room]:isWuxia()?game.currentChapter.name:isAirport()?'첫 여행객을 맞을 준비를 해요':isMath()?'쌓기나무를 살펴볼 준비를 해요':isHospital()?'병원을 둘러볼 준비를 해요':isPursuit()?'그림 단서를 살펴볼 준비를 해요':isMemory()?'원본 그림을 볼 준비를 해요':isCinema()?'영화 장면을 살펴보세요':isObservatory()?'망원경으로 밤하늘을 관측해요':isMonastery()?'연등을 받아 걸이까지 운반해요':isCityHall()?'정책을 선택할 준비를 해요':'방향키에 손을 올려 주세요');
+  $('countdown').querySelector('span').textContent=isRelay()?'조선역참 · '+RELAY.rooms[game.room]:isWuxia()?`제${game.room+1}장`:isHospital()?`${game.room+1}차 동물 세기`:isPostal()?`${game.room+1}차 배달 시작`:'게임을 시작해요!';
+  $('countdown').querySelector('p').textContent=arcadeRewardText(isRelay()?'점프와 숙이기로 장애물을 피하세요':isWuxia()?game.currentChapter.name:isAirport()?'첫 여행객을 맞을 준비를 해요':isMath()?'쌓기나무를 살펴볼 준비를 해요':isHospital()?'병원을 둘러볼 준비를 해요':isPursuit()?'그림 단서를 살펴볼 준비를 해요':isMemory()?'원본 그림을 볼 준비를 해요':isCinema()?'영화 장면을 살펴보세요':isObservatory()?'망원경으로 밤하늘을 관측해요':isMonastery()?'연등을 받아 걸이까지 운반해요':isCityHall()?'정책을 선택할 준비를 해요':'방향키에 손을 올려 주세요');
   setState('countdown');tone(480,.1);
 }
 function resetAdventure(keepBriefingPlan=false,savedPlan){
-  const sameBriefing=(isPalace()&&game instanceof PalaceGame)||(isPursuit()&&game instanceof PursuitGame)||(isAirport()&&game instanceof AirportGame);
+  const sameBriefing=(isRelay()&&game instanceof RelayGame)||(isPursuit()&&game instanceof PursuitGame)||(isAirport()&&game instanceof AirportGame);
   const runPlan=keepBriefingPlan&&sameBriefing&&game.elapsed===0?game.runPlan:savedPlan;
   finishTransition.reset();
   if(isPostal())postalWrongNotice=null;
@@ -1154,7 +1154,7 @@ function resetAdventure(keepBriefingPlan=false,savedPlan){
   game=isCityHall()?new CityHallGame():isExchange()?new ExchangeGame():isField()?createFieldGame(activePlace,runPlan):isMonastery()?new MonasteryGame({onEvent:handleGameEvent}):isDetective()?new DetectiveGame({onEvent:handleGameEvent}):isDessert()?new DessertGame({onEvent:handleGameEvent}):isAI()?new AIGame({onEvent:handleGameEvent}):isZoo()?new ZooGame({onEvent:handleGameEvent,character:character.id}):isLiterature()?new LiteratureGame({onEvent:handleGameEvent}):isDream()?new DreamGame({onEvent:handleGameEvent}):isNewspaper()?new NewspaperGame({onEvent:handleGameEvent}):isLanguage()?new LanguageGame({onEvent:handleGameEvent,characterId:character.id}):isWriter()?createWriterGame():isSpace()?createSpaceGame():isRobot()?new RobotGame({onEvent:handleGameEvent}):isTemple()?new TempleGame({onEvent:handleGameEvent}):isHistory()?new HistoryGame({onEvent:handleGameEvent}):isMuseum()?new MuseumGame({onEvent:handleGameEvent}):new AquariumGame({onEvent:handleGameEvent,collides:createSpriteCollider(images,character)});
   if(isCityHall())bindCityHallUI();if(isExchange())bindExchangeUI();
   renderer.effects=[];endReason=null;
-  if(journey){const rec=runRecord();if(game.runPlan)rec.runPlan=[...game.runPlan];if(isCityHall()||isExchange())rec.run=game.snapshot();Object.assign(rec,{phase:'briefing',elapsed:0,survived:false,clueSources:[],clueRule:'count-v1'});if(isField())Object.assign(rec,{room:0,flashes:FIELD[activePlace].rules.flashes??2});if(isWuxia())Object.assign(rec,{edition:'five-schools',health:WUXIA.health,healthMax:WUXIA.health});if(isAirport()){rec.answered=0;rec.credits=game.credits;}if(isHospital()||isPostal())rec.reports=[];if(isPostal())rec.extensionRoom=null;if(isHospital())rec.dogHintRound=null;if(isPursuit())Object.assign(rec,{clues:[],captured:null,round:1,attemptsUsed:0,trace:[],traceRule:PURSUIT_TRACE_RULE});if(isMonastery())Object.assign(rec,{lit:[],mistakes:0,flashes:MONASTERY.flashes});if(isAI())rec.album=[];if(isDetective())Object.assign(rec,{evidence:[],room:0,caught:0,flashes:DETECTIVE.flashes});if(isDessert())rec.pastries=[];if(isWriter())rec.reachedCastle=false;persistJourney();}
+  if(journey){const rec=runRecord();if(game.runPlan)rec.runPlan=[...game.runPlan];if(isCityHall()||isExchange())rec.run=game.snapshot();Object.assign(rec,{phase:'briefing',elapsed:0,survived:false,clueSources:[],clueRule:'count-v1'});if(isField())Object.assign(rec,{room:0,flashes:FIELD[activePlace].rules.flashes??2});if(isRelay())Object.assign(rec,{delivered:false,stamina:100,distance:0});if(isWuxia())Object.assign(rec,{edition:'five-schools',health:WUXIA.health,healthMax:WUXIA.health});if(isAirport()){rec.answered=0;rec.credits=game.credits;}if(isHospital()||isPostal())rec.reports=[];if(isPostal())rec.extensionRoom=null;if(isHospital())rec.dogHintRound=null;if(isPursuit())Object.assign(rec,{clues:[],captured:null,round:1,attemptsUsed:0,trace:[],traceRule:PURSUIT_TRACE_RULE});if(isMonastery())Object.assign(rec,{lit:[],mistakes:0,flashes:MONASTERY.flashes});if(isAI())rec.album=[];if(isDetective())Object.assign(rec,{evidence:[],room:0,caught:0,flashes:DETECTIVE.flashes});if(isDessert())rec.pastries=[];if(isWriter())rec.reachedCastle=false;persistJourney();}
   $('answer-input').value='';$('answer-help').textContent='그림 단서를 보고 정답을 입력해 보세요.';
   hud();
 }
@@ -1197,7 +1197,7 @@ window.addEventListener('blur',()=>{clearInput();pause();});
 
 function flash() {
  if(state!=='playing'||isWuxia())return;
- if(isMonastery()||isPursuit()||isPostal()||isObservatory()||isHospital()||isMath()||isAirport()||isPalace())advanceLiteratureInput();
+ if(isMonastery()||isPursuit()||isPostal()||isObservatory()||isHospital()||isMath()||isAirport()||isRelay())advanceLiteratureInput();
  if(state!=='playing')return;
  unlockAudio();const used=game.flash();
  if(used&&isAI())clearInput();
@@ -1210,14 +1210,21 @@ $('flash-button').addEventListener('pointerdown',event=>{
 });
 $('flash-button').addEventListener('click',event=>{if(event.detail===0)flash();});
 function syncPad(mayJump=false){
-  const wasUp=padInput.y<0;
+  const wasUp=padInput.y<0,wasDown=padInput.y>0;
   padInput=padState.value;
+  if(isRelay()&&state==='playing'){
+    padInput.x=0;
+    if(wasDown!==(padInput.y>0))relayDuck('pad',padInput.y>0);
+    if(mayJump&&!wasUp&&padInput.y<0)game.jump();
+  }
   if(mayJump&&!wasUp&&padInput.y<0&&state==='playing'&&isWuxia()&&isWuxiaFight())game.jump();
   for(const [name,on] of Object.entries({up:padInput.y<0,down:padInput.y>0,left:padInput.x<0,right:padInput.x>0}))document.querySelector(`.dir.${name}`).classList.toggle('pressed',on);
 }
 function pointerDirection(event){return padDirection(event.clientX,event.clientY,$('dpad').getBoundingClientRect());}
 function updatePlay(dt){
  const elapsed=game.elapsed,room=game.room;
+ // A horse change resets the rider's pose, but not a key that is still held.
+ if(isRelay()&&game.canDuck&&!game.duckHeld&&relayDuckInputs.size)game.setDuck(true);
  game.update(dt,input());
  if(isWuxia()&&game.room!==room){
    beginCountdown();
@@ -1257,7 +1264,7 @@ function releasePad(event){
   const released=padState.release(event.pointerId);
   if(!released)return;
   padHadMotion=released.advanced;
-  if(event.type==='pointerup'&&state==='playing'&&!released.advanced){
+  if(event.type==='pointerup'&&state==='playing'&&!isRelay()&&!released.advanced){
     const {x,y}=released.direction;
     if(isWuxia()&&isWuxiaFight()&&y<0){if(x)shortMove({x,y:0});}
     else shortMove(released.direction);
@@ -1270,6 +1277,10 @@ $('dpad').addEventListener('contextmenu',event=>event.preventDefault());
 // 키보드/보조기기의 버튼 활성화도 짧은 이동으로 응답합니다.
 document.querySelectorAll('.dir').forEach(button=>button.addEventListener('click',event=>{
   if(state!=='playing')return;
+  if(isRelay()){
+    if(event.detail===0)relayActivate(button.dataset.direction==='up'?'jump':'duck');
+    return;
+  }
   const selecting=isCityHall()||isCinema()||isPursuit()||isMath()||isAirport();
   if(!selecting&&event.detail!==0&&(padHadMotion||padTapApplied))return;
   const direction={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}}[button.dataset.direction];
@@ -1320,14 +1331,22 @@ window.addEventListener('keydown',event=>{
     if(event.code==='KeyL'){event.preventDefault();if(!event.repeat)flash();return;}
     if(event.code==='Space'&&event.target.closest?.('#hospital-overlay button,#flash-button'))return;
   }
-  if(state==='playing'&&isPalace()&&['Space','KeyJ','KeyE','KeyK','KeyL'].includes(event.code)){
-    if(event.code==='Space'&&event.target.closest?.('button'))return;
-    event.preventDefault();
-    if(!event.repeat){
-      if(event.code==='KeyL')flash();
-      else palaceAction(event.code==='KeyK'?'palace-switch':'palace-act');
+  if(state==='playing'&&isRelay()){
+    const focused=['Space','Enter'].includes(event.code)&&event.target.closest?.('button');
+    if(focused&&!focused.matches('#relay-actions button,#dpad .dir'))return;
+    const action=focused?(focused.matches('#relay-duck,.down')?'duck':'jump'):
+      ['ArrowUp','KeyW','Space','KeyJ','KeyE'].includes(event.code)?'jump':
+      ['ArrowDown','KeyS','KeyK'].includes(event.code)?'duck':null;
+    if(action||event.code==='KeyL'){
+      event.preventDefault();
+      if(!event.repeat){
+        unlockAudio();
+        if(action==='jump')game.jump();
+        else if(action==='duck')relayDuck(event.code,true);
+        else flash();
+      }
+      return;
     }
-    return;
   }
   if(state==='playing'&&isPostal()){
     if(game.mapOpen||game.phase==='report'){
@@ -1445,10 +1464,16 @@ window.addEventListener('keydown',event=>{
   if(event.key==='Tab')trapModalFocus(event);
 });
 window.addEventListener('keyup',event=>{
+  if(relayDuckInputs.has(event.code)){
+    event.preventDefault();
+    advanceLiteratureInput();
+    relayDuck(event.code,false);
+    return;
+  }
   if(wuxiaGuardInputs.has('key-'+event.code)){
     event.preventDefault();wuxiaRelease('key-'+event.code);return;
   }
-  if(isField()&&!isHospital()&&!isMath()&&!isAirport()&&!isPalace()&&['Space','KeyJ','KeyE'].includes(event.code)){event.preventDefault();advanceLiteratureInput();if(state==='playing')game?.releaseAction();else game?.cancelAction();hud();}
+  if(isField()&&!isHospital()&&!isMath()&&!isAirport()&&!isRelay()&&['Space','KeyJ','KeyE'].includes(event.code)){event.preventDefault();advanceLiteratureInput();if(state==='playing')game?.releaseAction();else game?.cancelAction();hud();}
   if(isMonastery()&&['Space','KeyJ','KeyE'].includes(event.code)){event.preventDefault();advanceLiteratureInput();game?.releaseBalance();hud();}
   if(isDessert()&&game?.finishing?.kind==='muffin'&&['Space','Enter'].includes(event.code)){event.preventDefault();if(state==='playing')game.decorate('release');hud();}
   if(isDetective()&&['Space','KeyJ','KeyE'].includes(event.code)){event.preventDefault();advanceLiteratureInput();game.releaseAction();hud();}
@@ -1460,6 +1485,8 @@ window.addEventListener('keyup',event=>{
   pressed.delete(event.code);keyHadMotion.delete(event.code);
 });
 function input() {
+  // Relay handles pad edges immediately, including taps between two frames.
+  if(isRelay())return {x:0,y:0};
   return {shoot:isMuseum()&&(shootHeld||pressed.has('KeyJ')),x:padInput.x+(pressed.has('ArrowRight')||pressed.has('KeyD')?1:0)-(pressed.has('ArrowLeft')||pressed.has('KeyA')?1:0),y:padInput.y+(pressed.has('ArrowDown')||pressed.has('KeyS')?1:0)-(pressed.has('ArrowUp')||pressed.has('KeyW')?1:0)};
 }
 
@@ -1489,7 +1516,7 @@ function queueFinish(result){
  if(!result.survived&&!isMuseum()&&!isHistory()&&!isExchange()&&!isTemple()&&!isRobot()&&!isSpace()&&!isWriter()&&!isLanguage()&&!isNewspaper()&&!isDream()&&!isLiterature()&&!isZoo()&&!isAI()&&!isDessert()&&!isDetective()&&!isMonastery()&&endReason!=='leave')game.health=0;
  if(!arcadeMode){
   const usable=keepsClues(placeId(activePlace),result,endReason);
-  const rec=runRecord();if(rec){if(isCinema()||isMath())rec.answered=game.answers.length;if(isWuxia())Object.assign(rec,{edition:'five-schools',health:game.health,healthMax:WUXIA.health,room:game.room,flashes:0});if(isAirport()){rec.answered=game.handbacks;rec.credits=game.credits;}if(game.runPlan)rec.runPlan=[...game.runPlan];if(isMemory())rec.revisits=game.revisits;if(isHospital()||isPostal())rec.reports=game.reports.map(report=>({...report}));if(isPostal()){rec.extensionRoom=game.extensionRoom;rec.flashes=game.flashes;}if(isHospital()){rec.dogHintRound=game.dogHintRound;rec.flashes=game.flashes;}if(isPursuit())Object.assign(rec,{captured:game.captured,round:game.round,attemptsUsed:game.attemptsUsed,flashes:game.flashes,trace:game.trace.map(leg=>({...leg})),traceRule:PURSUIT_TRACE_RULE});if(!isExchange())Object.assign(rec,{clueSources:[...game.clueSources],clueRule:'count-v1'});rec.phase=usable?'result':'briefing';rec.survived=result.survived;rec.elapsed=result.elapsed;if(isMonastery())Object.assign(rec,{lit:[...game.clueSources],mistakes:game.mistakes,flashes:game.flashes});if(isDetective())Object.assign(rec,{room:game.roomIndex,caught:game.caught,flashes:game.flashes,evidence:game.rooms.flatMap(r=>r.evidence.filter(e=>e.collected).map(e=>e.id))});if(isTemple()){rec.reachedIthaca=game.reachedIthaca;rec.delays=game.delays;}if(isWriter())rec.reachedCastle=game.reachedCastle;if(usable){progress.clues=[...game.banked];persist();}persistJourney();}
+  const rec=runRecord();if(rec){if(isRelay())Object.assign(rec,{delivered:game.delivered,room:game.room,flashes:game.flashes,stamina:game.stamina,distance:game.distance});if(isCinema()||isMath())rec.answered=game.answers.length;if(isWuxia())Object.assign(rec,{edition:'five-schools',health:game.health,healthMax:WUXIA.health,room:game.room,flashes:0});if(isAirport()){rec.answered=game.handbacks;rec.credits=game.credits;}if(game.runPlan)rec.runPlan=[...game.runPlan];if(isMemory())rec.revisits=game.revisits;if(isHospital()||isPostal())rec.reports=game.reports.map(report=>({...report}));if(isPostal()){rec.extensionRoom=game.extensionRoom;rec.flashes=game.flashes;}if(isHospital()){rec.dogHintRound=game.dogHintRound;rec.flashes=game.flashes;}if(isPursuit())Object.assign(rec,{captured:game.captured,round:game.round,attemptsUsed:game.attemptsUsed,flashes:game.flashes,trace:game.trace.map(leg=>({...leg})),traceRule:PURSUIT_TRACE_RULE});if(!isExchange())Object.assign(rec,{clueSources:[...game.clueSources],clueRule:'count-v1'});rec.phase=usable?'result':'briefing';rec.survived=result.survived;rec.elapsed=result.elapsed;if(isMonastery())Object.assign(rec,{lit:[...game.clueSources],mistakes:game.mistakes,flashes:game.flashes});if(isDetective())Object.assign(rec,{room:game.roomIndex,caught:game.caught,flashes:game.flashes,evidence:game.rooms.flatMap(r=>r.evidence.filter(e=>e.collected).map(e=>e.id))});if(isTemple()){rec.reachedIthaca=game.reachedIthaca;rec.delays=game.delays;}if(isWriter())rec.reachedCastle=game.reachedCastle;if(usable){progress.clues=[...game.banked];persist();}persistJourney();}
  }
  const showCompleted=()=>{
   const ready=finishTransition.update(finishTransition.seconds);
@@ -1563,7 +1590,7 @@ function presentFailure(){
    $('failure-title').textContent='추적을 중단했어요';
    $('failure-message').textContent='다시 도전하면 새로운 도시들을 추적해요.';
   }
-  if(isPalace()){$('failure-title').textContent='고궁 탐험을 중단했어요';$('failure-message').textContent='다시 도전하면 궁궐 정문에서 시작해요.';}
+  if(isRelay()){$('failure-title').textContent='조선역참을 중단했어요';$('failure-message').textContent='다시 도전하면 들판에서 출발해요.';}
   if(isWuxia()){$('failure-title').textContent='무협 이야기를 중단했어요';$('failure-message').textContent='다시 도전하면 객잔부터 시작해요.';}
   if(isAirport()){$('failure-title').textContent='분실물 접수를 중단했어요';$('failure-message').textContent=`다시 도전하면 크레딧 ${AIRPORT.credits}개로 시작해요.`;}
   if(isMath()){$('failure-title').textContent='쌓기나무 세기를 중단했어요';$('failure-message').textContent='다시 도전하면 새로운 아홉 문제를 풀어요.';}
@@ -1597,8 +1624,8 @@ function showResult(result) {
     const spec=FIELD[activePlace];
     Object.assign(journey[activePlace],{room:game.room,flashes:game.flashes});
     persistJourney();$('history-message').hidden=true;
-    $('result-title').textContent=isWuxia()?(result.survived?spec.result:'대련을 마쳤어요'):isAirport()?spec.result:complete?(spec.result||'아홉 사진을 모두 찍었어요!'):spec.name+'에서 모은 단서예요';
-    $('result-description').textContent=isPalace()?palaceResult(progress.clues.length):isWuxia()?`${runRecord()?.edition==='five-schools'?game.currentChapter.name:['비 내리는 객잔','갈림길','지붕 위의 결투'][game.room]}까지 도달했어요. 단서 ${progress.clues.length}장을 모았어요.`:isAirport()?`손님 ${game.handbacks}명에게 물건을 돌려줬어요. 모은 단서로 그림을 조합해 보세요.`:isMath()?`아홉 문제 중 ${progress.clues.length}문제를 맞혔어요. 모은 단서로 그림을 조합해 보세요.`:isObservatory()?`기록한 별자리 ${progress.clues.length}개의 단서를 조합해 보세요.`:isMemory()?'달라진 곳을 찾아 단서 '+progress.clues.length+'장을 모았어요.':isCinema()?'맞힌 영화 '+progress.clues.length+'편에서 얻은 단서를 조합해 보세요.':isGym()?'공을 피하며 모은 단서 '+progress.clues.length+'장으로 그림을 조합해 보세요.':isDataCenter()?spec.unit+' '+progress.clues.length+'개에 담긴 그림을 확인해요.':'성공한 사진 '+progress.clues.length+'장에 담긴 그림을 확인해요.';
+    $('result-title').textContent=isRelay()?relayResult():isWuxia()?(result.survived?spec.result:'대련을 마쳤어요'):isAirport()?spec.result:complete?(spec.result||'아홉 사진을 모두 찍었어요!'):spec.name+'에서 모은 단서예요';
+    $('result-description').textContent=isRelay()?(progress.clues.length?`단서 ${progress.clues.length}장을 모았어요.`:'이번에는 단서를 모으지 못했어요.'):isWuxia()?`${runRecord()?.edition==='five-schools'?game.currentChapter.name:['비 내리는 객잔','갈림길','지붕 위의 결투'][game.room]}까지 도달했어요. 단서 ${progress.clues.length}장을 모았어요.`:isAirport()?`손님 ${game.handbacks}명에게 물건을 돌려줬어요. 모은 단서로 그림을 조합해 보세요.`:isMath()?`아홉 문제 중 ${progress.clues.length}문제를 맞혔어요. 모은 단서로 그림을 조합해 보세요.`:isObservatory()?`기록한 별자리 ${progress.clues.length}개의 단서를 조합해 보세요.`:isMemory()?'달라진 곳을 찾아 단서 '+progress.clues.length+'장을 모았어요.':isCinema()?'맞힌 영화 '+progress.clues.length+'편에서 얻은 단서를 조합해 보세요.':isGym()?'공을 피하며 모은 단서 '+progress.clues.length+'장으로 그림을 조합해 보세요.':isDataCenter()?spec.unit+' '+progress.clues.length+'개에 담긴 그림을 확인해요.':'성공한 사진 '+progress.clues.length+'장에 담긴 그림을 확인해요.';
   }
   if(isPursuit()){
    $('result-title').textContent=game.captured===true?'범인을 붙잡았어요':'범인을 놓쳤어요';
@@ -1620,9 +1647,9 @@ function showResult(result) {
   if(isWriter()){$('history-message').hidden=true;$('result-title').textContent=game.reachedCastle?'에메랄드 성에 도착했어요!':complete?'여섯 이야기의 단서를 모두 찾았어요!':'이야기 속 단서를 모았어요!';$('result-description').textContent=`단서 ${progress.clues.length}장으로 그림을 조합해 보세요.`;}
   if(isSpace()){$('history-message').hidden=true;$('result-title').textContent=complete?'모든 관측 기록을 찾았어요!':'우주에서 단서를 모았어요!';$('result-description').textContent=`단서 ${progress.clues.length}장을 회수했어요. 그림을 조합해 보세요.`;}
   if(isRobot()){$('history-message').hidden=true;$('result-title').textContent=complete?'모든 로봇이 깨어났어요!':'고친 로봇들의 선물이에요!';$('result-description').textContent=`로봇 ${progress.clues.length}대를 고치고 단서 ${progress.clues.length}장을 받았어요.`;}
-  $('result-time').innerHTML=isPalace()?`${game.room+1}<small> / 3</small>`:isWuxia()?`${game.room+1}<small>장</small>`:`${Math.floor(result.elapsed)}<small>초</small>`;
+  $('result-time').innerHTML=isRelay()?`${game.room+1}<small> / ${RELAY.rooms.length}</small>`:isWuxia()?`${game.room+1}<small>장</small>`:`${Math.floor(result.elapsed)}<small>초</small>`;
   $('result-new').innerHTML=`+${result.found.length}<small>장</small>`;
-  document.querySelector('.result-stats>div:first-child>span').textContent=isPalace()?'탐험한 공간':isWuxia()?'도달한 장':isExchange()?'최종 투자 자본':isPursuit()?'비행 횟수':'게임 시간';
+  document.querySelector('.result-stats>div:first-child>span').textContent=isRelay()?'도달한 구간':isWuxia()?'도달한 장':isExchange()?'최종 투자 자본':isPursuit()?'비행 횟수':'게임 시간';
   if(isPursuit()){
    const current=runRecord()?.traceRule===PURSUIT_TRACE_RULE;
    const total=current?game.attemptsUsed:Math.max(game.trace.length,game.banked.size);
@@ -1909,7 +1936,7 @@ function trapModalFocus(event){
 
 function frame(timestamp) {
   const dt=lastFrame?Math.min(65,Math.max(0,(timestamp-lastFrame)/1000)):0;
-  lastFrame=isMonastery()||isWuxia()||isPalace()?Math.max(lastFrame,timestamp):timestamp;
+  lastFrame=isMonastery()||isWuxia()||isRelay()?Math.max(lastFrame,timestamp):timestamp;
   if(!['help','paused','panel','countdown','city-summary','result','failed','stopped'].includes(state))animationTime+=dt;
   if(state==='naming'&&nameMotion)nameMotion.draw(dt);
   if(!renderer||ARCADE_SCREENS.has(state)||['title','loading','select','naming','stage'].includes(state)){requestAnimationFrame(frame);return;}
@@ -1938,7 +1965,7 @@ function frame(timestamp) {
   if(['briefing','help'].includes(state)){
     briefingAge+=Math.min(dt,.1);
     const c=$('brief-sub').getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,180,115);
-    if(!isCityHall()&&!isAirport()&&!isWuxia()&&!isPalace()){c.fillStyle='#e2f4ec';c.beginPath();c.ellipse(90,58,54,47,0,0,Math.PI*2);c.fill();}
+    if(!isCityHall()&&!isAirport()&&!isWuxia()&&!isRelay()){c.fillStyle='#e2f4ec';c.beginPath();c.ellipse(90,58,54,47,0,0,Math.PI*2);c.fill();}
     if(isCityHall()||isField()){renderer.briefing(c,character,briefingAge);}
     else if(isMonastery()){renderer.briefing(c,character,briefingAge);}
     else if(isDetective()){renderer.briefing(c,character,briefingAge);}
@@ -1980,8 +2007,8 @@ async function boot(){
  }catch(error){showStartupError();console.error(error);}
 }
 async function restoreAdventureScreen(){
-  if(!entry&&!trial&&journey?.stage==='wuxia'&&journey.wuxia?.phase==='result'&&!journey.palace&&scores.get('wuxia').solved){
-    journey=visitPlace(journey,'palace');persistJourney();
+  if(!entry&&!trial&&journey?.stage==='wuxia'&&journey.wuxia?.phase==='result'&&!journey.relay&&scores.get('wuxia').solved){
+    journey=visitPlace(journey,'relay');persistJourney();
   }
   if(!entry&&!trial&&journey?.stage==='airport'&&journey.airport?.phase==='result'&&!journey.wuxia&&scores.get('airport').solved){
     journey=visitPlace(journey,'wuxia');persistJourney();
@@ -2509,8 +2536,8 @@ $('zoo-act').addEventListener('click',e=>{if(e.detail===0&&state==='playing'&&is
 
 function showPlayTutorial(page=0,loopCount=0){
  const world=document.createElement('canvas');world.width=780;world.height=1688;world.scene=sceneGeometry(activePlace==='aquarium'?536:500,activePlace);
- const types={palace:[PalaceRenderer,palaceImages],wuxia:[WuxiaRenderer,wuxiaImages],airport:[AirportRenderer,airportImages],math:[MathRenderer,mathImages],hospital:[HospitalRenderer,hospitalImages],postal:[PostalRenderer,postalImages],pursuit:[PursuitRenderer,pursuitImages],memory:[MemoryRenderer,memoryImages],cinema:[CinemaRenderer,cinemaImages],gym:[GymRenderer,gymImages],cityhall:[CityHallRenderer,cityHallImages],datacenter:[DataCenterRenderer,dataCenterImages],photo:[PhotoRenderer,photoImages],observatory:[ObservatoryRenderer,observatoryImages],monastery:[MonasteryRenderer,monasteryImages],detective:[DetectiveRenderer,detectiveImages],dessert:[DessertRenderer,dessertImages],aquarium:[Renderer,images],museum:[MuseumRenderer,museumImages],history:[HistoryRenderer,historyImages],exchange:[ExchangeRenderer,exchangeImages],temple:[TempleRenderer,templeImages],robot:[RobotRenderer,robotImages],space:[SpaceRenderer,spaceImages],writer:[WriterRenderer,writerImages],language:[LanguageRenderer,languageImages],newspaper:[NewspaperRenderer,newspaperImages],dream:[DreamRenderer,dreamImages],zoo:[ZooRenderer,zooImages],literature:[LiteratureRenderer,literatureImages],ai:[AIRenderer,aiImages]};
- const [Type,assets]=types[activePlace],lesson=createTutorial(activePlace,character.id),painter=isAirport()||isWuxia()||isPalace()?new Type(world,assets,{tutorial:true}):new Type(world,assets);
+ const types={relay:[RelayRenderer,relayImages],wuxia:[WuxiaRenderer,wuxiaImages],airport:[AirportRenderer,airportImages],math:[MathRenderer,mathImages],hospital:[HospitalRenderer,hospitalImages],postal:[PostalRenderer,postalImages],pursuit:[PursuitRenderer,pursuitImages],memory:[MemoryRenderer,memoryImages],cinema:[CinemaRenderer,cinemaImages],gym:[GymRenderer,gymImages],cityhall:[CityHallRenderer,cityHallImages],datacenter:[DataCenterRenderer,dataCenterImages],photo:[PhotoRenderer,photoImages],observatory:[ObservatoryRenderer,observatoryImages],monastery:[MonasteryRenderer,monasteryImages],detective:[DetectiveRenderer,detectiveImages],dessert:[DessertRenderer,dessertImages],aquarium:[Renderer,images],museum:[MuseumRenderer,museumImages],history:[HistoryRenderer,historyImages],exchange:[ExchangeRenderer,exchangeImages],temple:[TempleRenderer,templeImages],robot:[RobotRenderer,robotImages],space:[SpaceRenderer,spaceImages],writer:[WriterRenderer,writerImages],language:[LanguageRenderer,languageImages],newspaper:[NewspaperRenderer,newspaperImages],dream:[DreamRenderer,dreamImages],zoo:[ZooRenderer,zooImages],literature:[LiteratureRenderer,literatureImages],ai:[AIRenderer,aiImages]};
+ const [Type,assets]=types[activePlace],lesson=createTutorial(activePlace,character.id),painter=isAirport()||isWuxia()||isRelay()?new Type(world,assets,{tutorial:true}):new Type(world,assets);
  if(activePlace==='aquarium')lesson.game.collides=createSpriteCollider(images,character);
  if(activePlace==='space')lesson.game.collides=createSpaceSpriteCollider(spaceImages,character);
  painter.bindContacts?.(lesson.game,character);
@@ -2667,11 +2694,11 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])$('monaster
 $('monastery-balance').addEventListener('click',e=>{if(e.detail===0&&isMonastery()&&state==='playing'){advanceLiteratureInput();game.balancing?game.releaseBalance():game.beginBalance();hud();}});
 
 async function fieldAssets(place){
- if(place==='palace'){
+ if(place==='relay'){
   const player=character;
-  if(palaceImages?.characterId===player.id)return palaceImages;
-  const assets={...await loadPalaceAssets(player),characterId:player.id};
-  if(character.id===player.id)palaceImages=assets;
+  if(relayImages?.characterId===player.id)return relayImages;
+  const assets={...await loadRelayAssets(player),characterId:player.id};
+  if(character.id===player.id)relayImages=assets;
   return assets;
  }
  if(place==='wuxia'){
@@ -2769,12 +2796,14 @@ async function prepareField(place){
   document.querySelector('#pause-overlay .modal-lead').textContent='남은 시간과 배달이 함께 멈췄어요.';
   $('brief-sub').setAttribute('aria-label',character.name+' · 우체국에서 나와 자전거에 타고 출발하는 모습');
  }
- if(place==='palace'){
+ if(place==='relay'){
   $('health-value').hidden=true;
-  document.querySelector('.health-stat .hud-label').textContent=spec.rooms[0];
-  document.querySelector('.desktop-keys').textContent='방향키 / WASD 이동 · K 전환 · SPACE 조사 · L 회귀';
-  document.querySelector('#pause-overlay .modal-lead').textContent='고궁 탐험을 잠시 멈췄어요.';
-  $('brief-sub').setAttribute('aria-label','청동거울을 비추자 무너진 궁궐 정문이 되살아나는 모습');
+  $('history-message').hidden=true;
+  document.querySelector('.health-stat .hud-label').textContent='현재 위치';
+  document.querySelector('.control-label span').textContent='↑ 점프 · ↓ 숙이기';
+  document.querySelector('.desktop-keys').textContent='↑ / SPACE 점프 · ↓ / K 숙이기 · L 당근';
+  document.querySelector('#pause-overlay .modal-lead').textContent='말을 잠시 세웠어요.';
+  $('brief-sub').setAttribute('aria-label',character.name+'의 승마 시범');
  }
  if(place==='wuxia'){
   $('health-value').hidden=true;
@@ -2813,7 +2842,7 @@ async function prepareField(place){
 }
 function briefingPlan(place){
  const record=journey[place];
- if((place==='palace'||place==='airport')&&record?.phase==='briefing')return record.runPlan;
+ if((place==='relay'||place==='airport')&&record?.phase==='briefing')return record.runPlan;
 }
 async function enterField(place){
  $('museum-enter').disabled=true;$('museum-enter').textContent='문을 여는 중…';
@@ -2821,7 +2850,7 @@ async function enterField(place){
   await prepareField(place);
   const rec=journey[place];
   game=createFieldGame(place,briefingPlan(place));
-  if(place==='airport'||place==='palace')rec.runPlan=game.runPlan;
+  if(place==='relay'||place==='airport')rec.runPlan=game.runPlan;
   finishTransition.reset();endReason=null;rec.phase='briefing';persistJourney();
   setState('briefing');hud();
  }
@@ -3013,41 +3042,77 @@ function memoryHud(){
  for(const btn of $('dpad').querySelectorAll('.dir'))btn.disabled=!playing||!game.canMove;
  $('ocean').setAttribute('aria-label','기억연구소 · 그림 '+(game.room+1)+' / 3 · '+game.statusDescription+' · 기회 '+game.remainingAttempts+'번'+(arcadeMode?' · 금화 ':' · 단서 ')+game.banked.size+'/9');
 }
-function palaceHud(){
-  const playing=state==='playing',room=FIELD.palace.rooms[game.room];
-  const remaining=game.switchesLeft+'회',count=String(game.banked.size);
-  const roomLabel=$('history-era').previousElementSibling;
-  if(roomLabel.textContent!==room)roomLabel.textContent=room;
-  if($('time-value').textContent!==remaining)$('time-value').textContent=remaining;
-  $('time-value').closest('.timer').classList.remove('urgent');
+function relayHud(){
+  const playing=state==='playing',room=RELAY.rooms[game.room];
+  const stamina=Math.ceil(game.stamina)+'%',count=String(game.banked.size);
+  if($('time-value').textContent!==stamina)$('time-value').textContent=stamina;
+  $('time-fill').style.transform='scaleX('+game.stamina/100+')';
+  $('time-value').closest('.timer').classList.toggle('urgent',game.stamina<=25);
+  if($('history-era').textContent!==room)$('history-era').textContent=room;
   if($('clue-value').textContent!==count)$('clue-value').textContent=count;
-  if($('history-era').textContent!==game.eraLabel)$('history-era').textContent=game.eraLabel;
   if($('pilot-label').textContent!==character.name)$('pilot-label').textContent=character.name;
-  $('palace-switch').disabled=!playing||!game.canSwitch;
-  $('palace-act').disabled=!playing||!game.canAct;
-  $('palace-act').classList.toggle('action-ready',playing&&game.canAct);
-  for(const button of $('dpad').querySelectorAll('.dir'))button.disabled=!playing||!game.canMove;
-  syncFieldItem('palaceRewind','회귀',game.canRewind);
-  const status=`고궁 · ${room} · ${game.eraLabel} · 남은 전환 ${remaining} · ${arcadeMode?'금화':'단서'} ${count}/9`;
+  $('relay-jump').disabled=!playing||!game.canJump;
+  $('relay-jump').classList.toggle('action-ready',playing&&game.inStation);
+  const held=playing&&relayDuckInputs.size>0;
+  $('relay-duck').disabled=!playing||(!held&&!game.canDuck);
+  $('relay-duck').setAttribute('aria-pressed',String(held));
+  $('relay-duck').classList.toggle('action-ready',held);
+  for(const button of $('dpad').querySelectorAll('.dir')){
+    button.disabled=!playing||['left','right'].includes(button.dataset.direction);
+  }
+  syncFieldItem('relayCarrot','당근',game.canUseCarrot);
+  const status=`조선역참 · ${room} · 말 체력 ${stamina} · ${arcadeMode?'금화':'단서'} ${count}/9`;
   if($('ocean').getAttribute('aria-label')!==status)$('ocean').setAttribute('aria-label',status);
 }
-function palaceAction(id){
-  if(state!=='playing'||!isPalace())return;
+// Keep a held duck until its last input (key, D-pad or pointer) is released.
+function relayDuck(source,held){
+  if(!isRelay()||state!=='playing')return;
+  if(held)relayDuckInputs.add(source);
+  else relayDuckInputs.delete(source);
+  game.setDuck(relayDuckInputs.size>0);
+}
+function relayActivate(action){
+  if(!isRelay()||state!=='playing')return;
+  advanceLiteratureInput();
+  if(state!=='playing')return;
   unlockAudio();
-  if(id==='palace-switch')game.switchEra();
-  else game.act();
+  if(action==='jump')game.jump();
+  else relayDuck('assist',!relayDuckInputs.has('assist'));
   hud();
 }
-for(const id of ['palace-switch','palace-act']){
-  $(id).addEventListener('pointerdown',event=>{
-    event.preventDefault();
-    advanceLiteratureInput();
-    palaceAction(id);
-  });
-  $(id).addEventListener('click',event=>{
-    if(event.detail===0)palaceAction(id);
+function relayPointer(event,next){
+  const id=event.pointerId,previous=relayPointers.get(id);
+  if(previous===next||!isRelay()||state!=='playing')return;
+  advanceLiteratureInput();
+  if(state!=='playing')return;
+  if(previous==='relay-duck')relayDuck(id,false);
+  if(next==='relay-duck')relayDuck(id,true);
+  if(next==='relay-jump')game.jump();
+  if(next===null)relayPointers.delete(id);
+  else relayPointers.set(id,next);
+  hud();
+}
+$('relay-actions').addEventListener('pointerdown',event=>{
+  if(!isRelay()||state!=='playing'||event.button!==0||event.target.disabled)return;
+  event.preventDefault();
+  unlockAudio();
+  event.currentTarget.setPointerCapture(event.pointerId);
+  relayPointer(event,event.target.id);
+});
+$('relay-actions').addEventListener('pointermove',event=>{
+  if(!relayPointers.has(event.pointerId))return;
+  const button=document.elementFromPoint(event.clientX,event.clientY)?.closest('#relay-actions button');
+  relayPointer(event,button?.id||'');
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture']){
+  $('relay-actions').addEventListener(type,event=>{
+    if(relayPointers.has(event.pointerId))relayPointer(event,null);
   });
 }
+$('relay-actions').addEventListener('contextmenu',event=>event.preventDefault());
+$('relay-actions').addEventListener('click',event=>{
+  if(event.detail===0)relayActivate(event.target.id==='relay-jump'?'jump':'duck');
+});
 function wuxiaHud(){
  const playing=state==='playing',duel=game.phase==='duel',combat=duel||game.phase==='training',action=$('field-act');
  const intro=playing&&game.phase==='prefight',panel=$('wuxia-intro'),start=$('wuxia-duel-start');

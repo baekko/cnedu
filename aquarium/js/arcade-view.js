@@ -56,6 +56,8 @@ export function drawArcadeMap(mode,runs,{reset=false,notice=''}={}){
  if(savedScroll)requestAnimationFrame(()=>{if(scroll.isConnected)scroll.scrollTop=savedScroll;});
  scroll.addEventListener('scroll',()=>{scrollPositions[mode]=scroll.scrollTop;},{passive:true});
  if(!notice&&challenge&&!runs.canRecord&&Object.keys(runs.run.games).length===runs.run.places.length)notice='중단한 게임이 있어 이번 기록은 저장되지 않았어요. 다시 도전할 수 있어요.';
+ if(!notice&&challenge&&runs.run.places.includes('palace')&&runs.run.games.palace)
+  notice='이전에 완료한 고궁 점수는 유지돼요. 조선역참은 연습하기와 새 챌린지에서 만날 수 있어요.';
  if(notice)showArcadeStatus(notice);
 }
 export function showArcadeStatus(text){
