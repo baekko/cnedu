@@ -95,6 +95,9 @@ function flutter(m,lag){
   return mix(Math.sin(TAU*m.phase-lag),Math.sin(TAU*(m.footPhase??m.phase)-lag),m.touch??0);
 }
 function gait({phase=0,idle=false,pace=idle?0:1,jump=0,flight,landing=0,duck=0}){
+  // Cover the rider by the time the 0.625 clearance threshold is reached.
+  // The final part of the fold settles the weight into the saddle.
+  duck=.9*ease(unit(duck/.72))+.1*duck;
   const p=unit(pace),u=unit(flight??.5),stride=wrap(phase),a=stride*TAU;
   const air=unit(jump),blend=flight==null?air:ease(unit(u*8))*ease(unit((1-u)*8));
   const impact=unit(landing),tilt=-.18*Math.sin(TAU*u)*Math.sin(Math.PI*u);
@@ -296,10 +299,11 @@ function sash(c,color,m){
 function courierLeg(c,x,y,robe,trim,m) {
   // The boot rests in a fixed stirrup. Solve the knee at the intersection
   // of two circles around the hip and ankle as the seat rocks.
-  const footX=-.5+1.2*m.push-1.4*m.air,footY=-24+.7*m.push;
-  courierBoot(c,x,y,[footX,footY,.035*m.push-.08],false,1);
+  const footX=-.5+1.2*m.push-1.4*m.air-2.6*m.duck;
+  const footY=-24+.7*m.push-1.2*m.duck;
+  courierBoot(c,x,y,[footX,footY,.035*m.push-.08+.22*m.duck],false,1);
   c.save();c.translate(x,y);
-  c.rotate(.05*m.push-.14*m.air);
+  c.rotate(.05*m.push-.14*m.air+.13*m.duck);
   shape(c,'M-6 -5L2 -1L1 5Q-5 8 -11 4Z',robe,INK);
   line(c,'M-8 3Q-3 5 0 3',trim,1.6);c.restore();
 }
@@ -343,14 +347,18 @@ function riderPose(c,images,character,m,reins){
   const id=character?.id;
   const [robe,trim,cloth]=ROBES[id]||ROBES.doyun;
   const {pace,air,duck,push,nod,impact}=m;
-  // Hips follow the saddle, shoulders absorb the stride, head lags the torso.
-  const x=-4.8+.9*push-1.5*duck-.5*air;
-  const y=-39.6+Math.min(.6,m.bob*-.54)-1.4*air;
+  // Fold from the saddle through the waist to the base of the neck.
+  // Slide the seat back while the two hands follow the horse's neck.
+  const x=mix(-4.8+.9*push-.5*air,-7.2+.32*push,duck);
+  const y=mix(-39.6+Math.min(.6,m.bob*-.54)-1.4*air,-39.6-.26*m.bob,duck);
   const lean=.10+.24*pace+.072*push-m.pitch*.63+.34*air+.12*impact;
-  const tilt=mix(lean,1.45-m.pitch*.8,duck);
+  const tilt=mix(lean,1.13+.027*push-.29*m.pitch,duck);
   const shoulder={x:x+12*Math.sin(tilt),y:y-12*Math.cos(tilt)};
   const collar={x:x+15*Math.sin(tilt),y:y-15*Math.cos(tilt)};
-  const hand={x:11.3+2.5*pace+1.45*push+3.8*air+duck*6,y:-43.5+9.5*duck+push*1.4+impact*1.3};
+  const hand={
+    x:mix(11.3+2.5*pace+1.45*push+3.8*air,16.35+.42*push,duck),
+    y:mix(-43.5+push*1.4+impact*1.3,-35.3+.65*push+1.6*nod,duck)
+  };
   const farHand={x:hand.x+2.55,y:hand.y-2.3};
   const bitX=18+21*Math.cos(nod)+5*Math.sin(nod),bitY=-30+21*Math.sin(nod)-5*Math.cos(nod);
   if(reins){
@@ -364,18 +372,48 @@ function riderPose(c,images,character,m,reins){
   }
   sleeve(c,{x:shoulder.x+2,y:shoulder.y-.3},farHand,trim,LEATHER,true);
   courierLeg(c,x,y,robe,trim,m);
-  courierTorso(c,x,y,tilt,robe,trim);
-  c.save();c.translate(collar.x-2,collar.y);
+  courierTorso(c,x,y,tilt,robe,trim,duck);
+  c.save();c.translate(collar.x-2,collar.y-3*duck);
+  c.rotate(.16*duck);
   sash(c,cloth,m);
   spot(c,2,0,5,3.6,cloth,INK,1);
   c.restore();
-  sleeve(c,shoulder,hand,robe,trim,false);
-
-  courierHead(c,images,id,collar.x+1.25-duck*.85,
-    collar.y-11.95+.36*flutter(m,1.2)*pace+4.42*duck,
-    .04+.115*pace+.021*push+.14*air+.125*duck-m.pitch*.79);
+  const near={x:shoulder.x-1.85*duck,y:shoulder.y+2.2*duck};
+  const drawHead=()=>courierHead(c,images,id,collar.x+1.25+5.3*duck,
+    collar.y-11.95+.36*flutter(m,1.2)*pace+6.48*duck,
+    .04+.115*pace+.021*push+.14*air+.193*duck-m.pitch*.79);
+  // Tuck the chin behind the leading sleeve without a sudden layer swap.
+  if(duck>0)drawHead();
+  sleeve(c,near,hand,robe,trim,false);
+  if(duck<1){
+    c.save();c.globalAlpha*=1-ease(duck);drawHead();c.restore();
+  }
 }
-function courierTorso(c,x,y,tilt,robe,trim){
+function courierTorso(c,x,y,tilt,robe,trim,duck=0){
+  if(duck>0){
+    // Bend the jacket around the belt instead of swinging a straight
+    // torso like a board. All control points share the seat and shoulder.
+    const point=(u,v)=>{
+      const a=tilt-.71*duck*ease(unit((v+14)/14));
+      return [x+Math.cos(a)*u-Math.sin(a)*v,y+Math.sin(a)*u+Math.cos(a)*v];
+    };
+    const d=new Path2D();
+    d.moveTo(...point(-5,-17));d.bezierCurveTo(...point(-3,-20),...point(2,-20),...point(5,-17));
+    d.lineTo(...point(7,-10));d.lineTo(...point(6,2));
+    d.quadraticCurveTo(...point(-1,4),...point(-8,3));
+    d.lineTo(...point(-6,-9));d.closePath();
+    shape(c,d,wash(c,y-16,y+1,robe,robe,trim),INK);
+    const lapel=new Path2D();
+    lapel.moveTo(...point(-5,-17));
+    for(const v of [[1,-12],[5,-17],[6,-14],[1,-9],[-6,-15]])lapel.lineTo(...point(...v));
+    lapel.closePath();shape(c,lapel,'#fff4e2',trim,.65);
+    const belt=new Path2D();
+    belt.moveTo(...point(-7,-6));belt.quadraticCurveTo(...point(0,-3),...point(6,-7));
+    belt.lineTo(...point(6,-3));belt.quadraticCurveTo(...point(0,0),...point(-7,-3));belt.closePath();
+    shape(c,belt,trim,INK,.8);
+    spot(c,...point(4,-4.3),1.28,1.28,GOLD);
+    return;
+  }
   c.save();c.translate(x,y);c.rotate(tilt);
   shape(c,'M-5 -17C-3 -20 2 -20 5 -17L7 -10L6 2Q-1 4 -8 3L-6 -9Z',
     wash(c,-18,1,robe,robe,trim),INK);

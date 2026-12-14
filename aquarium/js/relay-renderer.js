@@ -115,7 +115,7 @@ function paintHorses(c,g,character,images,px){
   trail(c,g,px,pace);
   c.save();
   if(g.hitLeft>0)c.translate(Math.sin(55*g.hitLeft)*3*g.hitLeft,0);
-  drawRelayHorse(c,{...base,y:ground-g.height,pace,duck:g.duck,jump:g.heightRatio,
+  drawRelayHorse(c,{...base,y:ground-g.height,pace,duck:g.riderDuck,jump:g.heightRatio,
     flight:g.flight,landing:g.landingLeft/.16});
   c.restore();
 }

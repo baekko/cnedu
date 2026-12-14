@@ -115,6 +115,21 @@ test('relay: a short jump lands in time to duck after the log; a held jump at th
   }
 });
 
+test('relay: the saddle pose unfolds smoothly on jump and exchange without extending the duck hit window',()=>{
+  for(const station of [false,true]){
+    const g=new RelayGame({runPlan:route});
+    if(station)g.distance=g.station.x-185;
+    g.setDuck(true);
+    g.update(.11);
+    assert.equal(g.riderDuck,1);
+    assert.ok(g.jump());
+    assert.equal(g.duck,0);
+    assert.ok(g.riderDuck>.99);
+    g.update(.05);assert.ok(Math.abs(g.riderDuck-.5)<.01);
+    g.update(.06);assert.equal(g.riderDuck,0);
+  }
+});
+
 test('relay: a stalled frame cannot skip a low obstacle or charge twice for contact',()=>{
   for(const type of ['branch','flock','awning']){
     for(const duck of [false,true]){
@@ -171,7 +186,7 @@ test('relay: carrots are capped and cannot be spent during the exchange',()=>{
   assert.equal(g.flashes,0);
 });
 test('relay: both ends of each exchange window stop at the rail, walk between horses, then ride out',()=>{
-  for(const room of [0,1,2])for(const gap of [165,35]){
+  for(const room of [0,1,2])for(const gap of [315,165,35]){
     const g=new RelayGame({runPlan:route});
     g.coat=g.room=room;
     const station=g.station;
@@ -181,10 +196,14 @@ test('relay: both ends of each exchange window stop at the rail, walk between ho
     assert.ok(station.used&&!station.missed);
     assert.equal(station.oldCoat,room);
     const {brake}=g.transfer;
+    let priorSpeed=g.transfer.speed;
     for(let i=0;i<60;i++){
       const old=g.distance;
       g.update(brake/60);
       assert.ok(g.distance>=old-1e-7&&g.distance<=station.x+1e-7);
+      const speed=(g.distance-old)*60/brake;
+      assert.ok(speed<=priorSpeed+1e-7);
+      priorSpeed=speed;
     }
     assert.ok(Math.abs(g.distance-station.x)<1e-7);
     g.update(.25);
@@ -208,12 +227,40 @@ test('relay: both ends of each exchange window stop at the rail, walk between ho
   }
 });
 
+test('relay: full pace until a tap, with more than a second to choose at all three stations',()=>{
+  for(const room of [0,1,2])for(const fps of rates){
+    const g=new RelayGame({runPlan:route});
+    g.room=room;
+    g.distance=g.station.x-315;
+    g.stamina=72;
+    for(const o of g.obstacles)if(o.x<g.distance)o.passed=true;
+    assert.ok(g.inStation);
+    for(let k=0;k<2*fps&&g.inStation;k++){
+      const d=g.distance;
+      g.update(1/fps);
+      assert.ok(Math.abs(g.distance-d-RELAY.speed[room]/fps)<1e-7);
+    }
+    assert.ok(g.elapsed>=1.1&&Math.abs(g.elapsed-280/RELAY.speed[room])<1/fps+.001);
+    assert.ok(g.station.missed&&!g.transfer);
+    assert.equal(g.speed,RELAY.speed[room]);
+    const late=new RelayGame({runPlan:route});
+    late.room=room;
+    late.distance=late.station.x-315;
+    for(const o of late.obstacles)if(o.x<late.distance)o.passed=true;
+    late.update(1);
+    assert.ok(late.inStation&&late.jump());
+    late.update(late.transfer.brake+HANDOFF+DEPARTURE+.02);
+    assert.equal(late.coat,room+1);
+    assert.ok(late.stamina>99);
+  }
+});
+
 test('relay: an early press cannot trigger a jump or exchange; a missed station gives no refill',()=>{
   const g=new RelayGame({runPlan:route});
-  g.distance=g.station.x-166;
+  g.distance=g.station.x-316;
   g.stamina=35;
   assert.equal(g.jump(),false);
-  g.update(135/g.speed);
+  g.update(286/g.speed);
   assert.ok(g.station.missed&&!g.station.used);
   assert.equal(g.inStation,false);
   assert.ok(g.stamina<35);
