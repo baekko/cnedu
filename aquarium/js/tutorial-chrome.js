@@ -7,7 +7,7 @@ import {syncCinemaStats} from './cinema-ui.js?v204-final40';
 import {DessertFinishUI} from './dessert-finish-ui.js?v311';
 import {icon} from './icons.js?v245';
 import {syncCityStats,syncCityAction} from './cityhall-ui.js?v252';
-import {DEMO_ACTIONS} from './tutorial-input.js?v295';
+import {DEMO_ACTIONS} from './tutorial-input.js?v363';
 import {syncPostalStats} from './postal-ui.js?v268';
 const ITEMS={cinema:'filmInfo',gym:'whistle',cityhall:'special',datacenter:'virusClear',photo:'autoCamera',monastery:'shield',detective:'decoy',aquarium:'light',museum:'time',history:'run',temple:'shield',robot:'magnet',space:'booster',writer:'bookmark',language:'magnet',newspaper:'satchel',dream:'eraser',literature:'bookmark',zoo:'whistle',ai:'autoChip',dessert:'remote'};
 function copy(source){const el=source.cloneNode(true);for(const node of [el,...el.querySelectorAll('[id]')])if(node.id){node.dataset.sourceId=node.id;node.removeAttribute('id');}for(const b of el.querySelectorAll('button')){b.tabIndex=-1;b.disabled=false;}return el;}
@@ -55,11 +55,17 @@ export class TutorialChrome{
    this.text('clue-value',g.banked.size);
    this.text('flash-value',g.flashes);
    this.find('flash-button').disabled=!g.canUseCarrot;
-   this.find('relay-jump').disabled=!g.canJump;
+   const jump=this.find('relay-jump'),action=g.inStation||g.transfer?'교대':'점프';
+   const held=t.inputDisplay.held.has('relay-jump');
+   this.text('relay-jump',action);
+   jump.setAttribute('aria-label',action);
+   jump.disabled=!g.canJump&&!held;
+   jump.classList.toggle('action-ready',g.inStation||held);
    this.find('relay-duck').disabled=!g.canDuck&&!t.inputDisplay.held.has('relay-duck');
    for(const button of this.dock.querySelectorAll('.dir')){
     const d=button.dataset.direction;
-    button.disabled=d==='up'?!g.canJump:d==='down'?!g.canDuck:true;
+    if(d==='up')button.setAttribute('aria-label',action);
+    button.disabled=d==='up'?jump.disabled:d==='down'?!g.canDuck:true;
    }
   }
   else if(place==='wuxia'){

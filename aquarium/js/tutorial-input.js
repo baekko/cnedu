@@ -7,7 +7,18 @@ export function observeTutorial(t,place){
  const methods={confirmDuel:place==='wuxia'?'field-act':null,showMap:place==='postal'?'postal-map-button':null,closeMap:place==='postal'?'postal-map-button':null,send:place==='datacenter'?'field-act':null,beginAction:place==='datacenter'?'field-act':null,hide:place==='detective'?'detective-hide':null,act:action,work:action,brake:action,jump,shoot:'shoot-button',hammer:'hammer-button',interact:'interact-button',flash:'flash-button',revisitOriginal:'memory-revisit',next:place==='exchange'?'ex-next':null,previous:'ex-previous',startRound:'panel:start',useSpecial:'ex-special',toggleDouble:'ex-double',maxBudget:'panel:max',select:'panel:stock',selectByOffset:['cityhall','cinema'].includes(place)?'down':null,commit:'panel:invest'};
  for(const [name,id]of Object.entries(methods)){if(!id||typeof g[name]!=='function')continue;const fn=g[name];g[name]=function(...args){pulse(id,args);return fn.apply(this,args);};}
  if(place==='relay'){
-  const setDuck=g.setDuck;
+  const start=g.jump,release=g.releaseJump,setDuck=g.setDuck;
+  g.jump=function(){
+   const result=start.call(this);
+   if(result)input.held.add('relay-jump');
+   // A tap flashes briefly. A sustained press stays lit until release.
+   pressed.set('relay-jump',t.age+.14);
+   return result;
+  };
+  g.releaseJump=function(){
+   input.held.delete('relay-jump');
+   return release.call(this);
+  };
   g.setDuck=function(down){
    const result=setDuck.call(this,down);
    if(down&&result!==false&&!input.held.has('relay-duck')){

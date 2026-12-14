@@ -4,124 +4,125 @@ import { CLUE_PUZZLES } from './clue-puzzles.js';
 
 export const RELAY = Object.freeze({
   rooms: ['들판', '산길', '강변', '한양 도성'],
-  duration: Infinity, flashes: 2, speed: [182, 200, 216, 232],
-  boundaries: [0, 2380, 5030, 7840, 10480],
+  duration: Infinity, flashes: 2, speed: [198, 225, 252, 275],
+  boundaries: [0, 2710, 5650, 8820, 11940],
   answer: CLUE_PUZZLES.relay.answer, hints: CLUE_PUZZLES.relay.hints,
 });
-export const HORSE_X = 93;
-export const JUMP_SPAN = 218;
-export const JUMP_HEIGHT = 97;
-export const SWAP_TIME = 0.72;
-export const SWAP_WINDOW = 106;
-export const FINISH = RELAY.boundaries.at(-1);
-const OFFSETS = [
-  [390, 812, 1220, 1640],
-  [335, 725, 1095, 1480, 1900],
-  [320, 690, 1020, 1350, 1705, 2050],
-  [335, 700, 1020, 1335, 1640, 1960, 2260],
+export const HORSE_X=93, JUMP_SPAN=192, LONG_SPAN=252, JUMP_HEIGHT=94;
+export const HANDOFF=1.56, HORSE_SPACING=114, DEPARTURE=.44;
+export const FINISH=RELAY.boundaries.at(-1);
+const HOLD_TIME=.18;
+const OFFSETS=[
+  [370,720,1075,1420,1730,2030],
+  [305,500,838,1118,1400,1675,1925,2205],
+  [310,604,920,1120,1452,1710,2015,2270,2520],
+  [315,565,820,1070,1330,1600,1855,2050,2348,2640],
 ];
-// The first two obstacles teach both controls in the same order on every run.
-// L = log, B = low branch, G = gap. Variants preserve safe landing distances.
-const SEQUENCES = [
-  ['LBLB', 'LBLL', 'LBBL', 'LBLB', 'LBLL'],
-  ['BLBLB', 'LBLLB', 'BBLLB', 'LLBLB', 'BLBBL'],
-  ['GBLGBG', 'LGBGBL', 'BGLBGL', 'GBGBLG', 'GLBGBG'],
-  ['LBLLBLB', 'BLLBBLL', 'LLBLBBL', 'BBLBLLB', 'LBLBBLL'],
+// Changes of pace are built around the amount of room required to land.
+// A short log-to-canopy passage demands a tap; heavy carts and wide gaps
+// require a full stride in the air. Moving objects cross at the marked x.
+const SEQUENCES=[
+  ['LBLBCL','LBBLCF','LBLFCB','LBLCBL','LBFCLB'],
+  ['LBRBCFRL','LBCRBFCL','LBRFLCBR','LBLRCBRF','LBFRLCRB'],
+  ['GFLBGRFBG','FGLBFCGBR','GBLBLGRCF','RGLBFCBGL','GFLBCFRGB'],
+  ['CABFLCLARC','FCLABRLACF','BCRALCLBFA','CLAFRCLBAC','ALCFRBLACF'],
 ];
-const REWARDS = [[0,1], [1,4], [0,4], [0,3,6]];
-
-export function normalizeRelayPlan(plan) {
-  if (!Array.isArray(plan) || plan.length !== 4) return null;
-  const copy = [...plan];
-  return copy.every(n=>Number.isInteger(n) && n>=0 && n<5) ? copy : null;
+const PRIZES=[[0,1],[2,6],[0,6],[1,5,9]];
+const TYPES={
+  L:['log',24,28,1], B:['branch',36,0,1], R:['boulder',20,39,1.28],
+  G:['gap',85,11,1], F:['flock',62,0,1.20], C:['cart',36,49,1], A:['awning',75,0,1],
+};
+export function normalizeRelayPlan(plan){
+  if(!Array.isArray(plan)||plan.length!==4)return null;
+  const copy=[...plan];
+  return copy.every(n=>Number.isInteger(n)&&n>=0&&n<5)?copy:null;
 }
-export function relayCourse(plan) {
-  let ticket = 0;
-  const obstacles = [];
-  const stations = [];
-  for (let room=0; room<4; room++) {
-    const variant=plan[room];
-    const types=SEQUENCES[room][variant];
+export function relayCourse(plan){
+  const obstacles=[],stations=[];
+  let ticket=0;
+  for(let room=0;room<4;room++){
+    const variant=plan[room], pattern=SEQUENCES[room][variant];
     OFFSETS[room].forEach((offset,i)=>{
-      const type=({L:'log',B:'branch',G:'gap'})[types[i]];
-      const jitter = variant && (room || i>1) ? ((variant*17+13*i)%37)-18 : 0;
-      const x=RELAY.boundaries[room]+offset+jitter;
-      const half=type==='log'?24:type==='branch'?36:42+3*((variant+i)%3);
-      const reward=REWARDS[room].includes(i)?++ticket:0;
-      obstacles.push({x,room,type,half,reward,passed:false,hit:false});
+      const pair=(room===1&&i===0)||(room===2&&i===2)||(room===3&&i===6);
+      const jitter=(!room&&i<2)||!variant?0:((variant*19+13*i)%29)-14;
+      const [type,width,height,relative]=TYPES[pattern[i]];
+      const half=width+(type==='gap'?3*((variant+i)%3):0);
+      const reward=PRIZES[room].includes(i)?++ticket:0;
+      obstacles.push({x:RELAY.boundaries[room]+offset+jitter,room,type,half,height,relative,pair,
+        high:type==='gap'||type==='cart',low:height===0,reward,passed:false,hit:false});
     });
-    if(room<3) stations.push({x:RELAY.boundaries[room+1]-274,room,used:false,missed:false});
+    if(room<3)stations.push({x:RELAY.boundaries[room+1]-250,room,used:false,missed:false});
   }
   return {obstacles,stations};
 }
+export function separation(o,distance){return (o.x-distance)*o.relative;}
+const mix=(a,b,t)=>a+(b-a)*t;
+const smooth=t=>t*t*(3-2*t);
+const sat=t=>clamp(t,0,1);
 
 export class RelayGame extends FieldGame {
-  constructor({characterId,onEvent,runPlan,random=Math.random}={}) {
+  constructor({characterId,onEvent,runPlan,random=Math.random}={}){
     super(RELAY.duration,onEvent);
     this.characterId=characterId;
-    this.runPlan=normalizeRelayPlan(runPlan) || RELAY.rooms.map(()=>clamp(Math.floor(random()*5),0,4));
+    this.runPlan=normalizeRelayPlan(runPlan)||RELAY.rooms.map(()=>clamp(Math.floor(random()*5),0,4));
     Object.assign(this,relayCourse(this.runPlan));
-    this.phase='ride';
-    this.flashes=RELAY.flashes;
-    this.distance=0;
-    this.stamina=100;
-    this.coat=0;
-    this.jumpAt=null;
-    this.duck=0;
-    this.duckHeld=false;
-    this.height=0;
-    this.transfer=null;
-    this.delivered=false;
-    this.hits=0;
-    this.hitLeft=0;
-    this.landingLeft=0;
-    this.finishLeft=0;
+    this.phase='ride';this.flashes=RELAY.flashes;
+    this.distance=0;this.stamina=100;this.coat=0;
+    this.jumpAt=null;this.jumpHeld=false;this.longJump=false;
+    this.duck=0;this.duckHeld=false;
+    this.height=0;this.flight=undefined;
+    this.transfer=null;this.delivered=false;
+    this.hits=0;this.hitLeft=0;this.landingLeft=0;this.finishLeft=0;
     this.combo=0;
     this.player={...this.player,x:HORSE_X,y:386,dir:'right',moving:true};
   }
-  get canMove() { return !this.ended && this.phase==='ride'; }
-  get station() { return this.stations[this.room]; }
-  get inStation() {
+  get canMove(){return !this.ended&&this.phase==='ride';}
+  get station(){return this.stations[this.room];}
+  get inStation(){
+    const s=this.station, d=s?.x-this.distance;
+    return !!(this.canMove&&s&&!s.used&&!s.missed&&d<=165&&d>=35&&this.jumpAt===null);
+  }
+  get approaching(){
     const s=this.station;
-    return !!(this.canMove && s && !s.used && !s.missed && Math.abs(s.x-this.distance)<=SWAP_WINDOW);
+    return !!(s&&!s.used&&!s.missed&&s.x-this.distance<268);
   }
-  get canJump() {return this.canMove && (this.inStation || this.jumpAt===null);}
-  get canDuck() {return this.canMove;}
-  get canUseCarrot() {return this.canMove && this.flashes>0 && this.stamina<99;}
-  get speed() {
-    return RELAY.speed[this.room]*(.72+.28*clamp(this.stamina/32,0,1))*
-      (1-.38*clamp(this.hitLeft/.55,0,1));
+  get canJump(){return this.canMove&&this.jumpAt===null&&(!this.approaching||this.inStation);}
+  get canDuck(){return this.canMove;}
+  get canUseCarrot(){return this.canMove&&this.flashes>0&&this.stamina<99;}
+  get speed(){
+    return RELAY.speed[this.room]*(.77+.23*sat(this.stamina/30))*(1-.33*sat(this.hitLeft/.5));
   }
-  get heightRatio() {return this.height/JUMP_HEIGHT;}
-  get stride() {return this.distance/96;}
-  get nextObstacle() {
-    return this.obstacles.find(o=>!o.passed && o.x+o.half+26>=this.distance);
-  }
-  jump() {
+  get heightRatio(){return this.height/JUMP_HEIGHT;}
+  get nextObstacle(){return this.obstacles.find(o=>!o.passed&&o.x+o.half+30>=this.distance);}
+  jump(){
     if(!this.canJump)return false;
-    if(this.inStation) {
-      const station=this.station;
+    if(this.inStation){
+      const s=this.station;
+      const gap=s.x-this.distance;
+      this.transfer={age:0,from:this.coat,to:this.room+1,start:this.distance,
+        brake:Math.min(2*gap/this.speed,1.18),speed:this.speed,stop:s.x};
       this.phase='transfer';
-      this.transfer={age:0,from:this.coat,to:this.room+1,offset:112+.56*(station.x-this.distance),
-        startHeight:this.height};
-      station.used=true;
-      this.jumpAt=null;
-      this.height=0;
-      this.duck=0;this.duckHeld=false;
+      this.duckHeld=false;this.duck=0;
+      s.used=true;s.oldCoat=this.coat;
       this.onEvent({type:'relaySwap'});
       return true;
     }
     this.jumpAt=this.distance;
+    this.jumpedAtTime=this.elapsed;
+    this.flight=0;
+    this.jumpHeld=true;
+    this.longJump=false;
     this.duck=0;
     this.onEvent({type:'relayJump'});
     return true;
   }
-  setDuck(down) {
-    this.duckHeld=!!down && this.canDuck;
+  releaseJump(){this.jumpHeld=false;}
+  setDuck(down){
+    this.duckHeld=!!down&&this.canDuck;
     return this.duckHeld;
   }
-  cancelAction(){this.duckHeld=false;}
-  flash() {
+  cancelAction(){this.duckHeld=false;this.releaseJump();}
+  flash(){
     if(!this.canUseCarrot)return false;
     this.flashes--;
     const gain=Math.min(35,100-this.stamina);
@@ -131,41 +132,36 @@ export class RelayGame extends FieldGame {
     this.onEvent({type:'relayCarrot'});
     return true;
   }
-  collect(o) {
+  collect(o){
     const id=awardClue(this,o.reward);
     if(!id)return;
     const x=HORSE_X+6,y=386-this.height-82;
     this.effects.push({type:'card',id,x,y,age:0});
     this.onEvent({type:'card',id,x,y:y+170});
-    // The final reward can be earned before the rider reaches the city gate.
   }
-  collide(o) {
+  collide(o){
     o.hit=true;
-    this.combo=0;
-    this.hits++;
-    this.stamina=Math.max(0,this.stamina-16);
-    this.hitLeft=.60;
+    this.combo=0;this.hits++;
+    this.stamina=Math.max(0,this.stamina-18);
+    this.hitLeft=.6;
     this.effects.push({type:'hit',age:0,kind:o.type,x:o.x});
-    // Missed takeoffs and short landings get a single recovery leap.
-    // Never let the horse walk on the exposed river.
+    // A missed edge costs one hit. Recover forward without running on water.
     if(o.type==='gap'){
-      this.jumpAt=this.distance-4;
-      this.height=7;
+      this.jumpAt=this.distance-1;
+      this.jumpHeld=false;
+      this.longJump=false;
+      this.height=1.4;this.flight=.005;
     }
     this.onEvent({type:'relayHit',obstacle:o.type});
   }
-  judge(o) {
-    const dx=o.x-this.distance;
-    // Compare the branch with the rider, logs with the hooves, and gaps with
-    // the load-bearing centre of the horse. Loose reins and tails do not count.
-    const reach=o.half+(o.type==='branch'?12:o.type==='log'?21:1);
-    const overlap=dx<=reach && dx>=-reach;
-    if(!o.hit && overlap) {
-      const contact=o.type==='branch' ? this.height+84-this.duck*24>69 :
-        o.type==='log' ? this.height<27 : this.height<4;
+  judge(o){
+    const dx=separation(o,this.distance);
+    const reach=o.half+(o.low?12:o.type==='gap'?8:19);
+    if(!o.hit&&Math.abs(dx)<=reach){
+      const contact=o.low?this.height+84-this.duck*24>69:this.height<o.height;
       if(contact)this.collide(o);
     }
-    if(dx< -reach){
+    if(dx < -reach){
       o.passed=true;
       if(!o.hit){
         this.combo++;
@@ -173,68 +169,82 @@ export class RelayGame extends FieldGame {
       }
     }
   }
-  complete(delivered) {
-    this.phase='arriving';
-    this.delivered=delivered;
+  complete(delivered){
+    this.phase='arriving';this.delivered=delivered;
     this.finishLeft=delivered?1.35:.85;
-    this.duckHeld=false;
-    this.duck=0;
-    this.jumpAt=null;
-    this.height=0;
-    this.messageLeft=0;
-    this.player.moving=false;
+    this.cancelAction();this.duck=0;
+    this.jumpAt=null;this.flight=undefined;this.height=0;
+    this.messageLeft=0;this.player.moving=false;
   }
-  move() {} // The courier runs automatically; the two actions are edge-triggered.
-  tick(dt) {
+  move(){} // The courier travels automatically.
+  changeHorse(dt){
+    const f=this.transfer;
+    f.age+=dt;
+    const t=f.age-f.brake;
+    if(t<0){
+      // Cubic approach begins at the incoming speed and stops at the rail.
+      const u=f.age/f.brake;
+      this.distance=mix(f.start,f.stop,smooth(u))+f.speed*f.brake*u*(1-u)**2;
+    }else if(t<HANDOFF){
+      this.distance=f.stop+HORSE_SPACING*smooth(sat((t-.42)/.70));
+    }else{
+      const u=sat((t-HANDOFF)/DEPARTURE);
+      this.distance=f.stop+HORSE_SPACING+.5*DEPARTURE*RELAY.speed[this.room]*u*u;
+      this.stamina=100;this.coat=f.to;
+      if(u>=1){
+        this.transfer=null;this.phase='ride';
+        this.say('새 말로 갈아탔어요!',.85);
+      }
+    }
+  }
+  airborne(){
+    if(this.jumpAt===null)return;
+    const d=this.distance-this.jumpAt;
+    if(this.jumpHeld&&this.elapsed-this.jumpedAtTime>=HOLD_TIME)this.longJump=true;
+    // Keep the first 50 pixels identical so a longer press never snaps the horse upward.
+    const extra=this.longJump?smooth(sat((d-50)/60)):0;
+    const u=sat(d/JUMP_SPAN),v=sat(d/LONG_SPAN);
+    this.height=mix(4*67*u*(1-u),4*JUMP_HEIGHT*v*(1-v),extra);
+    this.flight=mix(u,v,extra);
+    if(this.flight>=1){
+      this.landedAt=this.distance;
+      this.jumpAt=null;this.landingLeft=.16;this.flight=undefined;this.jumpHeld=false;
+    }
+  }
+  tick(dt){
     this.hitLeft=Math.max(0,this.hitLeft-dt);
     this.landingLeft=Math.max(0,this.landingLeft-dt);
     if(this.phase==='arriving'){
-      this.finishLeft-=dt;
-      if(this.finishLeft<=0)this.finish(true);
+      if((this.finishLeft-=dt)<=0)this.finish(true);
       return;
     }
-    if(this.transfer){
-      this.transfer.age+=dt;
-      if(this.transfer.age>=SWAP_TIME) {
-        this.coat=this.transfer.to;
-        this.transfer=null;
-        this.stamina=100;
-        this.landingLeft=.24;
-        this.phase='ride';
-        this.say('새 말로 갈아탔어요!',1.1);
-      }
-    }
-    const step=dt*this.speed*(this.transfer ? .80 : 1);
+    if(this.transfer){this.changeHorse(dt);return;}
+    const step=dt*this.speed;
     this.distance=Math.min(FINISH,this.distance+step);
-    if(this.distance>=RELAY.boundaries[this.room+1] && this.room<3)this.room++;
-    if(this.transfer)return;
+    if(this.room<3&&this.distance>=RELAY.boundaries[this.room+1])this.room++;
     const length=RELAY.boundaries[this.room+1]-RELAY.boundaries[this.room];
-    this.stamina=Math.max(0,this.stamina-48*step/length);
-    if(this.jumpAt!==null) {
-      const u=clamp((this.distance-this.jumpAt)/JUMP_SPAN,0,1);
-      this.height=4*JUMP_HEIGHT*u*(1-u);
-      if(u>=1){this.jumpAt=null;this.landingLeft=.16;}
-    }
-    this.duck=clamp(this.duck+dt*(this.duckHeld && this.jumpAt===null?12:-10),0,1);
+    this.stamina=Math.max(0,this.stamina-54*step/length);
+    this.airborne();
+    this.duck=clamp(this.duck+dt*(this.duckHeld&&this.jumpAt===null?12:-10),0,1);
     this.player.y=386-this.height;
-    const station=this.station;
-    if(station && !station.used && !station.missed && this.distance>station.x+SWAP_WINDOW){
-      station.missed=true;
-      this.say('역참을 지나쳤어요.',1.15);
+    const s=this.station;
+    if(s&&!s.used&&!s.missed&&s.x-this.distance<35){
+      s.missed=true;
+      this.say('역참을 지나쳤어요.',1.1);
     }
     for(const o of this.obstacles){
-      if(o.x>this.distance+70)break;
-      if(!o.passed && o.x>this.distance-90)this.judge(o);
+      if(o.x>this.distance+100)break;
+      if(!o.passed&&o.x>this.distance-150)this.judge(o);
     }
-    if(this.stamina<=0 || this.distance>=FINISH)this.complete(this.distance>=FINISH);
+    if(this.stamina<=0||this.distance>=FINISH)this.complete(this.distance>=FINISH);
   }
-  restoreResult(record) {
+  restoreResult(record){
     super.restoreResult(record);
     this.room=clamp(record.room||0,0,3);
     this.delivered=!!record.delivered;
     this.distance=clamp(record.distance??(this.delivered?FINISH:RELAY.boundaries[this.room]),0,FINISH);
     this.stamina=clamp(record.stamina??0,0,100);
-    this.coat=this.room;
+    this.coat=Number.isInteger(record.coat)?clamp(record.coat,0,3):this.room;
     for(const o of this.obstacles)o.passed=o.x<this.distance;
   }
 }

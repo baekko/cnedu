@@ -30,9 +30,9 @@ import {CityHallGame,CITYHALL} from './cityhall-core.js?v=144';
 import {CityHallGame as LegacyCityHallGame} from './cityhall-legacy.js';
 import {CityHallUI,syncCityStats,syncCityAction,citySummaryHTML} from './cityhall-ui.js?v252';
 import {CityHallRenderer,loadCityHallAssets} from './cityhall-renderer.js?v311';
-import {instructionHTML} from './instructions.js?v304';
+import {instructionHTML} from './instructions.js?v363';
 import {arcadeCopy} from './arcade-copy.js?v315';
-import {briefingCopy} from './briefing-copy.js?v304';
+import {briefingCopy} from './briefing-copy.js?v363';
 import {restoreSources} from './clue-order.js';
 import {CLUE_CARD_URL,cardPositionLabel,setCoinRewards} from './clue-card-art.js?v245';
 import {PHOTO,PhotoGame,PHOTO_ROOMS} from './photo-core.js';
@@ -48,11 +48,11 @@ import {createWriterCardCollider} from './writer-card-collision.js?v=155';
 import {createWriterGiantCollider} from './writer-giant-collision.js?v=155';
 import {DETECTIVE,DetectiveGame} from './detective-core.js';
 import {DetectiveRenderer,loadDetectiveAssets} from './detective-renderer.js?v307';
-import {createTutorial} from './play-tutorials.js?v307';
+import {createTutorial} from './play-tutorials.js?v363';
 import {TutorialFinance} from './tutorial-finance.js?v268';
-import {TutorialChrome} from './tutorial-chrome.js?v311';
+import {TutorialChrome} from './tutorial-chrome.js?v363';
 import {TutorialPlayback} from './tutorial-playback.js';
-import {TUTORIAL_COPY} from './tutorial-pages.js?v304';
+import {TUTORIAL_COPY} from './tutorial-pages.js?v363';
 import {breakBriefSentences} from './brief-sentences.js';
 import {POWER_WORDS,ENV_WORDS} from './ai-inference.js';
 import {DessertFinishUI} from './dessert-finish-ui.js?v311';
@@ -111,6 +111,8 @@ const $ = id => document.getElementById(id);
 const postalUI=new PostalUI($);
 const wuxiaPad=createWuxiaPad();
 const relayDuckInputs=new Set();
+const relayJumpInputs=new Set();
+let relayPadUp=false;
 const relayPointers=new Map();
 const wuxiaGuardInputs=new Set();
 $('field-actions').after(wuxiaPad);
@@ -312,9 +314,10 @@ document.addEventListener('click',event=>{
 });syncSound();
 
 function clearInput(){
+  relayPadUp=false;
+  relayJumpInputs.clear();
   relayDuckInputs.clear();
   relayPointers.clear();
-  if(game instanceof RelayGame)game.setDuck(false);
   wuxiaGuardInputs.clear();
   if(isField())game?.cancelAction?.();
   game?.cancelThrow?.();
@@ -1154,7 +1157,7 @@ function resetAdventure(keepBriefingPlan=false,savedPlan){
   game=isCityHall()?new CityHallGame():isExchange()?new ExchangeGame():isField()?createFieldGame(activePlace,runPlan):isMonastery()?new MonasteryGame({onEvent:handleGameEvent}):isDetective()?new DetectiveGame({onEvent:handleGameEvent}):isDessert()?new DessertGame({onEvent:handleGameEvent}):isAI()?new AIGame({onEvent:handleGameEvent}):isZoo()?new ZooGame({onEvent:handleGameEvent,character:character.id}):isLiterature()?new LiteratureGame({onEvent:handleGameEvent}):isDream()?new DreamGame({onEvent:handleGameEvent}):isNewspaper()?new NewspaperGame({onEvent:handleGameEvent}):isLanguage()?new LanguageGame({onEvent:handleGameEvent,characterId:character.id}):isWriter()?createWriterGame():isSpace()?createSpaceGame():isRobot()?new RobotGame({onEvent:handleGameEvent}):isTemple()?new TempleGame({onEvent:handleGameEvent}):isHistory()?new HistoryGame({onEvent:handleGameEvent}):isMuseum()?new MuseumGame({onEvent:handleGameEvent}):new AquariumGame({onEvent:handleGameEvent,collides:createSpriteCollider(images,character)});
   if(isCityHall())bindCityHallUI();if(isExchange())bindExchangeUI();
   renderer.effects=[];endReason=null;
-  if(journey){const rec=runRecord();if(game.runPlan)rec.runPlan=[...game.runPlan];if(isCityHall()||isExchange())rec.run=game.snapshot();Object.assign(rec,{phase:'briefing',elapsed:0,survived:false,clueSources:[],clueRule:'count-v1'});if(isField())Object.assign(rec,{room:0,flashes:FIELD[activePlace].rules.flashes??2});if(isRelay())Object.assign(rec,{delivered:false,stamina:100,distance:0});if(isWuxia())Object.assign(rec,{edition:'five-schools',health:WUXIA.health,healthMax:WUXIA.health});if(isAirport()){rec.answered=0;rec.credits=game.credits;}if(isHospital()||isPostal())rec.reports=[];if(isPostal())rec.extensionRoom=null;if(isHospital())rec.dogHintRound=null;if(isPursuit())Object.assign(rec,{clues:[],captured:null,round:1,attemptsUsed:0,trace:[],traceRule:PURSUIT_TRACE_RULE});if(isMonastery())Object.assign(rec,{lit:[],mistakes:0,flashes:MONASTERY.flashes});if(isAI())rec.album=[];if(isDetective())Object.assign(rec,{evidence:[],room:0,caught:0,flashes:DETECTIVE.flashes});if(isDessert())rec.pastries=[];if(isWriter())rec.reachedCastle=false;persistJourney();}
+  if(journey){const rec=runRecord();if(game.runPlan)rec.runPlan=[...game.runPlan];if(isCityHall()||isExchange())rec.run=game.snapshot();Object.assign(rec,{phase:'briefing',elapsed:0,survived:false,clueSources:[],clueRule:'count-v1'});if(isField())Object.assign(rec,{room:0,flashes:FIELD[activePlace].rules.flashes??2});if(isRelay())Object.assign(rec,{delivered:false,stamina:100,distance:0,coat:0});if(isWuxia())Object.assign(rec,{edition:'five-schools',health:WUXIA.health,healthMax:WUXIA.health});if(isAirport()){rec.answered=0;rec.credits=game.credits;}if(isHospital()||isPostal())rec.reports=[];if(isPostal())rec.extensionRoom=null;if(isHospital())rec.dogHintRound=null;if(isPursuit())Object.assign(rec,{clues:[],captured:null,round:1,attemptsUsed:0,trace:[],traceRule:PURSUIT_TRACE_RULE});if(isMonastery())Object.assign(rec,{lit:[],mistakes:0,flashes:MONASTERY.flashes});if(isAI())rec.album=[];if(isDetective())Object.assign(rec,{evidence:[],room:0,caught:0,flashes:DETECTIVE.flashes});if(isDessert())rec.pastries=[];if(isWriter())rec.reachedCastle=false;persistJourney();}
   $('answer-input').value='';$('answer-help').textContent='그림 단서를 보고 정답을 입력해 보세요.';
   hud();
 }
@@ -1210,12 +1213,20 @@ $('flash-button').addEventListener('pointerdown',event=>{
 });
 $('flash-button').addEventListener('click',event=>{if(event.detail===0)flash();});
 function syncPad(mayJump=false){
-  const wasUp=padInput.y<0,wasDown=padInput.y>0;
+  const wasUp=padInput.y<0;
   padInput=padState.value;
   if(isRelay()&&state==='playing'){
     padInput.x=0;
-    if(wasDown!==(padInput.y>0))relayDuck('pad',padInput.y>0);
-    if(mayJump&&!wasUp&&padInput.y<0)game.jump();
+    // Opposing fingers on the pad are separate buttons in this game.
+    let up=false,down=false;
+    for(const {direction} of padState.pointers.values()){
+      if(direction.y<0)up=true;
+      if(direction.y>0)down=true;
+    }
+    if(down!==relayDuckInputs.has('pad'))relayDuck('pad',down);
+    // An early press on landing must not retrigger when that finger moves.
+    if(up!==relayPadUp)relayJump('pad',up);
+    relayPadUp=up;
   }
   if(mayJump&&!wasUp&&padInput.y<0&&state==='playing'&&isWuxia()&&isWuxiaFight())game.jump();
   for(const [name,on] of Object.entries({up:padInput.y<0,down:padInput.y>0,left:padInput.x<0,right:padInput.x>0}))document.querySelector(`.dir.${name}`).classList.toggle('pressed',on);
@@ -1341,7 +1352,7 @@ window.addEventListener('keydown',event=>{
       event.preventDefault();
       if(!event.repeat){
         unlockAudio();
-        if(action==='jump')game.jump();
+        if(action==='jump')relayJump(event.code,true);
         else if(action==='duck')relayDuck(event.code,true);
         else flash();
       }
@@ -1464,10 +1475,11 @@ window.addEventListener('keydown',event=>{
   if(event.key==='Tab')trapModalFocus(event);
 });
 window.addEventListener('keyup',event=>{
-  if(relayDuckInputs.has(event.code)){
+  if(relayJumpInputs.has(event.code)||relayDuckInputs.has(event.code)){
     event.preventDefault();
     advanceLiteratureInput();
-    relayDuck(event.code,false);
+    if(relayJumpInputs.has(event.code))relayJump(event.code,false);
+    else relayDuck(event.code,false);
     return;
   }
   if(wuxiaGuardInputs.has('key-'+event.code)){
@@ -1516,7 +1528,7 @@ function queueFinish(result){
  if(!result.survived&&!isMuseum()&&!isHistory()&&!isExchange()&&!isTemple()&&!isRobot()&&!isSpace()&&!isWriter()&&!isLanguage()&&!isNewspaper()&&!isDream()&&!isLiterature()&&!isZoo()&&!isAI()&&!isDessert()&&!isDetective()&&!isMonastery()&&endReason!=='leave')game.health=0;
  if(!arcadeMode){
   const usable=keepsClues(placeId(activePlace),result,endReason);
-  const rec=runRecord();if(rec){if(isRelay())Object.assign(rec,{delivered:game.delivered,room:game.room,flashes:game.flashes,stamina:game.stamina,distance:game.distance});if(isCinema()||isMath())rec.answered=game.answers.length;if(isWuxia())Object.assign(rec,{edition:'five-schools',health:game.health,healthMax:WUXIA.health,room:game.room,flashes:0});if(isAirport()){rec.answered=game.handbacks;rec.credits=game.credits;}if(game.runPlan)rec.runPlan=[...game.runPlan];if(isMemory())rec.revisits=game.revisits;if(isHospital()||isPostal())rec.reports=game.reports.map(report=>({...report}));if(isPostal()){rec.extensionRoom=game.extensionRoom;rec.flashes=game.flashes;}if(isHospital()){rec.dogHintRound=game.dogHintRound;rec.flashes=game.flashes;}if(isPursuit())Object.assign(rec,{captured:game.captured,round:game.round,attemptsUsed:game.attemptsUsed,flashes:game.flashes,trace:game.trace.map(leg=>({...leg})),traceRule:PURSUIT_TRACE_RULE});if(!isExchange())Object.assign(rec,{clueSources:[...game.clueSources],clueRule:'count-v1'});rec.phase=usable?'result':'briefing';rec.survived=result.survived;rec.elapsed=result.elapsed;if(isMonastery())Object.assign(rec,{lit:[...game.clueSources],mistakes:game.mistakes,flashes:game.flashes});if(isDetective())Object.assign(rec,{room:game.roomIndex,caught:game.caught,flashes:game.flashes,evidence:game.rooms.flatMap(r=>r.evidence.filter(e=>e.collected).map(e=>e.id))});if(isTemple()){rec.reachedIthaca=game.reachedIthaca;rec.delays=game.delays;}if(isWriter())rec.reachedCastle=game.reachedCastle;if(usable){progress.clues=[...game.banked];persist();}persistJourney();}
+  const rec=runRecord();if(rec){if(isRelay())Object.assign(rec,{delivered:game.delivered,room:game.room,flashes:game.flashes,stamina:game.stamina,distance:game.distance,coat:game.coat});if(isCinema()||isMath())rec.answered=game.answers.length;if(isWuxia())Object.assign(rec,{edition:'five-schools',health:game.health,healthMax:WUXIA.health,room:game.room,flashes:0});if(isAirport()){rec.answered=game.handbacks;rec.credits=game.credits;}if(game.runPlan)rec.runPlan=[...game.runPlan];if(isMemory())rec.revisits=game.revisits;if(isHospital()||isPostal())rec.reports=game.reports.map(report=>({...report}));if(isPostal()){rec.extensionRoom=game.extensionRoom;rec.flashes=game.flashes;}if(isHospital()){rec.dogHintRound=game.dogHintRound;rec.flashes=game.flashes;}if(isPursuit())Object.assign(rec,{captured:game.captured,round:game.round,attemptsUsed:game.attemptsUsed,flashes:game.flashes,trace:game.trace.map(leg=>({...leg})),traceRule:PURSUIT_TRACE_RULE});if(!isExchange())Object.assign(rec,{clueSources:[...game.clueSources],clueRule:'count-v1'});rec.phase=usable?'result':'briefing';rec.survived=result.survived;rec.elapsed=result.elapsed;if(isMonastery())Object.assign(rec,{lit:[...game.clueSources],mistakes:game.mistakes,flashes:game.flashes});if(isDetective())Object.assign(rec,{room:game.roomIndex,caught:game.caught,flashes:game.flashes,evidence:game.rooms.flatMap(r=>r.evidence.filter(e=>e.collected).map(e=>e.id))});if(isTemple()){rec.reachedIthaca=game.reachedIthaca;rec.delays=game.delays;}if(isWriter())rec.reachedCastle=game.reachedCastle;if(usable){progress.clues=[...game.banked];persist();}persistJourney();}
  }
  const showCompleted=()=>{
   const ready=finishTransition.update(finishTransition.seconds);
@@ -2801,7 +2813,7 @@ async function prepareField(place){
   $('history-message').hidden=true;
   document.querySelector('.health-stat .hud-label').textContent='현재 위치';
   document.querySelector('.control-label span').textContent='↑ 점프 · ↓ 숙이기';
-  document.querySelector('.desktop-keys').textContent='↑ / SPACE 점프 · ↓ / K 숙이기 · L 당근';
+  document.querySelector('.desktop-keys').textContent='↑ / SPACE 점프·교대 · ↓ / K 숙이기 · L 당근';
   document.querySelector('#pause-overlay .modal-lead').textContent='말을 잠시 세웠어요.';
   $('brief-sub').setAttribute('aria-label',character.name+'의 승마 시범');
  }
@@ -3051,20 +3063,41 @@ function relayHud(){
   if($('history-era').textContent!==room)$('history-era').textContent=room;
   if($('clue-value').textContent!==count)$('clue-value').textContent=count;
   if($('pilot-label').textContent!==character.name)$('pilot-label').textContent=character.name;
-  $('relay-jump').disabled=!playing||!game.canJump;
-  $('relay-jump').classList.toggle('action-ready',playing&&game.inStation);
+  const jump=$('relay-jump'),jumpHeld=playing&&relayJumpInputs.size>0;
+  const action=game.inStation||game.transfer?'교대':'점프';
+  if(jump.textContent!==action){
+    jump.textContent=action;
+    jump.setAttribute('aria-label',action);
+  }
+  const up=$('dpad').querySelector('.up');
+  if(up.getAttribute('aria-label')!==action){
+    up.setAttribute('aria-label',action);
+    document.querySelector('.control-label span').textContent='↑ '+action+' · ↓ 숙이기';
+  }
+  jump.disabled=!playing||(!jumpHeld&&!game.canJump);
+  jump.setAttribute('aria-pressed',String(jumpHeld));
+  jump.classList.toggle('action-ready',playing&&(game.inStation||jumpHeld));
   const held=playing&&relayDuckInputs.size>0;
   $('relay-duck').disabled=!playing||(!held&&!game.canDuck);
   $('relay-duck').setAttribute('aria-pressed',String(held));
   $('relay-duck').classList.toggle('action-ready',held);
   for(const button of $('dpad').querySelectorAll('.dir')){
-    button.disabled=!playing||['left','right'].includes(button.dataset.direction);
+    const d=button.dataset.direction;
+    button.disabled=d==='up'?jump.disabled:d==='down'?$('relay-duck').disabled:true;
   }
   syncFieldItem('relayCarrot','당근',game.canUseCarrot);
   const status=`조선역참 · ${room} · 말 체력 ${stamina} · ${arcadeMode?'금화':'단서'} ${count}/9`;
   if($('ocean').getAttribute('aria-label')!==status)$('ocean').setAttribute('aria-label',status);
 }
-// Keep a held duck until its last input (key, D-pad or pointer) is released.
+// A key, pad finger and control finger can overlap. Only the final
+// release ends the press, so changing fingers does not shorten a jump.
+function relayJump(source,held){
+  if(!isRelay()||state!=='playing')return;
+  if(held){
+    if(!relayJumpInputs.size&&!game.jump())return;
+    relayJumpInputs.add(source);
+  }else if(relayJumpInputs.delete(source)&&!relayJumpInputs.size)game.releaseJump();
+}
 function relayDuck(source,held){
   if(!isRelay()||state!=='playing')return;
   if(held)relayDuckInputs.add(source);
@@ -3076,7 +3109,7 @@ function relayActivate(action){
   advanceLiteratureInput();
   if(state!=='playing')return;
   unlockAudio();
-  if(action==='jump')game.jump();
+  if(action==='jump'){relayJump('assist',true);relayJump('assist',false);}
   else relayDuck('assist',!relayDuckInputs.has('assist'));
   hud();
 }
@@ -3086,8 +3119,9 @@ function relayPointer(event,next){
   advanceLiteratureInput();
   if(state!=='playing')return;
   if(previous==='relay-duck')relayDuck(id,false);
+  if(previous==='relay-jump')relayJump(id,false);
   if(next==='relay-duck')relayDuck(id,true);
-  if(next==='relay-jump')game.jump();
+  if(next==='relay-jump')relayJump(id,true);
   if(next===null)relayPointers.delete(id);
   else relayPointers.set(id,next);
   hud();

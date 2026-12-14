@@ -140,6 +140,7 @@ function readRelayRecord(data){
   room:Math.max(0,Math.min(RELAY.rooms.length-1,Math.floor(Number(data.room)||0))),
   delivered:data.delivered===true,
   ...(Number.isFinite(data.distance)?{distance:Math.max(0,data.distance)}:{}),
+  ...(Number.isInteger(data.coat)?{coat:Math.max(0,Math.min(3,data.coat))}:{}),
   ...(Number.isFinite(data.stamina)?{stamina:Math.max(0,Math.min(100,data.stamina))}:{}),
   ...(runPlan?{runPlan}:{})};
 }
