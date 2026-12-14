@@ -16,13 +16,25 @@ const roadX=distance=>26+338*distance/FINISH;
 
 export async function loadRelayAssets(character){
   const key=character.id+'-idle.webp';
-  const entries=[[key,'hero-v153/'+key],['morning','relay/morning.webp'],['evening','relay/evening.webp']];
-  return Object.fromEntries(await Promise.all(entries.map(async ([id,path])=>{
+  const entries=[
+    [key,'hero-v153/'+key],['morning','relay/morning.webp'],
+    ['evening','relay/evening.webp'],['gate','relay/hanyang-gate.webp']
+  ];
+  const {gate,evening,...images}=Object.fromEntries(await Promise.all(entries.map(async ([id,path])=>{
     const image=new Image();
     image.src=new URL('../assets/'+path,import.meta.url).href;
     await image.decode();
     return [id,image];
   })));
+  // The river and Hanyang share an atlas. Composite the gate once at native resolution.
+  const atlas=document.createElement('canvas');
+  atlas.width=evening.naturalWidth;
+  atlas.height=evening.naturalHeight;
+  const ctx=atlas.getContext('2d');
+  ctx.drawImage(evening,0,0);
+  ctx.drawImage(gate,724,893);
+  images.evening=atlas;
+  return images;
 }
 
 function showRoad(c,g){
