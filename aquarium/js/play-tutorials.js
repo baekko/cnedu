@@ -9,11 +9,11 @@ import {MemoryGame,MEMORY,MEMORY_BOARD,MEMORY_DEMO_PLAN,MEMORY_SIZE} from './mem
 import {CinemaGame} from './cinema-core.js?v268';
 import {GymGame} from './gym-core.js?v307';
 import {DataCenterGame} from './datacenter-core.js?v268';
-import {observeTutorial} from './tutorial-input.js?v295';
+import {observeTutorial} from './tutorial-input.js?v363';
 import {PhotoGame,photoGlareAt,photoLight} from './photo-core.js';
 import {OBSERVATORY,ObservatoryGame} from './observatory-core.js';
 import {extendExamples} from './tutorial-examples.js?v307';
-import {groupTutorial} from './tutorial-pages.js?v304';
+import {groupTutorial} from './tutorial-pages.js?v363';
 // Isolated demonstrations. Inputs call the production game rules; no journey or storage access.
 import {AquariumGame} from './core.js';
 import {MuseumGame} from './museum-core.js';
@@ -522,36 +522,47 @@ function postal(characterId){
 function relay(characterId){
  const options={characterId,runPlan:[0,0,0,0]};
  const g=new RelayGame(options);
- const t=new PlayTutorial(g,['통나무','나뭇가지','끊어진 다리','역참','당근']);
+ const t=new PlayTutorial(g,['짧게 뛰기','뛰고 숙이기','멀리 뛰기','역참','당근']);
  let target;
- // Start a short approach to each landmark, then use the real riding controls.
+ // Run the actual course from just before each demonstration.
  function approach(room,type,stamina=85){
   Object.assign(g,new RelayGame({...options,onEvent:g.onEvent}));
-  target=type==='station'?g.stations[room]:g.obstacles.find(o=>o.room===room&&o.type===type&&o.reward);
+  target=type==='station'?g.stations[room]:g.obstacles.find(o=>o.room===room&&o.type===type);
   g.room=room;
-  g.distance=target.x-246;
+  g.coat=room;
+  g.distance=target.x-235;
   g.stamina=stamina;
+  for(const o of g.obstacles)if(o.x<g.distance)o.passed=true;
  }
  const near=offset=>()=>target.x-g.distance<=offset;
- const jump=()=>g.jump();
+ const tap=()=>{g.jump();g.releaseJump();};
  t.cut(0,'통나무에 다가가요.',()=>approach(0,'log'))
-  .until(0,'통나무에 다가가요.',near(105))
-  .act(0,'점프를 눌러요.',jump,'점프')
-  .hold(0,'통나무를 넘었어요.',1.2);
- t.cut(1,'나뭇가지에 다가가요.',()=>approach(0,'branch'))
-  .until(1,'나뭇가지에 다가가요.',near(85))
+  .until(0,'통나무에 다가가요.',near(101))
+  .act(0,'점프를 짧게 눌러요.',tap,'점프')
+  .hold(0,'통나무를 넘었어요.',1.06);
+ t.cut(1,'통나무 뒤에 낮은 나뭇가지가 있어요.',()=>approach(1,'log'))
+  .until(1,'통나무에 다가가요.',near(101))
+  .act(1,'점프를 짧게 눌러요.',()=>{
+   tap();
+   target=g.obstacles[g.obstacles.indexOf(target)+1];
+  },'점프')
+  .until(1,'나뭇가지에 다가가요.',near(115))
   .act(1,'숙이기를 꾹 눌러요.',()=>g.setDuck(true),'숙이기')
-  .until(1,'나뭇가지 아래로 지나가요.',near(-70))
+  .until(1,'나뭇가지 아래로 지나가요.',near(-66))
   .act(1,'숙이기에서 손을 떼요.',()=>g.setDuck(false),'')
-  .hold(1,'다시 몸을 일으켜요.',.55);
+  .hold(1,'다시 몸을 일으켜요.',.26);
  t.cut(2,'강 위의 다리가 끊어졌어요.',()=>approach(2,'gap'))
-  .until(2,'다리가 끊어진 곳에 다가가요.',near(105))
-  .act(2,'점프를 눌러요.',jump,'점프')
-  .hold(2,'반대편에 내려앉아요.',1.1);
- t.cut(3,'역참에 새 말이 기다리고 있어요.',()=>approach(0,'station',37))
-  .until(3,'말을 갈아탈 준비를 해요.',near(66))
-  .act(3,'점프를 눌러 새 말로 옮겨 타요.',jump,'점프')
-  .hold(3,'새 말은 체력이 가득 차 있어요.',1.55);
+  .until(2,'다리가 끊어진 곳에 다가가요.',near(135))
+  .act(2,'점프를 길게 눌러요.',()=>g.jump(),'점프')
+  .hold(2,'멀리 뛰어요.',.45,'점프')
+  .act(2,'점프에서 손을 떼요.',()=>g.releaseJump(),'')
+  .hold(2,'반대편에 내려앉아요.',.68);
+ t.cut(3,'역참에서 새 말이 기다리고 있어요.',()=>approach(0,'station',37))
+  .until(3,'말을 갈아탈 준비를 해요.',near(110))
+  .still(3,'점프 버튼이 교대로 바뀌었어요.',.38)
+  .act(3,'교대를 눌러요.',tap,'교대')
+  .until(3,'말을 세우고 새 말로 갈아타요.',()=>g.phase==='ride')
+  .hold(3,'새 말은 체력이 가득 차 있어요.',.48);
  t.cut(4,'말의 체력을 살펴봐요.',()=>{approach(0,'log',26);g.distance=0;})
   .input(4,'말의 체력이 줄고 있어요.',.42,{},'')
   .act(4,'당근을 눌러요.',()=>g.flash(),'당근')
