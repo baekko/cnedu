@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 380" width="500" height="380" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <title>푸른 기와지붕과 붉은 궁궐 정문</title>
+  <defs>
+    <linearGradient id="roof" x2="0" y2="1">
+      <stop stop-color="#213856"/><stop offset=".42" stop-color="#385885"/><stop offset=".9" stop-color="#608eb4"/><stop offset="1" stop-color="#395479"/>
+    </linearGradient>
+    <linearGradient id="column">
+      <stop stop-color="#9f3846"/><stop offset=".24" stop-color="#f37b59"/><stop offset=".64" stop-color="#d75340"/><stop offset="1" stop-color="#7d2e3a"/>
+    </linearGradient>
+    <linearGradient id="stone" x2=".2" y2="1">
+      <stop stop-color="#8e97ac"/><stop offset="1" stop-color="#dfd4c3"/>
+    </linearGradient>
+    <linearGradient id="door" x2=".25" y2="1">
+      <stop stop-color="#6c2735"/><stop offset=".48" stop-color="#a93839"/><stop offset="1" stop-color="#ce5645"/>
+    </linearGradient>
+    <pattern id="squares" width="13" height="13" patternUnits="userSpaceOnUse">
+      <rect width="13" height="13" fill="#b3e1d2"/>
+      <path d="M0 0h13v13H0Z" stroke="#215663" stroke-width="3"/>
+    </pattern>
+    <pattern id="bolts" width="14" height="19" patternUnits="userSpaceOnUse">
+      <path d="M1 0v19" stroke="#832c33" stroke-width="1.7"/>
+      <circle cx="7" cy="9" r="2.4" fill="#572632"/>
+      <circle cx="7" cy="8.2" r="1.7" fill="#f0ae49"/>
+    </pattern>
+    <pattern id="frieze" width="30" height="22" patternUnits="userSpaceOnUse">
+      <rect width="30" height="22" fill="#2d8683"/>
+      <path d="m-1 17 8-8 8 8 8-8 8 8M-1 3h32" stroke="#88cbb5" stroke-width="3"/>
+      <path d="m8 9 7-6 7 6-7 6Z" fill="#ffcf76" stroke="#295468" stroke-width="2"/>
+      <circle cx="15" cy="9" r="2" fill="#d84d3d"/>
+    </pattern>
+    <g id="roofHalf">
+      <path d="M250 41H139C114 65 74 72 18 60L38 84Q111 104 250 102Z" fill="#1b3956" stroke="#283553" stroke-width="5"/>
+      <path d="M250 44H143Q97 81 15 58Q105 97 250 91" fill="url(#roof)" stroke="#253854" stroke-width="4"/>
+      <path d="M250 40Q173 42 136 32L143 46Q169 53 250 52" stroke="#273651" stroke-width="5" fill="#8199ad"/>
+      <path d="M135 31Q142 43 135 51M127 47l-2 10M117 53l-1 8M106 58v5" stroke="#303f5a" stroke-width="6"/>
+      <path d="M145 46Q115 75 56 71M152 47Q126 77 78 77M158 48Q136 80 102 81M167 50l-42 35M176 50l-30 37M185 51l-18 38M197 52l-11 38M210 52l-7 38M223 52l-4 38M236 52l-2 39" stroke="#263e5d" stroke-width="5"/>
+      <path d="m166 51-38 33m49-33-28 35m38-34-17 35m29-34-10 35m23-35-6 35m19-35-3 35m16-35-1 35" stroke="#93adc4" stroke-width="1.8"/>
+      <path d="M14 59Q98 96 250 93" stroke="#1c3852" stroke-width="9"/>
+      <path d="M14 55Q87 90 250 91" stroke="#add4d8" stroke-width="3.3"/>
+      <path d="M39 77Q121 99 250 99" stroke="#edac67" stroke-width="3.5" stroke-dasharray="4 7"/>
+      <path d="M11 51q-2 13 12 16" stroke="#273650" stroke-width="8"/>
+      <path d="M11 51q-2 10 9 13" stroke="#92b5c6" stroke-width="2.6"/>
+    </g>
+    <g id="roofPair">
+      <use href="#roofHalf"/><use href="#roofHalf" transform="translate(500) scale(-1 1)"/>
+      <path d="M250 53v36" stroke="#243e5e" stroke-width="5"/>
+    </g>
+    <g id="pillar">
+      <rect x="-11" y="195" width="22" height="130" rx="6" fill="url(#column)" stroke="#64323d" stroke-width="3.5"/>
+      <path d="M-15 200h30v15H-15ZM-13 224h26v13h-26Z" fill="#3b9391" stroke="#284958" stroke-width="3"/>
+      <path d="M-14 218h28M-11 239h22" stroke="#f6bd63" stroke-width="4"/>
+      <path d="M-13 316h26l3 15h-32Z" stroke="#525268" stroke-width="3.2" fill="#e0d4c2"/>
+    </g>
+    <g id="lamp">
+      <path d="M0 197v25m0 30v19" stroke="#7f3945" stroke-width="4"/>
+      <rect x="-12" y="218" width="24" height="36" rx="11" fill="#ff8655" stroke="#753846" stroke-width="3.5"/>
+      <path d="M-5 223q-5 13 0 25M5 223q5 13 0 25" stroke="#ffcd72" stroke-width="3"/>
+      <path d="M-7 218H7m-14 36H7" stroke="#463550" stroke-width="6"/>
+      <path d="M-4 265v9m8-9v9" stroke="#e86651" stroke-width="3"/>
+    </g>
+  </defs>
+  <path d="M50 313h400l33 36v8H17v-8Z" fill="#8992a6" stroke="#3f465e" stroke-width="4"/>
+  <path d="M54 311h392l32 36H22Z" fill="#e2d8c5"/>
+  <path d="m126 325-8 24m256-24 8 24M57 337h385" stroke="#bcae9b" stroke-width="3"/>
+  <path d="M9 243h482v80H9Z" fill="url(#stone)" stroke="#505875" stroke-width="4"/>
+  <path d="M9 268h482M9 294h482M50 243v25m-25 0v26m33 0v28m389-79v25m25 0v26m-33 0v28" stroke="#7d8291" stroke-width="3"/>
+  <path d="m9 230 482 0v19H9Z" fill="#304565" stroke="#273753" stroke-width="4"/>
+  <path d="M12 231h477" stroke="#8ba4be" stroke-width="5" stroke-dasharray="6 7"/>
+  <path d="M6 249h488v5H6Z" fill="#545570" opacity=".4"/>
+  <path d="M91 193h318v134H91Z" fill="#6a3442" stroke="#51283a" stroke-width="5"/>
+  <path d="M111 228h278v95H111Z" fill="url(#door)"/>
+  <path d="M111 228h278v95H111Z" fill="url(#bolts)"/>
+  <path d="M183 231v96M317 231v96M250 231v96" stroke="#56273a" stroke-width="5"/>
+  <path d="M116 243h263M116 306h263" stroke="#572535" stroke-width="6"/>
+  <path d="M123 243h248M123 305h248" stroke="#d88251" stroke-width="2"/>
+  <circle cx="250" cy="274" r="27" fill="#304b83" stroke="#632c36" stroke-width="5"/>
+  <path d="M227 266a24.5 24.5 0 0 1 46 16c-2 9-19 9-23-8s-20-16-23-8Z" fill="#ee624b"/>
+  <circle cx="250" cy="274" r="26" stroke="#f7cc80" stroke-width="3"/>
+  <path d="M250 247v54" stroke="#392938" stroke-width="2"/>
+  <use href="#pillar" x="97"/><use href="#pillar" x="180"/><use href="#pillar" x="320"/><use href="#pillar" x="403"/>
+  <use href="#lamp" x="70"/><use href="#lamp" x="430"/>
+  <path d="M61 189h378v28H61Z" fill="url(#frieze)" stroke="#213e51" stroke-width="4"/>
+  <path d="M72 220h356" stroke="#c55141" stroke-width="6"/>
+  <path d="M91 223h318v13H91Z" fill="#4d2741" opacity=".24"/>
+  <path d="M120 83h260v79H120Z" fill="#af4141" stroke="#622d3b" stroke-width="4"/>
+  <path d="M135 109h230v34H135Z" fill="url(#squares)" stroke="#432f43" stroke-width="4"/>
+  <path d="M199 105v39m102-39v39" stroke="#aa3f39" stroke-width="12"/>
+  <path d="M101 88h298v21H101Z" fill="url(#frieze)" stroke="#243e54" stroke-width="3"/>
+  <use href="#roofPair" transform="translate(45 -9) scale(.82 .98)"/>
+  <use href="#roofPair" transform="translate(0 91) scale(1 1.12)"/>
+  <rect x="214" y="187" width="72" height="32" rx="4" fill="#263e59" stroke="#5c3841" stroke-width="5"/>
+  <rect x="218" y="191" width="64" height="24" rx="2" stroke="#e3b66e" stroke-width="2"/>
+  <path d="m232 206 9-7 8 6 8-7 10 8" stroke="#ebbc7d" stroke-width="3"/>
+  <circle cx="250" cy="201" r="4.5" fill="#ed7355"/>
+  <path d="M182 326h136l31 39v10H151v-10Z" fill="url(#stone)" stroke="#404862" stroke-width="4"/>
+  <path d="M181 329h138m-145 9h152m-159 11h166m-174 12h182" stroke="#fcf3dd" stroke-width="5"/>
+  <path d="M178 332h144m-152 10h160m-167 11h174m-182 12h190" stroke="#7e8191" stroke-width="4"/>
+</svg>

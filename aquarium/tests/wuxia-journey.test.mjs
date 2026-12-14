@@ -19,12 +19,32 @@ test('existing airport journeys unlock the bookshop as their next place',()=>{
   assert.equal(old.unlockedThrough,'airport');
   assert.ok(!replayPlaces(old).some(p=>p.id==='wuxia'));
   assert.equal(nextPlace(old.stage),'wuxia');
-  assert.deepEqual(PLACES.slice(28).map(p=>p.name),['공항 분실물 센터','무협책방']);
+  assert.deepEqual(PLACES.slice(28,31).map(p=>p.name),['공항 분실물 센터','무협책방','고궁']);
   assert.equal(PLACES[29].kdc,800);
   assert.match(placeIcon('wuxia'),/<circle/);
   assert.notEqual(placeIcon('airport'),placeIcon('wuxia'));
   assert.deepEqual(previousScene('stage','wuxia'),{screen:'result',place:'airport'});
-  assert.equal(nextPlace('wuxia'),null);
+  assert.equal(nextPlace('wuxia'),'palace');
+  assert.deepEqual(previousScene('stage','palace'),{screen:'result',place:'wuxia'});
+  assert.equal(PLACES[30].kdc,900);
+  assert.match(placeIcon('palace'),/<circle/);
+  assert.notEqual(placeIcon('wuxia'),placeIcon('palace'));
+});
+
+test('palace puzzle, room plans and rewinds survive a reload and reset with trial records',()=>{
+  const storage=memoryStorage();
+  const journey=visitPlace(null,'palace','narin','백호');
+  Object.assign(journey.palace,{phase:'result',room:2,flashes:1,hintsSeen:2,
+    clues:[1,3,7],clueSources:[1,3,4],runPlan:[2,4,0],elapsed:150,survived:true});
+  saveJourney(storage,journey);
+  const restored=readJourney(storage);
+  assert.equal(restored.stage,'palace');
+  assert.equal(restored.unlockedThrough,'palace');
+  assert.deepEqual(restored.palace,{...journey.palace,clueRule:'count-v1'});
+  assert.equal(CLUE_PUZZLES.palace.answer,'청동거울');
+  storage.setItem('palace_trial_'+JOURNEY_KEY,JSON.stringify(restored));
+  resetJourney(storage);
+  assert.equal(storage.getItem('palace_trial_'+JOURNEY_KEY),'null');
 });
 
 for(const route of ['rescue','chase']){
