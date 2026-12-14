@@ -95,9 +95,6 @@ function flutter(m,lag){
   return mix(Math.sin(TAU*m.phase-lag),Math.sin(TAU*(m.footPhase??m.phase)-lag),m.touch??0);
 }
 function gait({phase=0,idle=false,pace=idle?0:1,jump=0,flight,landing=0,duck=0}){
-  // Cover the rider by the time the 0.625 clearance threshold is reached.
-  // The final part of the fold settles the weight into the saddle.
-  duck=.9*ease(unit(duck/.72))+.1*duck;
   const p=unit(pace),u=unit(flight??.5),stride=wrap(phase),a=stride*TAU;
   const air=unit(jump),blend=flight==null?air:ease(unit(u*8))*ease(unit((1-u)*8));
   const impact=unit(landing),tilt=-.18*Math.sin(TAU*u)*Math.sin(Math.PI*u);
@@ -106,13 +103,13 @@ function gait({phase=0,idle=false,pace=idle?0:1,jump=0,flight,landing=0,duck=0})
   const touch=flight==null?0:ease(unit((u-.6)/.4));
   const footPhase=touch>0 ? .335-1.7*(1-u) : phase;
   const [heave,roll]=sample(BACK,footPhase);
-  const bob=mix(.45*Math.sin(a),heave,p)*(1-blend)+2*impact+.8*duck;
-  const pitch=roll*p*(1-blend)+tilt+.073*impact;
+  const bob=mix(.45*Math.sin(a),heave*(.84-.48*duck),p)*(1-blend)+2*impact+3.85*duck;
+  const pitch=roll*p*(1-blend)*(.80-.37*duck)+tilt+.073*impact;
   const wave=mix(Math.sin(a),Math.sin(footPhase*TAU),touch);
   const push=Math.sin(footPhase*TAU-.44)*p*(1-blend);
   // Extend at the poll on the propulsive beat. On landing the neck comes up
   // as a counterbalance. Head moves forward to make room for the low rider.
-  const nod=.055*p+.099*push+.20*duck+.11*air-.53*pitch-.03*impact;
+  const nod=.055*p+.099*push+.19*duck+.11*air-.53*pitch-.03*impact;
   return {phase,footPhase,touch,pace:p,air,flight:u,blend,impact,bob,pitch,nod,wave,push,duck};
 }
 function atWithers(c,m) {
@@ -279,6 +276,190 @@ function neck(c,coat,m){
   c.restore();
 }
 
+const HIGHLIGHTS={haru:'#ffd887',doyun:'#45b7cf',narin:'#ffac83',soi:'#e1acfa'};
+// Registration of the right-facing portrait in each existing character sheet.
+// Coordinates are the ear pivot, last row of the chin and scale.
+const PROFILES={
+  haru: [888,112,128,.242],
+  doyun:[887,106,125,.248],
+  narin:[891,100,124,.247],
+  soi:  [896, 98,118,.253],
+};
+function courierHead(c,images,id,x,y,angle){
+  const face=images?.[id+'-idle.webp'];
+  if(!face)return;
+  const [ax,ay,bottom,size]=PROFILES[id];
+  c.save();
+  c.translate(x,y);c.rotate(angle);c.scale(size,size);
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  c.drawImage(face,816,9,160,bottom-9,816-ax,9-ay,160,bottom-9);
+  c.restore();
+}
+
+// Complete side-on riding cels. Each point belongs to the same drawing.
+// x,y pairs use the ground below the saddle as their shared origin.
+// Every row has the nape, ear, shoulder, elbow, grip, knee, heel and seat.
+// The far arm and bridle are behind, the near sleeve never crosses the jaw.
+const plates=[
+ // neck   ear     shoulder    elbow    grip   knee   heel    seat
+ [-1,-55,  .4,-57, -3.2,-51,   2,-43,  14,-44,  5,-34, -1.5,-23,  -6,-41],
+ [-.8,-55, .6,-57, -3.1,-51, 1.8,-43,  14,-44,  5,-34, -1.5,-23,  -6,-41],
+ [-.4,-54.6,1.2,-56.5,-2.6,-51, 1.4,-42.6, 14.4,-43.5, 5,-34, -1.6,-23, -6.1,-41],
+ [.8,-54,2.4,-55.6,-1.8,-50.6,1,-42,  15.2,-43, 5,-34, -1.9,-23, -6.3,-41],
+ [2.3,-53,4,-54.2, -.8,-50.3,.6,-41.4, 16,-42, 5.1,-34, -2.4,-23, -6.5,-41],
+ [3.9,-52,5.7,-52.4,.2,-49.5,.4,-40.4, 16.8,-40.5, 5.2,-34.2, -3,-23, -6.7,-41.1],
+ [5.3,-50.8,7.3,-50.5, 1,-48.6, .6,-39.6, 17.4,-39, 5.2,-34.4, -3.5,-23, -7,-41.4],
+ [6.6,-49.6,8.6,-48.7, 1.7,-47.8, 1,-38.8, 18,-37.8, 5,-34.6, -3.9,-23, -7.3,-41.6],
+ [7.4,-48.5, 9.6,-47.3,2.3,-47, 1.4,-38.1, 18.6,-36.8, 4.9,-34.8, -4.3,-23, -7.5,-41.8],
+ [7.9,-48, 10.2,-46.4,2.7,-46.5,1.7,-37.6, 18.9,-36.3, 4.7,-35, -4.6,-23, -7.6,-42],
+ [8.2,-47.7,10.5,-46,2.9,-46.3,1.9,-37.2, 19,-36.1, 4.6,-35, -4.8,-23, -7.7,-42],
+ [8.3,-47.6,10.6,-45.9,3,-46.2,2,-37.1, 19,-36, 4.5,-35, -4.8,-23, -7.8,-42],
+];
+function inkRider(c,m,plate,id,images) {
+ const [nx,ny,ear,ey,S,T,el,F,H,I,K,knee,A,B,X,Y]=plates[plate];
+ const q=(ear-.4)/10.2, f=(a,b)=>a+q*(b-a);
+ const E=el+2*q,L=knee+1.7*q;
+ const [robe,shadow,scarlet]=ROBES[id];
+ const hi=HIGHLIGHTS[id];
+ const ink='#221c34',ivory='#fff6df',gold='#ffc878';
+ const paint=(d,color=null,edge=ink,w=1.12)=>shape(c,new Path2D(d),color,edge,w);
+ const fill=(d,color)=>paint(d,color,null);
+ const stroke=(d,color,w)=>paint(d,null,color,w);
+ const oval=(x,y,w,h,color,edge=null,weight=.8)=>spot(c,x,y,w,h,color,edge,weight);
+ const bx=18+21*Math.cos(m.nod)+5*Math.sin(m.nod),by=-30+21*Math.sin(m.nod)-5*Math.cos(m.nod);
+ // Two reins, rolled thumbs, saddle strap and the far cuff.
+ for(let i=1;i>=0;i--){
+   const d=`M${H+i*2} ${I-i*2} Q${H+11} ${Math.max(I,by)+8-i*4} ${bx} ${by}`;
+   stroke(d,'#351e30',2.05);stroke(d,'#c57343',.8);
+ }
+ oval(bx,by,1,1,gold);
+ paint(`M${S+2} ${T+1} Q${S+6} ${T-3} ${E+6} ${F-5} L${H+2} ${I-5} l1 6 L${E+4} ${F+2} Z`,shadow);
+ oval(H+2,I-2,2.8,2.45,'#ed9968',ink,1);
+ stroke(`M-5 -37L${A+1} ${B}`,ink,3.5);stroke(`M-5 -37L${A+1} ${B}`,'#a05239',1.65);
+ // A single bent trouser silhouette from the seat to the boot.
+ paint(`M${X-3} ${Y-1} Q${X+4} ${Y-3} ${K+1} ${L-4} Q${K+6} ${L-2} ${K+3} ${L+2} L${A+2.5} ${B+1} L${A-3} ${B-2} L${K-4.8} ${L+2} Q${X-5} ${Y+6} ${X-3} ${Y-1}Z`,ivory);
+ fill(`M${X-2} ${Y} Q${X+3} ${Y+4} ${K-2} ${L+1} L${K+1} ${L} L${K-3} ${L+3} L${A+1} ${B} L${A-2} ${B-2} L${K-4.2} ${L+1.6} L${X-2} ${Y+5}Z`,'#c7a79a');
+ paint(`M${A-2} ${B-8} l7 2 -2 4 q6 1 5 4 l-11 .1 Q${A-4} ${B-2} ${A-2} ${B-8}Z`,'#24233c');
+ stroke(`M${A-1.6} ${B-6} l5 1.7`,'#e09454',1.2);
+ stroke(`M${A-3} ${B-4} Q${A-6} ${B+3} ${A-2} ${B+3} h6 l1 -6`,gold,1.25);
+ // Swept back, collar and coat hem. The lapel runs from the jaw to the belt.
+ const wx=f(-11.4,-12.7),wy=f(-45.6,-44);
+ paint(`M${X-8} ${Y+5} Q${wx} ${wy+1} ${wx} ${wy} C${f(-9,-10)} ${f(-52,-53.7)} ${f(-8,-4)} ${f(-58,-55)} ${nx+1} ${ny-4} Q${nx+9} ${ny-1} ${nx+5} ${ny+5} L${X+6.4} ${Y} L${X+4} ${Y+6} Q${X-3} ${Y+6} ${X-8} ${Y+5}Z`,robe);
+ fill(`M${wx+.5} ${wy+.8} Q${X} ${Y-2} ${X+6} ${Y-5} L${X+3.5} ${Y+5.5} Q${X-3} ${Y+6} ${X-7} ${Y+4.5}Z`,shadow);
+ stroke(`M${X-6} ${Y+3.5} Q${X-2} ${Y+5} ${X+3} ${Y+4}`,hi,1);
+ paint(`M${wx+1.3*q} ${wy-1-2.9*q} Q${X+.2} ${Y-3-2.7*q} ${X+7.8-3.1*q} ${Y-4-1.1*q} L${X+6.1-2*q} ${Y+.5} Q${X} ${Y+1.4-1.1*q} ${wx-.8} ${wy+2.2-3*q}Z`,'#45263b',ink,.8);
+ stroke(`M${wx+1+q} ${wy+.8-3*q}L${X+4.4-2*q} ${Y-1.5-.8*q}`,'#b75132',1);
+ oval(X+5-1.3*q,Y-1.4-.9*q,1.6,1.65,gold,ink,.76);
+ stroke(`M${nx+2} ${ny}L${X+6-q*1.5} ${Y-4-q*.5}`,ivory,2.1);
+ // The trailing end of the scarf follows the same stride as the mane.
+ const root=nx-5, top=ny-.8-3.0*q, wind=m.wave;
+ const end=f(-32,-34),py=top-3-3*q+3.2*flutter(m,1.52);
+ const cloth=`M${root+7} ${top+2} C${root-12} ${top+1.6-4*wind} ${end+11} ${py-7+3*wind} ${end} ${py} L${end+7} ${py-.2} L${end+2.4} ${py+4.1} C${end+12} ${py-1.4+3*wind} ${root-12} ${top+6.5-4*wind} ${root+8} ${top+5}Z`;
+ c.save();
+ if(m.pace<1){
+   c.translate(nx,ny);c.rotate(-.92*(1-m.pace));c.scale(.60+.40*m.pace,1);c.translate(-nx,-ny);
+ }
+ paint(cloth,scarlet,ink,1.1);
+ stroke(`M${end+7.5} ${py} C${end+14} ${py-3.3+3*wind} ${root-11} ${top+3.5-4*wind} ${root+5} ${top+3.6}`,gold,1.05);
+ c.restore();
+ paint(`M${nx-7-2*q} ${ny-2-3*q} Q${nx-4-2*q} ${ny+1} ${nx+5} ${ny} l.7 4 Q${nx-3-4*q} ${ny+6} ${nx-8-2*q} ${ny+1-3*q} Z`,scarlet,ink,1);
+ // One continuous near sleeve. The elbow remains in the space between neck and knee.
+ paint(`M${S-4.3} ${T+.5} C${S-5} ${T-4.5} ${S+1.4} ${T-6} ${S+3.4} ${T-2} Q${S+4} ${T-1} ${E+4.7} ${F-3.3} L${H-1} ${I-3} L${H-1} ${I+2.6} Q${E+2} ${F+3.5} ${E} ${F+3.5} Q${E-4} ${F+3.6} ${S-4.3} ${T+.5}Z`,robe,ink,1.18);
+ fill(`M${S-3.8} ${T+.1} Q${E-.3} ${F+1.3} ${E+3} ${F+.3} L${H-4} ${I+.6} L${H-4.2} ${I+2.2} L${E} ${F+2.95} Q${E-3.9} ${F+2.4} ${S-3.8} ${T+.1}`,shadow);
+ stroke(`M${S-2.6} ${T-1.5}q1.3 -2 3.4 -1.3`,hi,1.25);
+ stroke(`M${E+3.7} ${F-3}l-3 1.8`,shadow,1.1);
+ paint(`M${H-5.5} ${I-3.3} l4 -.08 .12 6.3 -4 .1Z`,'#ffdda1',ink,.86);
+ stroke(`M${H-4} ${I-2.7}v4.9`,'#c87343',1.05);
+ paint(`M${H-1.7} ${I-2.2} q3.9 -1.4 4.4 1.8 q.9 3.4 -2.5 3.2 q-4 .1 -2-5Z`,'#ffca91',ink,1);
+
+ // The portrait shares the same pose and saddle transform as the whole body.
+ courierHead(c,images,id,ear-.45-.56*q,ey-1.05-1.07*q,.058+.205*q);
+}
+function bag(c,m){
+  c.save();c.translate(-20,-39);
+  c.rotate(-.26+m.wave*.04);
+  shape(c,'M-6 -7L4 -7L5 4Q0 6 -7 4Z','#883b33',INK,1.12);
+  shape(c,'M-5 -9L4 -9L4 -2L0 0L-5 -2Z','#fff2d3',INK,.82);
+  spot(c,0,-1.3,1.6,1.6,RED);
+  c.restore();
+}
+
+// Use the low silhouette by the existing 5/8 obstruction threshold. Finish
+// settling into the saddle with the last two poses. Flight uses a shallow lean.
+function poseFor({duck=0,jump=0}){
+  const fold=duck<.625 ? duck*9/.625 : 9+(unit(duck)-.625)*2/.375;
+  return Math.round(Math.max(fold,unit(jump)*3));
+}
+function paintMount(c,options,plate){
+  const {x=0,y=0,coat=0,images,character,rider=true}=options;
+  const m=gait({...options,duck:(plates[plate][2]-.4)/10.2});
+  const palette=COATS[coat]||COATS[0];
+  c.save();c.translate(x,y);c.lineJoin=c.lineCap='round';
+  leg(c,palette,m,true,true);
+  leg(c,palette,m,false,true);
+  c.save();atWithers(c,m);
+  tail(c,palette,m);
+  body(c,palette);
+  c.restore();
+  leg(c,palette,m,true,false);
+  leg(c,palette,m,false,false);
+  atWithers(c,m);
+  neck(c,palette,m);
+  if(rider){bag(c,m);inkRider(c,m,plate,character?.id||'doyun',images);}
+  c.restore();
+}
+
+// One 8 × 9 sheet for the active rider and horse. Paint only requested cells,
+// at the game's 2x backing resolution. The same memory is reused after a swap.
+// 0–23 gallop, 24–35 fold, 36–59 low gallop, 60–71 rise.
+const sheets=new WeakMap();
+const CELL_W=240,CELL_H=200,COLS=8,BEATS=24;
+function sheetFor(images,id,coat){
+  let sheet=sheets.get(images);
+  if(!sheet){
+    const canvas=document.createElement('canvas');
+    canvas.width=COLS*CELL_W;canvas.height=9*CELL_H;
+    sheet={canvas,ctx:canvas.getContext('2d'),beats:new Int8Array(72)};
+    sheets.set(images,sheet);
+  }
+  if(sheet.id!==id||sheet.coat!==coat){
+    sheet.id=id;sheet.coat=coat;
+    sheet.beats.fill(-1);
+    sheet.lastPose=0;
+  }
+  return sheet;
+}
+export function drawRelayHorse(c,options={}){
+  const {x=0,y=0,coat=0,images,character,phase=0}=options;
+  const pose=poseFor(options);
+  // Flight, landing and the approach to a stop have continuous leg positions.
+  // Draw those with the exact same mounted cels, preserving hoof contact.
+  if(!images||!character||options.rider===false||options.idle||options.pace<1||
+     options.jump||options.flight!=null||options.landing){
+    paintMount(c,options,pose);
+    return;
+  }
+  const sheet=sheetFor(images,character.id,coat);
+  const beat=Math.round(wrap(phase)*BEATS)%BEATS;
+  // The button may be pressed on any hoof beat. Keep the feet in phase even
+  // on a quick reversal, redrawing a transition cell only if its beat changed.
+  const index=pose===0 ? beat : pose===11 ? 36+(beat+12)%BEATS
+    : pose>=sheet.lastPose ? 24+pose : 71-pose;
+  sheet.lastPose=pose;
+  const sx=(index%COLS)*CELL_W,sy=Math.floor(index/COLS)*CELL_H;
+  if(sheet.beats[index]!==beat){
+    const ctx=sheet.ctx;
+    ctx.clearRect(sx,sy,CELL_W,CELL_H);
+    ctx.save();
+    ctx.translate(sx,sy);ctx.scale(2,2);
+    paintMount(ctx,{...options,x:60,y:94,phase:beat/BEATS},pose);
+    ctx.restore();
+    sheet.beats[index]=beat;
+  }
+  c.drawImage(sheet.canvas,sx,sy,CELL_W,CELL_H,x-60,y-94,120,100);
+}
+
+// These pieces are only used while the courier is on foot or changing mounts.
 function sash(c,color,m){
   // Pin both strips to the collar; the wave reaches their tips a beat later.
   const lag=flutter(m,1.85),p=m.pace;
@@ -295,17 +476,6 @@ function sash(c,color,m){
   stripe.moveTo(-2,0);stripe.bezierCurveTo(-8,1,-12,-6+3*m.wave,-length+9,tip-2);
   shape(c,stripe,null,GOLD,1.04);
   c.restore();
-}
-function courierLeg(c,x,y,robe,trim,m) {
-  // The boot rests in a fixed stirrup. Solve the knee at the intersection
-  // of two circles around the hip and ankle as the seat rocks.
-  const footX=-.5+1.2*m.push-1.4*m.air-2.6*m.duck;
-  const footY=-24+.7*m.push-1.2*m.duck;
-  courierBoot(c,x,y,[footX,footY,.035*m.push-.08+.22*m.duck],false,1);
-  c.save();c.translate(x,y);
-  c.rotate(.05*m.push-.14*m.air+.13*m.duck);
-  shape(c,'M-6 -5L2 -1L1 5Q-5 8 -11 4Z',robe,INK);
-  line(c,'M-8 3Q-3 5 0 3',trim,1.6);c.restore();
 }
 function courierBoot(c,x,y,[footX,footY,angle],far,contact) {
   const ax=footX-x,ay=footY-y,len=Math.max(.01,Math.hypot(ax,ay));
@@ -329,10 +499,12 @@ function courierBoot(c,x,y,[footX,footY,angle],far,contact) {
   }
   c.restore();
 }
-function sleeve(c,a,b,robe,trim,far) {
+function sleeve(c,a,b,robe,trim,far,seat=0) {
   const x=b.x-a.x,y=b.y-a.y,d=Math.hypot(x,y);
   const bend=Math.sqrt(Math.max(1,8.16**2-d*d*.25))*.86;
-  const ex=a.x+x*.5-y*bend/d,ey=a.y+y*.5+x*bend/d;
+  // Keep the bent elbow of the first riding cel until the hand leaves the reins.
+  const ex=mix(a.x+x*.5-y*bend/d,plates[0][6],seat);
+  const ey=mix(a.y+y*.5+x*bend/d,plates[0][7],seat);
   for(const w of [1,0]){
     limb(c,a.x,a.y,ex,ey,3.7+w,3.1+w,w?INK:robe);
     limb(c,ex,ey,b.x,b.y,3.1+w,2.5+w,w?INK:robe);
@@ -343,77 +515,7 @@ function sleeve(c,a,b,robe,trim,far) {
   spot(c,0,0,3,2.55,far?'#dc9162':'#ffca90',INK,1.05);
   c.restore();
 }
-function riderPose(c,images,character,m,reins){
-  const id=character?.id;
-  const [robe,trim,cloth]=ROBES[id]||ROBES.doyun;
-  const {pace,air,duck,push,nod,impact}=m;
-  // Fold from the saddle through the waist to the base of the neck.
-  // Slide the seat back while the two hands follow the horse's neck.
-  const x=mix(-4.8+.9*push-.5*air,-7.2+.32*push,duck);
-  const y=mix(-39.6+Math.min(.6,m.bob*-.54)-1.4*air,-39.6-.26*m.bob,duck);
-  const lean=.10+.24*pace+.072*push-m.pitch*.63+.34*air+.12*impact;
-  const tilt=mix(lean,1.13+.027*push-.29*m.pitch,duck);
-  const shoulder={x:x+12*Math.sin(tilt),y:y-12*Math.cos(tilt)};
-  const collar={x:x+15*Math.sin(tilt),y:y-15*Math.cos(tilt)};
-  const hand={
-    x:mix(11.3+2.5*pace+1.45*push+3.8*air,16.35+.42*push,duck),
-    y:mix(-43.5+push*1.4+impact*1.3,-35.3+.65*push+1.6*nod,duck)
-  };
-  const farHand={x:hand.x+2.55,y:hand.y-2.3};
-  const bitX=18+21*Math.cos(nod)+5*Math.sin(nod),bitY=-30+21*Math.sin(nod)-5*Math.cos(nod);
-  if(reins){
-    for(const grip of [farHand,hand]){
-      const path=new Path2D();
-      path.moveTo(grip.x,grip.y);
-      path.quadraticCurveTo(25,Math.max(grip.y,bitY)+(grip===farHand?3:7.5)-3*air,bitX,bitY);
-      shape(c,path,null,INK,1.85);shape(c,path,null,'#bc6642',.65);
-    }
-    spot(c,bitX,bitY,.9,.9,GOLD);
-  }
-  sleeve(c,{x:shoulder.x+2,y:shoulder.y-.3},farHand,trim,LEATHER,true);
-  courierLeg(c,x,y,robe,trim,m);
-  courierTorso(c,x,y,tilt,robe,trim,duck);
-  c.save();c.translate(collar.x-2,collar.y-3*duck);
-  c.rotate(.16*duck);
-  sash(c,cloth,m);
-  spot(c,2,0,5,3.6,cloth,INK,1);
-  c.restore();
-  const near={x:shoulder.x-1.85*duck,y:shoulder.y+2.2*duck};
-  const drawHead=()=>courierHead(c,images,id,collar.x+1.25+5.3*duck,
-    collar.y-11.95+.36*flutter(m,1.2)*pace+6.48*duck,
-    .04+.115*pace+.021*push+.14*air+.193*duck-m.pitch*.79);
-  // Tuck the chin behind the leading sleeve without a sudden layer swap.
-  if(duck>0)drawHead();
-  sleeve(c,near,hand,robe,trim,false);
-  if(duck<1){
-    c.save();c.globalAlpha*=1-ease(duck);drawHead();c.restore();
-  }
-}
-function courierTorso(c,x,y,tilt,robe,trim,duck=0){
-  if(duck>0){
-    // Bend the jacket around the belt instead of swinging a straight
-    // torso like a board. All control points share the seat and shoulder.
-    const point=(u,v)=>{
-      const a=tilt-.71*duck*ease(unit((v+14)/14));
-      return [x+Math.cos(a)*u-Math.sin(a)*v,y+Math.sin(a)*u+Math.cos(a)*v];
-    };
-    const d=new Path2D();
-    d.moveTo(...point(-5,-17));d.bezierCurveTo(...point(-3,-20),...point(2,-20),...point(5,-17));
-    d.lineTo(...point(7,-10));d.lineTo(...point(6,2));
-    d.quadraticCurveTo(...point(-1,4),...point(-8,3));
-    d.lineTo(...point(-6,-9));d.closePath();
-    shape(c,d,wash(c,y-16,y+1,robe,robe,trim),INK);
-    const lapel=new Path2D();
-    lapel.moveTo(...point(-5,-17));
-    for(const v of [[1,-12],[5,-17],[6,-14],[1,-9],[-6,-15]])lapel.lineTo(...point(...v));
-    lapel.closePath();shape(c,lapel,'#fff4e2',trim,.65);
-    const belt=new Path2D();
-    belt.moveTo(...point(-7,-6));belt.quadraticCurveTo(...point(0,-3),...point(6,-7));
-    belt.lineTo(...point(6,-3));belt.quadraticCurveTo(...point(0,0),...point(-7,-3));belt.closePath();
-    shape(c,belt,trim,INK,.8);
-    spot(c,...point(4,-4.3),1.28,1.28,GOLD);
-    return;
-  }
+function courierTorso(c,x,y,tilt,robe,trim){
   c.save();c.translate(x,y);c.rotate(tilt);
   shape(c,'M-5 -17C-3 -20 2 -20 5 -17L7 -10L6 2Q-1 4 -8 3L-6 -9Z',
     wash(c,-18,1,robe,robe,trim),INK);
@@ -422,50 +524,6 @@ function courierTorso(c,x,y,tilt,robe,trim,duck=0){
   spot(c,4,-4.3,1.28,1.28,GOLD);
   c.restore();
 }
-function courierHead(c,images,id,x,y,angle){
-  // The real player portrait has a different neckline in each atlas.
-  const face=images?.[id+'-idle.webp'];
-  if(!face)return;
-  const chin={doyun:125,haru:128,narin:124,soi:118}[id]||125;
-  const scale=.249;
-  c.save();
-  c.translate(x,y);c.rotate(angle);
-  c.drawImage(face,816,9,160,chin-9,-80*scale,-(chin-9)*scale/2,160*scale,(chin-9)*scale);
-  c.restore();
-}
-
-function bag(c,m){
-  c.save();c.translate(-20,-39);
-  c.rotate(-.26+m.wave*.04);
-  shape(c,'M-6 -7L4 -7L5 4Q0 6 -7 4Z','#883b33',INK,1.12);
-  shape(c,'M-5 -9L4 -9L4 -2L0 0L-5 -2Z','#fff2d3',INK,.82);
-  spot(c,0,-1.3,1.6,1.6,RED);
-  c.restore();
-}
-export function drawRelayRider(c,options={}){
-  const {x=0,y=0,images,character}=options;
-  const m=gait(options);
-  c.save();c.lineJoin=c.lineCap='round';c.translate(x,y);atWithers(c,m);
-  riderPose(c,images,character,m,false);c.restore();
-}
-export function drawRelayHorse(c,options={}){
-  const {x=0,y=0,coat=0,images,character,rider=true}=options;
-  const m=gait(options),palette=COATS[coat]||COATS[0];
-  c.save();c.translate(x,y);c.lineJoin=c.lineCap='round';
-  leg(c,palette,m,true,true);
-  leg(c,palette,m,false,true);
-  c.save();atWithers(c,m);
-  tail(c,palette,m);
-  body(c,palette);
-  c.restore();
-  leg(c,palette,m,true,false);
-  leg(c,palette,m,false,false);
-  atWithers(c,m);
-  neck(c,palette,m);
-  if(rider){bag(c,m);riderPose(c,images,character,m,true);}
-  c.restore();
-}
-
 // Shared by the relay-station animator so outfit, pose and reins line up at handoff.
 export const courierArt={
   ROBES,sleeve,sash,bag,limb,spot,shape,wash,line,courierBoot,courierTorso,courierHead,
