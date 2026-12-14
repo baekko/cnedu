@@ -31,6 +31,7 @@ export const PLACES=Object.freeze([
  {id:'math',name:'수학체험관',kdc:415,playable:true,icon:'cubes',description:'쌓기나무 모형을 살펴보며 정육면체가 모두 몇 개인지 세어요.'},
  {id:'airport',name:'공항 분실물 센터',kdc:700,playable:true,icon:'airport',description:'여행객의 말을 읽고 잃어버린 물건을 찾아주세요.'},
  {id:'wuxia',name:'무협책방',kdc:800,playable:true,icon:'wuxia',description:'무협소설 속 마을을 탐험하고 고수와 대련해요.'},
+ {id:'palace',name:'고궁',kdc:900,playable:true,icon:'palace',description:'과거와 현재를 오가며 궁궐에 숨은 유물을 찾아요.'},
 ].map(Object.freeze));
 export const placeId=id=>id==='museum'?'art':id;
 export const placeInfo=id=>PLACES.find(p=>p.id===placeId(id))||PLACES[0];
@@ -74,6 +75,7 @@ const shapes={
  postal:'<rect fill="#fff1bf" x="4" y="9" width="32" height="22" rx="3"/><path d="m5 11 15 11 15-11M5 29l10-9m20 9-10-9"/><circle cx="20" cy="22" r="2.1" fill="#eb736c" stroke="none"/>',
  hospital:'<g stroke="none" fill="#fffefa"><path d="M8 14V5h20v9h3v18H5V14Z"/></g><path d="M8 17V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12M8 14H5v18h26V14h-3M15 32v-8h6v8"/><path d="M14 10h8m-4-4v8" stroke="#dc5e60"/>',
  cubes:'<path fill="#eab16d" d="m6 17 8-4 8 4v10l-8 4-8-4Zm0 0 8 4 8-4m-8 4v10m8-14 8-4 7 4v10l-7 4-8-4m0-10 8 4 7-4m-7 4v10M14 13V7l8-4 8 4v6m-16-6 8 4 8-4m-8 4v6"/>',
+ palace:'<path fill="#e56d54" d="M8 15h24v18H8Z"/><path fill="#ffedcf" d="M15 33V23h10v10"/><path fill="#63c0c5" d="M5 15h30v5H5Z"/><path fill="#5079bc" d="M3 14q4 2 9-6l-1-3q9 3 18 0l-1 3q5 8 9 6c-5 5-29 5-34 0Z"/><path d="M12 21v12m16-12v12M5 34h30" stroke="#6b4757"/><path d="M17 20h6" stroke="#ffe3a0"/>',
  wuxia:'<path fill="#814570" d="M6 8 27 4l7 4v25l-22 4-6-4Z"/><path fill="#faf0d7" d="M7 8 27 4l6 3-21 4Z"/><path d="M12 11v26M15 17l6-1m-6 5 6-1"/><path fill="#fa766c" d="m23 9 4-.8v13l-2.2-1.3L23 23Z"/>',
  airport:'<rect fill="#ac83e4" x="5" y="12" width="30" height="21" rx="4"/><path d="M15 12V9a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3M11 13v19m17-4v4M11 33v2m17-2v2m-9-19 5-2 5 8-5 3Z"/><path d="M19 16l5-2 5 8-5 3Z" fill="#ffab63"/>',
 };

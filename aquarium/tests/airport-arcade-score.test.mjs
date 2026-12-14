@@ -18,7 +18,7 @@ function finish(runs,place,count){
 
 test('airport awards at most nine coins through save, finish and challenge completion',()=>{
  const {runs,storage}=session();
- assert.equal(runs.maximum,270);
+ assert.equal(runs.maximum,279);
  assert.equal(runs.begin('airport'),true);
  runs.progress('airport',8);
  assert.equal(runs.run.active.coins,8);
@@ -28,13 +28,14 @@ test('airport awards at most nine coins through save, finish and challenge compl
  resumed.finish('airport');
  for(const place of resumed.run.places.filter(p=>p!=='airport'))finish(resumed,place,100);
  const record=new ArcadeRuns(storage).records[0];
- assert.equal(record.games.length,30);
+ assert.equal(record.games.length,31);
  assert.equal(record.games.find(g=>g.place==='airport').coins,9);
  assert.equal(record.games.find(g=>g.place==='wuxia').coins,9);
- assert.equal(record.score,270);
- assert.equal(record.maximum,270);
+ assert.equal(record.games.find(g=>g.place==='palace').coins,9);
+ assert.equal(record.score,279);
+ assert.equal(record.maximum,279);
  assert.equal(record.openEnded,undefined);
- assert.equal(coinPoints(record.score),2700);
+ assert.equal(coinPoints(record.score),2790);
 });
 
 test('migrates active and completed airport scores without changing other recorded games',()=>{
@@ -43,6 +44,7 @@ test('migrates active and completed airport scores without changing other record
  const finishedAt='2026-12-01T00:00:00Z';
  const fixedRecord={id:'fixed',score:256,maximum:261,shared:true};
  legacy.run.openEnded=true;
+ legacy.run.places=legacy.run.places.slice(0,30);
  legacy.run.active={place:'airport',coins:16};
  legacy.run.games.art={coins:8,abandoned:false};
  legacy.records=[{id:'open',player,finishedAt,openEnded:true,shared:true,maximum:null,score:28,
@@ -51,6 +53,7 @@ test('migrates active and completed airport scores without changing other record
  assert.deepEqual(runs.run.active,{place:'airport',coins:9});
  assert.equal(runs.run.openEnded,undefined);
  assert.equal(runs.maximum,270);
+ assert.equal(runs.run.places.includes('palace'),false);
  assert.equal(runs.total,8);
  assert.deepEqual(runs.records,[{id:'open',player,finishedAt,shared:true,maximum:18,score:17,
   games:[{place:'airport',coins:9},{place:'art',coins:8}]},fixedRecord]);
@@ -65,7 +68,7 @@ test('caps completed airport games in a saved run while keeping its original pla
  const {runs,storage}=session();
  const legacy=JSON.parse(storage.getItem(storageKey));
  legacy.run.openEnded=true;
- legacy.run.places=legacy.run.places.filter(place=>place!=='wuxia');
+ legacy.run.places=legacy.run.places.slice(0,29);
  legacy.run.games.airport={coins:12,abandoned:false};
  legacy.run.games.art={coins:5,abandoned:false};
  storage.setItem(storageKey,JSON.stringify(legacy));runs.refresh();

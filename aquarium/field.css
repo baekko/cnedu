@@ -42,6 +42,15 @@
 .demo-actions .memory-revisit{width:44px;height:44px}
 #stage-screen[data-place="memory"] #stage-character{display:none}
 
+#palace-actions, .palace-mode #field-actions {display:none}
+.palace-mode #palace-actions {display:block}
+#palace-switch {right:calc(2 * (var(--dock-control-size) + var(--dock-control-gap)))}
+#palace-act {right:calc(var(--dock-control-size) + var(--dock-control-gap))}
+#palace-actions button {touch-action:none}
+.palace-mode .hud-stat.timer {grid-template-rows:9px 16px}
+.palace-mode :is(#history-era,[data-source-id="history-era"]) {display:block;line-height:1.1}
+
+#app.palace-mode .hud-stat.timer .time-track,
 #app.wuxia-mode .hud-stat.timer .time-track {
   display: none;
 }

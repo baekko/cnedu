@@ -1,3 +1,4 @@
+import {PalaceGame,TILE_W,TILE_H} from './palace-core.js';
 import {WuxiaGame,WUXIA_CHAPTERS} from './wuxia-core.js';
 import {AIRPORT,AirportGame,makeAirportPlan} from './airport-game.js';
 import {MathGame} from './math-core.js';
@@ -36,7 +37,7 @@ import {AITutorial} from './ai-tutorial.js';
 import {MonasteryGame,LANTERN_ROUTE,TEMPLE_BELLS,bellPassage} from './monastery-core.js?v228';
 import {awardClue} from './clue-order.js';
 
-export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital','math','airport','wuxia'];
+export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital','math','airport','wuxia','palace'];
 export class PlayTutorial{
  constructor(game,titles){this.game=game;this.titles=titles;this.total=titles.length;this.seq=[];this.i=0;this.age=0;this.ageHere=0;this.step=0;this.caption='';this.control='';this.done=false;this.fade=0;this.events=[];game.onEvent=e=>{this.events.push(e);this.onEvent?.(e);};}
  get title(){return this.titles[this.step];}
@@ -518,6 +519,55 @@ function postal(characterId){
   .hold(4,'배달할 시간이 10초 늘어나요.',1.65);
  return t;
 }
+function palace(characterId){
+ const g=new PalaceGame({characterId,runPlan:[0,0,0]});
+ const t=new PlayTutorial(g,['시대 전환','유물 찾기','후원','왕실 서고','회귀']);
+ // Variant zero keeps the same gates, plants and bookshelves on every replay.
+ const walk=(page,caption,x,y)=>t.walk(page,caption,(x+.5)*TILE_W,(y+.5)*TILE_H);
+ const switchEra=()=>g.switchEra();
+ const examine=()=>g.act();
+ t.still(0,'무너진 정문 앞에 서요.',.55)
+  .act(0,'전환을 눌러 과거로 가요.',switchEra,'전환')
+  .hold(0,'정문이 제 모습을 되찾았어요.',1.05);
+ walk(0,'열린 정문을 통과해요.',8,12).hold(0,'정문 너머를 살펴봐요.',.65);
+
+ walk(1,'유물에 다가가요.',10,12).hold(1,'유물 앞에서 멈춰요.',.4)
+  .act(1,'조사를 눌러 유물을 주워요.',examine,'조사')
+  .hold(1,'유물 하나를 찾았어요.',1.85);
+
+ t.cut(2,'후원의 정원사를 찾아가요.',()=>g.enterRoom(1))
+  .act(2,'과거의 후원으로 가요.',switchEra,'전환')
+  .hold(2,'정원사가 보이네요.',.85);
+ walk(2,'정원사에게 다가가요.',9,15)
+  .act(2,'조사를 눌러 묘목을 받아요.',examine,'조사')
+  .hold(2,'묘목을 심을 곳을 찾아요.',1.4);
+ walk(2,'물가에 다가가요.',9,13)
+  .act(2,'물가에 묘목을 심어요.',examine,'조사')
+  .hold(2,'묘목을 심었어요.',.85)
+  .act(2,'현재로 돌아와요.',switchEra,'전환')
+  .hold(2,'나무가 자라 다리가 됐어요.',1.05);
+ walk(2,'나무를 밟고 물을 건너요.',9,8).hold(2,'나무 위를 걸어가요.',.55);
+
+ t.cut(3,'왕실 서고의 책장을 살펴봐요.',()=>g.enterRoom(2))
+  .act(3,'과거의 서고로 가요.',switchEra,'전환')
+  .hold(3,'온전한 책장이 보여요.',.85);
+ walk(3,'책장 앞에 서요.',9,17)
+  .act(3,'조사를 눌러 책장을 밀어요.',examine,'조사')
+  .hold(3,'옆으로 옮긴 책장의 위치를 살펴봐요.',1)
+  .act(3,'현재로 돌아와요.',switchEra,'전환')
+  .hold(3,'막혔던 길이 열렸어요.',1);
+ walk(3,'열린 길로 들어가요.',9,16).hold(3,'잔해가 사라진 자리예요.',.8);
+
+ t.cut(4,'회귀로 한 번 전환하기 전으로 돌아가요.',()=>g.enterRoom(0))
+  .still(4,'전환 횟수를 확인해요.',.45)
+  .act(4,'과거로 가요.',switchEra,'전환')
+  .hold(4,'전환 횟수가 하나 줄었어요.',1.1);
+ walk(4,'정문으로 다가가요.',8,15)
+  .act(4,'회귀를 눌러요.',()=>g.flash(),'회귀')
+  .hold(4,'시대와 위치, 전환 횟수가 돌아왔어요.',1.7);
+ return t;
+}
+
 function wuxia(characterId){
  const g=new WuxiaGame({characterId});
  const t=new PlayTutorial(g,['첫 수련','주먹과 방어','장풍','비천각','파쇄장','마지막 대련']);
@@ -722,5 +772,5 @@ function hospital(characterId){
   .still(1,'맞힌 종류마다 단서를 한 장 받아요.',1.6);
  return t;
 }
-const factories={wuxia,airport,math,hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
+const factories={palace,wuxia,airport,math,hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
 export function createTutorial(place,character='haru'){if(place==='ai')return observeTutorial(groupTutorial(new AITutorial(),place),place);const f=factories[place];if(!f)throw Error('No tutorial for '+place);return observeTutorial(groupTutorial(extendExamples(f(character),place),place),place);}
