@@ -14,7 +14,7 @@ const pi=Math.PI;
 // keeps its grip until the outside leg can take the rider's weight.
 // time | hip x,y,lean | near ankle | far ankle | near grip | far grip
 const poses=[
- [0,     -4.8,-39.6,.10,   -.5,-24,  -11,-34,  11.3,-43.5,13.85,-45.8],
+ [0,     -6,  -41,  .24,  -1.5,-23,  -11,-34,  14,-44,   16,-46],
  [.06,   -5.3,-39.6,.26,   -.5,-24,  -15,-39,   6,-42,    9,-44],
  [.115,  -6.5,-41,  .52,   -.5,-24,  -25,-44,   4,-41,    8,-42],
  [.165,  -7,  -40.5,.56,   -.5,-24,  -23,-35,   4,-41,    8,-42],
@@ -93,13 +93,12 @@ export function drawHandoff(c,{leftX=0,y=0,t=0,images,character,phase=0,nextPhas
   const p=across?crossing((t-.42)/.7):slide(u,mounting);
   const id=character?.id;
   const [robe,trim,cloth]=ROBES[id]||ROBES.doyun;
-  const [x,hipY]=p.hip;
+  const [x,h]=p.hip;
   const placed=mounting?114:0;
   const stride=mounting?nextPhase:phase;
   const oldWave=Math.sin(phase*2*pi),newWave=Math.sin(nextPhase*2*pi);
   const wave=mix(oldWave,newWave,ease((t-.42)/.7));
   const bob=.45*wave*p.seat;
-  const h=hipY-.54*bob;
   const m={wave:mix(wave,p.swing,p.walk),pace:.82*p.walk,phase:stride+t*2.5,
     duck:0,push:p.swing*p.walk,air:0};
   const tilt=p.lean;
@@ -117,8 +116,8 @@ export function drawHandoff(c,{leftX=0,y=0,t=0,images,character,phase=0,nextPhas
     courierBoot(c,x,h,p.far,true,0);
     c.restore();
   }
-  c.save();c.translate(x+4.8+(1-p.seat)*6,hipY+39.6-(1-p.seat)*3);bag(c,m);c.restore();
-  sleeve(c,{x:shoulder.x+2,y:shoulder.y-.3},{x:p.other[0],y:p.other[1]},trim,leather,true);
+  c.save();c.translate(x+6+(1-p.seat)*4.8,h+41-(1-p.seat)*4.4);bag(c,m);c.restore();
+  sleeve(c,{x:shoulder.x+2,y:shoulder.y-.3},{x:p.other[0],y:p.other[1]},trim,leather,true,p.seat);
   courierBoot(c,x,h,p.near,false,p.contact);
 
   c.save();c.translate(x,h);
@@ -130,7 +129,9 @@ export function drawHandoff(c,{leftX=0,y=0,t=0,images,character,phase=0,nextPhas
   courierTorso(c,x,h,tilt,robe,trim);
   c.save();c.translate(collar.x-2,collar.y);sash(c,cloth,m);
   spot(c,2,0,5,3.6,cloth,ink,1);c.restore();
-  sleeve(c,shoulder,{x:p.grip[0],y:p.grip[1]},robe,trim,false);
-  courierHead(c,images,id,collar.x+1.25,collar.y-11.95,.04+(tilt-.10)*.58);
+  sleeve(c,shoulder,{x:p.grip[0],y:p.grip[1]},robe,trim,false,p.seat);
+  // Use the mounted pose's ear pivot at contact, then follow the walking collar.
+  courierHead(c,images,id,mix(collar.x-.8,-.05,p.seat),mix(collar.y-2.6,-58.05,p.seat),
+    mix(.04+(tilt-.10)*.58,.058,p.seat));
   c.restore();
 }
