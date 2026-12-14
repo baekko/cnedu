@@ -11,6 +11,9 @@ export const RELAY = Object.freeze({
 export const HORSE_X=93, JUMP_SPAN=192, LONG_SPAN=252, JUMP_HEIGHT=94;
 export const HANDOFF=1.56, HORSE_SPACING=114, DEPARTURE=.44;
 export const FINISH=RELAY.boundaries.at(-1);
+// Only the input interval extends farther up the road. The horse keeps
+// its normal pace until the player requests a change at the station.
+const STATION_START=315, STATION_END=35;
 const HOLD_TIME=.18;
 const OFFSETS=[
   [370,720,1075,1420,1730,2030],
@@ -69,7 +72,7 @@ export class RelayGame extends FieldGame {
     this.phase='ride';this.flashes=RELAY.flashes;
     this.distance=0;this.stamina=100;this.coat=0;
     this.jumpAt=null;this.jumpHeld=false;this.longJump=false;
-    this.duck=0;this.duckHeld=false;
+    this.duck=0;this.duckHeld=false;this.unfoldUntil=0;
     this.height=0;this.flight=undefined;
     this.transfer=null;this.delivered=false;
     this.hits=0;this.hitLeft=0;this.landingLeft=0;this.finishLeft=0;
@@ -80,14 +83,21 @@ export class RelayGame extends FieldGame {
   get station(){return this.stations[this.room];}
   get inStation(){
     const s=this.station, d=s?.x-this.distance;
-    return !!(this.canMove&&s&&!s.used&&!s.missed&&d<=165&&d>=35&&this.jumpAt===null);
+    return !!(this.canMove&&s&&!s.used&&!s.missed&&d<=STATION_START&&d>=STATION_END&&this.jumpAt===null);
   }
   get approaching(){
     const s=this.station;
-    return !!(s&&!s.used&&!s.missed&&s.x-this.distance<268);
+    return !!(s&&!s.used&&!s.missed&&s.x-this.distance<STATION_START+70);
   }
   get canJump(){return this.canMove&&this.jumpAt===null&&(!this.approaching||this.inStation);}
   get canDuck(){return this.canMove;}
+  // Collision uses duck. The rider finishes unfolding even if a jump
+  // or a station transition takes control before the button is released.
+  get riderDuck(){return Math.max(this.duck,sat((this.unfoldUntil-this.elapsed)*10));}
+  unfold(){
+    this.unfoldUntil=this.elapsed+this.riderDuck/10;
+    this.duck=0;
+  }
   get canUseCarrot(){return this.canMove&&this.flashes>0&&this.stamina<99;}
   get speed(){
     return RELAY.speed[this.room]*(.77+.23*sat(this.stamina/30))*(1-.33*sat(this.hitLeft/.5));
@@ -98,11 +108,13 @@ export class RelayGame extends FieldGame {
     if(!this.canJump)return false;
     if(this.inStation){
       const s=this.station;
-      const gap=s.x-this.distance;
+      const speed=this.speed, travel=(s.x-this.distance)/speed;
+      // Keep the initial slope of the stopping curve between 1.5 and
+      // 2 so even the earliest accepted input can only slow the horse.
       this.transfer={age:0,from:this.coat,to:this.room+1,start:this.distance,
-        brake:Math.min(2*gap/this.speed,1.18),speed:this.speed,stop:s.x};
+        brake:clamp(1.18,1.5*travel,2*travel),speed,stop:s.x};
       this.phase='transfer';
-      this.duckHeld=false;this.duck=0;
+      this.duckHeld=false;this.unfold();
       s.used=true;s.oldCoat=this.coat;
       this.onEvent({type:'relaySwap'});
       return true;
@@ -112,7 +124,7 @@ export class RelayGame extends FieldGame {
     this.flight=0;
     this.jumpHeld=true;
     this.longJump=false;
-    this.duck=0;
+    this.unfold();
     this.onEvent({type:'relayJump'});
     return true;
   }
@@ -172,7 +184,7 @@ export class RelayGame extends FieldGame {
   complete(delivered){
     this.phase='arriving';this.delivered=delivered;
     this.finishLeft=delivered?1.35:.85;
-    this.cancelAction();this.duck=0;
+    this.cancelAction();this.unfold();
     this.jumpAt=null;this.flight=undefined;this.height=0;
     this.messageLeft=0;this.player.moving=false;
   }
@@ -228,7 +240,7 @@ export class RelayGame extends FieldGame {
     this.duck=clamp(this.duck+dt*(this.duckHeld&&this.jumpAt===null?12:-10),0,1);
     this.player.y=386-this.height;
     const s=this.station;
-    if(s&&!s.used&&!s.missed&&s.x-this.distance<35){
+    if(s&&!s.used&&!s.missed&&s.x-this.distance<STATION_END){
       s.missed=true;
       this.say('역참을 지나쳤어요.',1.1);
     }
