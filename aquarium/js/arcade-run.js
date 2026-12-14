@@ -71,14 +71,18 @@ export class ArcadeRuns{
   const run=this.run;
   const earnedGarden=run?.games?.garden&&!run.games.garden.abandoned;
   const earnedMarket=run?.games?.market&&!run.games.market.abandoned;
-  const retire=place=>isRetiredPlace(place)&&!(place==='garden'&&earnedGarden)&&!(place==='market'&&earnedMarket);
+  // A completed old stop stays on its original scorecard. Only replace an
+  // unfinished slot: a palace score can never become a courier score.
+  const earnedPalace=run?.games?.palace&&!run.games.palace.abandoned;
+  const retire=place=>isRetiredPlace(place)&&!(place==='palace'&&earnedPalace)&&!(place==='garden'&&earnedGarden)&&!(place==='market'&&earnedMarket);
   if(!Array.isArray(run?.places)||!run.places.some(retire)){
    if(migrated)this.save();
    return;
   }
   const replaceGarden=run.places.includes('garden')&&!earnedGarden&&!run.places.includes('observatory');
-  run.places=run.places.filter(place=>!retire(place)||(place==='garden'&&replaceGarden))
-   .map(place=>place==='garden'&&replaceGarden?'observatory':place);
+  const replacePalace=run.places.includes('palace')&&!earnedPalace&&!run.places.includes('relay');
+  run.places=run.places.filter(place=>!retire(place)||(place==='garden'&&replaceGarden)||(place==='palace'&&replacePalace))
+   .map(place=>place==='garden'&&replaceGarden?'observatory':place==='palace'&&replacePalace?'relay':place);
   run.games=Object.fromEntries(Object.entries(run.games??{}).filter(([place])=>!retire(place)));
   if(retire(run.active?.place))run.active=null;
   this.recordCompletion();

@@ -1,4 +1,4 @@
-import {PALACE} from './palace-core.js';
+import {RELAY} from './relay-core.js';
 import {WUXIA,WUXIA_CHAPTERS} from './wuxia-core.js';
 import {createWuxiaPad,syncWuxiaPad} from './wuxia-controls.js';
 import {syncPursuitStats} from './pursuit-renderer.js?v245';
@@ -16,7 +16,7 @@ export class TutorialChrome{
   Object.assign(this,{root,place,lesson,source,duration,coinMode});root.inert=true;this.nodes=[];this.exchange=place==='exchange';
   this.header=copy(source.querySelector(this.exchange?'.ex-header':'.game-header'));this.header.classList.add('demo-header');
   this.hud=copy(source.querySelector(this.exchange?'.ex-hud':'.hud'));this.hud.classList.add('demo-hud');
-  if(place==='wuxia'||place==='palace')this.hud.querySelector('.timer .time-track')?.remove();
+  if(place==='wuxia')this.hud.querySelector('.timer .time-track')?.remove();
   if(place==='airport'){
    this.hud.querySelector('.timer .time-track')?.remove();
    this.hud.querySelector('.clue-stat small')?.remove();
@@ -47,18 +47,20 @@ export class TutorialChrome{
  fit(){const host=this.root.parentElement;const scale=Math.min(Math.max(1,host.clientWidth-88)/390,host.clientHeight/this.height);this.root.style.transform=`translate(-50%,-50%) scale(${scale})`;}
  render(){const {lesson:t,place,source}=this,g=t.game;this.finishing?.render(g);
   if(this.exchange){for(const id of ['ex-year','ex-capital','ex-round','ex-next','ex-previous','ex-double','ex-special']){const src=source.querySelector('#'+id),dst=this.find(id);dst.innerHTML=src.innerHTML;dst.disabled=src.disabled;}}
-  else if(place==='palace'){
-   const label=this.find('history-era').previousElementSibling,act=this.find('palace-act');
-   if(label.textContent!==PALACE.rooms[g.room])label.textContent=PALACE.rooms[g.room];
-   this.text('time-value',g.switchesLeft+'회');
-   this.text('history-era',g.eraLabel);
+  else if(place==='relay'){
+   this.text('time-value',Math.ceil(g.stamina)+'%');
+   this.find('time-fill').style.transform='scaleX('+(g.stamina/100)+')';
+   this.find('time-value').closest('.timer').classList.toggle('urgent',g.stamina<=25);
+   this.text('history-era',RELAY.rooms[g.room]);
    this.text('clue-value',g.banked.size);
    this.text('flash-value',g.flashes);
-   this.find('flash-button').disabled=!g.canRewind;
-   this.find('palace-switch').disabled=!g.canSwitch;
-   act.disabled=!g.canAct;
-   act.classList.toggle('action-ready',g.canAct);
-   for(const button of this.dock.querySelectorAll('.dir'))button.disabled=!g.canMove;
+   this.find('flash-button').disabled=!g.canUseCarrot;
+   this.find('relay-jump').disabled=!g.canJump;
+   this.find('relay-duck').disabled=!g.canDuck&&!t.inputDisplay.held.has('relay-duck');
+   for(const button of this.dock.querySelectorAll('.dir')){
+    const d=button.dataset.direction;
+    button.disabled=d==='up'?!g.canJump:d==='down'?!g.canDuck:true;
+   }
   }
   else if(place==='wuxia'){
    this.text('time-value',`${g.room+1} / ${WUXIA_CHAPTERS.length}장`);

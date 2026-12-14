@@ -31,7 +31,8 @@ test('airport awards at most nine coins through save, finish and challenge compl
  assert.equal(record.games.length,31);
  assert.equal(record.games.find(g=>g.place==='airport').coins,9);
  assert.equal(record.games.find(g=>g.place==='wuxia').coins,9);
- assert.equal(record.games.find(g=>g.place==='palace').coins,9);
+ assert.equal(record.games.some(g=>g.place==='palace'),false);
+ assert.equal(record.games.find(g=>g.place==='relay').coins,9);
  assert.equal(record.score,279);
  assert.equal(record.maximum,279);
  assert.equal(record.openEnded,undefined);
@@ -53,7 +54,7 @@ test('migrates active and completed airport scores without changing other record
  assert.deepEqual(runs.run.active,{place:'airport',coins:9});
  assert.equal(runs.run.openEnded,undefined);
  assert.equal(runs.maximum,270);
- assert.equal(runs.run.places.includes('palace'),false);
+ assert.equal(runs.run.places.includes('relay'),false);
  assert.equal(runs.total,8);
  assert.deepEqual(runs.records,[{id:'open',player,finishedAt,shared:true,maximum:18,score:17,
   games:[{place:'airport',coins:9},{place:'art',coins:8}]},fixedRecord]);

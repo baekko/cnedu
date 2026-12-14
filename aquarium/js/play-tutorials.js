@@ -1,4 +1,4 @@
-import {PalaceGame,TILE_W,TILE_H} from './palace-core.js';
+import {RelayGame} from './relay-core.js';
 import {WuxiaGame,WUXIA_CHAPTERS} from './wuxia-core.js';
 import {AIRPORT,AirportGame,makeAirportPlan} from './airport-game.js';
 import {MathGame} from './math-core.js';
@@ -37,7 +37,7 @@ import {AITutorial} from './ai-tutorial.js';
 import {MonasteryGame,LANTERN_ROUTE,TEMPLE_BELLS,bellPassage} from './monastery-core.js?v228';
 import {awardClue} from './clue-order.js';
 
-export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital','math','airport','wuxia','palace'];
+export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital','math','airport','wuxia','relay'];
 export class PlayTutorial{
  constructor(game,titles){this.game=game;this.titles=titles;this.total=titles.length;this.seq=[];this.i=0;this.age=0;this.ageHere=0;this.step=0;this.caption='';this.control='';this.done=false;this.fade=0;this.events=[];game.onEvent=e=>{this.events.push(e);this.onEvent?.(e);};}
  get title(){return this.titles[this.step];}
@@ -519,52 +519,44 @@ function postal(characterId){
   .hold(4,'배달할 시간이 10초 늘어나요.',1.65);
  return t;
 }
-function palace(characterId){
- const g=new PalaceGame({characterId,runPlan:[0,0,0]});
- const t=new PlayTutorial(g,['시대 전환','유물 찾기','후원','왕실 서고','회귀']);
- // Variant zero keeps the same gates, plants and bookshelves on every replay.
- const walk=(page,caption,x,y)=>t.walk(page,caption,(x+.5)*TILE_W,(y+.5)*TILE_H);
- const switchEra=()=>g.switchEra();
- const examine=()=>g.act();
- t.still(0,'무너진 정문 앞에 서요.',.55)
-  .act(0,'전환을 눌러 과거로 가요.',switchEra,'전환')
-  .hold(0,'정문이 제 모습을 되찾았어요.',1.05);
- walk(0,'열린 정문을 통과해요.',8,12).hold(0,'정문 너머를 살펴봐요.',.65);
-
- walk(1,'유물에 다가가요.',10,12).hold(1,'유물 앞에서 멈춰요.',.4)
-  .act(1,'조사를 눌러 유물을 주워요.',examine,'조사')
-  .hold(1,'유물 하나를 찾았어요.',1.85);
-
- t.cut(2,'후원의 정원사를 찾아가요.',()=>g.enterRoom(1))
-  .act(2,'과거의 후원으로 가요.',switchEra,'전환')
-  .hold(2,'정원사가 보이네요.',.85);
- walk(2,'정원사에게 다가가요.',9,15)
-  .act(2,'조사를 눌러 묘목을 받아요.',examine,'조사')
-  .hold(2,'묘목을 심을 곳을 찾아요.',1.4);
- walk(2,'물가에 다가가요.',9,13)
-  .act(2,'물가에 묘목을 심어요.',examine,'조사')
-  .hold(2,'묘목을 심었어요.',.85)
-  .act(2,'현재로 돌아와요.',switchEra,'전환')
-  .hold(2,'나무가 자라 다리가 됐어요.',1.05);
- walk(2,'나무를 밟고 물을 건너요.',9,8).hold(2,'나무 위를 걸어가요.',.55);
-
- t.cut(3,'왕실 서고의 책장을 살펴봐요.',()=>g.enterRoom(2))
-  .act(3,'과거의 서고로 가요.',switchEra,'전환')
-  .hold(3,'온전한 책장이 보여요.',.85);
- walk(3,'책장 앞에 서요.',9,17)
-  .act(3,'조사를 눌러 책장을 밀어요.',examine,'조사')
-  .hold(3,'옆으로 옮긴 책장의 위치를 살펴봐요.',1)
-  .act(3,'현재로 돌아와요.',switchEra,'전환')
-  .hold(3,'막혔던 길이 열렸어요.',1);
- walk(3,'열린 길로 들어가요.',9,16).hold(3,'잔해가 사라진 자리예요.',.8);
-
- t.cut(4,'회귀로 한 번 전환하기 전으로 돌아가요.',()=>g.enterRoom(0))
-  .still(4,'전환 횟수를 확인해요.',.45)
-  .act(4,'과거로 가요.',switchEra,'전환')
-  .hold(4,'전환 횟수가 하나 줄었어요.',1.1);
- walk(4,'정문으로 다가가요.',8,15)
-  .act(4,'회귀를 눌러요.',()=>g.flash(),'회귀')
-  .hold(4,'시대와 위치, 전환 횟수가 돌아왔어요.',1.7);
+function relay(characterId){
+ const options={characterId,runPlan:[0,0,0,0]};
+ const g=new RelayGame(options);
+ const t=new PlayTutorial(g,['통나무','나뭇가지','끊어진 다리','역참','당근']);
+ let target;
+ // Start a short approach to each landmark, then use the real riding controls.
+ function approach(room,type,stamina=85){
+  Object.assign(g,new RelayGame({...options,onEvent:g.onEvent}));
+  target=type==='station'?g.stations[room]:g.obstacles.find(o=>o.room===room&&o.type===type&&o.reward);
+  g.room=room;
+  g.distance=target.x-246;
+  g.stamina=stamina;
+ }
+ const near=offset=>()=>target.x-g.distance<=offset;
+ const jump=()=>g.jump();
+ t.cut(0,'통나무에 다가가요.',()=>approach(0,'log'))
+  .until(0,'통나무에 다가가요.',near(105))
+  .act(0,'점프를 눌러요.',jump,'점프')
+  .hold(0,'통나무를 넘었어요.',1.2);
+ t.cut(1,'나뭇가지에 다가가요.',()=>approach(0,'branch'))
+  .until(1,'나뭇가지에 다가가요.',near(85))
+  .act(1,'숙이기를 꾹 눌러요.',()=>g.setDuck(true),'숙이기')
+  .until(1,'나뭇가지 아래로 지나가요.',near(-70))
+  .act(1,'숙이기에서 손을 떼요.',()=>g.setDuck(false),'')
+  .hold(1,'다시 몸을 일으켜요.',.55);
+ t.cut(2,'강 위의 다리가 끊어졌어요.',()=>approach(2,'gap'))
+  .until(2,'다리가 끊어진 곳에 다가가요.',near(105))
+  .act(2,'점프를 눌러요.',jump,'점프')
+  .hold(2,'반대편에 내려앉아요.',1.1);
+ t.cut(3,'역참에 새 말이 기다리고 있어요.',()=>approach(0,'station',37))
+  .until(3,'말을 갈아탈 준비를 해요.',near(66))
+  .act(3,'점프를 눌러 새 말로 옮겨 타요.',jump,'점프')
+  .hold(3,'새 말은 체력이 가득 차 있어요.',1.55);
+ t.cut(4,'말의 체력을 살펴봐요.',()=>{approach(0,'log',26);g.distance=0;})
+  .input(4,'말의 체력이 줄고 있어요.',.42,{},'')
+  .act(4,'당근을 눌러요.',()=>g.flash(),'당근')
+  .hold(4,'체력이 회복됐어요.',.66)
+  .still(4,'체력 표시를 확인하세요.',.75);
  return t;
 }
 
@@ -772,5 +764,5 @@ function hospital(characterId){
   .still(1,'맞힌 종류마다 단서를 한 장 받아요.',1.6);
  return t;
 }
-const factories={palace,wuxia,airport,math,hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
+const factories={relay,wuxia,airport,math,hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
 export function createTutorial(place,character='haru'){if(place==='ai')return observeTutorial(groupTutorial(new AITutorial(),place),place);const f=factories[place];if(!f)throw Error('No tutorial for '+place);return observeTutorial(groupTutorial(extendExamples(f(character),place),place),place);}

@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <title>비단 보자기 위에 놓인 세 마리 말이 새겨진 마패</title>
+  <defs>
+    <linearGradient id="silk" x1=".2" y1="0" x2=".8" y2="1">
+      <stop stop-color="#794466"/><stop offset=".16" stop-color="#ac5466"/><stop offset=".26" stop-color="#643d60"/><stop offset=".65" stop-color="#6f3255"/><stop offset="1" stop-color="#db6470"/>
+    </linearGradient>
+    <linearGradient id="brocade" x1="0" y1=".1" x2=".8" y2=".94">
+      <stop stop-color="#235d8c"/><stop offset=".29" stop-color="#253355"/><stop offset=".72" stop-color="#185377"/><stop offset="1" stop-color="#177f8e"/>
+    </linearGradient>
+    <linearGradient id="cord" x2="1" y2="0">
+      <stop stop-color="#7e2643"/><stop offset=".24" stop-color="#eb4851"/><stop offset=".4" stop-color="#ff8252"/><stop offset=".71" stop-color="#cf3442"/><stop offset="1" stop-color="#861c37"/>
+    </linearGradient>
+    <linearGradient id="bronze" x1=".2" y1=".04" x2=".9" y2=".84">
+      <stop stop-color="#bd8043"/><stop offset=".13" stop-color="#ffe79a"/><stop offset=".28" stop-color="#b86537"/><stop offset=".41" stop-color="#ecad5a"/><stop offset=".65" stop-color="#ba7839"/>
+      <stop offset=".76" stop-color="#98603c"/><stop offset=".89" stop-color="#f9c875"/><stop offset="1" stop-color="#a35138"/>
+    </linearGradient>
+    <linearGradient id="rim" x1=".77" x2=".22" y2="1">
+      <stop stop-color="#673735"/><stop offset=".16" stop-color="#bb763e"/><stop offset=".39" stop-color="#edc175"/><stop offset=".55" stop-color="#8a5131"/><stop offset=".8" stop-color="#f7c361"/><stop offset="1" stop-color="#9d5030"/>
+    </linearGradient>
+    <radialGradient id="metal" cx=".33" cy=".29" r=".72">
+      <stop stop-color="#d29450"/><stop offset=".48" stop-color="#b37341"/><stop offset=".83" stop-color="#8e5735"/><stop offset="1" stop-color="#633e32"/>
+    </radialGradient>
+    <linearGradient id="relief" x1=".4" x2=".65" y2="1">
+      <stop stop-color="#ffdc73"/><stop offset=".35" stop-color="#ffe9a2"/><stop offset=".52" stop-color="#ffcf73"/><stop offset=".85" stop-color="#d58642"/><stop offset="1" stop-color="#fdd786"/>
+    </linearGradient>
+    <pattern id="weave" width="56" height="56" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
+      <g stroke="#ebebc9" stroke-opacity=".21" stroke-width="2">
+        <path d="m0 0 56 56M56 0 0 56M0 28Q18 20 28 0 37 18 56 28 37 36 28 56 17 35 0 28Z"/>
+        <circle r="7" cx="28" cy="28"/>
+      </g>
+    </pattern>
+    <pattern id="patina" width="77" height="59" patternUnits="userSpaceOnUse" patternTransform="rotate(-15)">
+      <path d="M8 9h23m7 5h12M7 45h19m5-4h18m11-14h12" stroke="#472230" stroke-width="1.5" opacity=".35"/>
+      <path d="M11 11h20m-6 11h16m-5 20h11m9-11h6" stroke="#ffda92" stroke-width="1.7" opacity=".5"/>
+      <path d="M13 20q2-7 9-5-4 9-9 5m41 35q-6-7 4-10 7 5-4 10" fill="#589082" opacity=".5"/>
+      <circle cx="64" cy="9" r="2.5" fill="#422427" opacity=".3"/>
+    </pattern>
+    <g id="horse">
+      <path d="m-25-6 16 6-22 35-13 20-12 2q-4-7 8-12l8-23ZM19 0 41-2l-8 30 15 20c10 4 7 10 7 10H39L18 33Z" stroke="#55342a" stroke-width="5.5" fill="#db9044"/>
+      <path d="M-57-45c8-16 26-15 34-2l12 20c12 6 36-11 53-1 15 9 12 31 1 42l16 14 24 1c15-5 15 6 9 9l-36 5-29-20-12-5c-16 6-31 9-44-1l-13 7-13-1-15 18q-17 3-10-7l19-24 20-2q-2-22 2-34l-13 1-16 18q-18 1-14-13l17-24-1-20 12 9 8-10Z" fill="url(#relief)" stroke="#613324" stroke-width="5"/>
+      <path d="M-43-54c16-12 34 15 36 9l-3 9 10 4q-7 8-15 6m62 9C64-28 71-5 92-15q-4 11-12 12l13 7c-18 11-27-9-45-9Z" fill="#ffca6e" stroke="#633627" stroke-width="4.5"/>
+      <path d="M-43-49c10 6 15 16 22 25M-34-48l13 13M-57-35l11 7q9-2 9-8M-76-17l9 8m4 3 27-15q4 7 7 20M14 12C8 1 17-12 26-12m-53 15-3 8M-67 20l6 5M57 34h12" stroke="#9b542d" stroke-width="3"/>
+      <path d="M-5-19q15 2 26-5t23 8m-90 6 3 12m-41 30 14-18 16-2m102 22h30M-33-22q8 8 7 19m50 29 17 22" stroke="#fff1ad" stroke-width="4"/>
+      <circle cx="-60" cy="-31" r="3.5" fill="#553326"/>
+      <circle cx="-75" cy="-12" r="2" fill="#553326"/>
+      <path d="M-5-18v18q13 4 19-5l1-17" fill="url(#bronze)" stroke="#884529" stroke-width="3.5"/>
+      <path d="M-4-12h13M3-6V9" stroke="#ffea9c" stroke-width="3"/>
+      <path d="M49-13q14 0 26 9" stroke="#fff1ad" stroke-width="3"/>
+    </g>
+    <g id="cloud" stroke-width="4">
+      <path d="M-35 9h52c29 0 24-27 10-21q-4-12-22-9C-8-20-9-6 1-6c9 1 5-9 2-7M-24 0h36q19 0 11-9" stroke="#5a3529"/>
+      <path d="M-35 5h52c29 0 24-27 10-21q-4-12-22-9C-8-24-9-10 1-10c9 1 5-9 2-7M-24-4h36q19 0 11-9" stroke="#edb065"/>
+    </g>
+    <g id="rivet"><circle r="8" fill="#663523"/><circle r="6" cy="-2" fill="url(#relief)"/><circle r="2" cx="-2" cy="-3" fill="#fff0a6"/></g>
+    <path id="thread" d="M318 60C280 29 188 60 138 65 69 74 27 143 34 231Q36 262 22 320"/>
+    <path id="knot" d="M126 65C89 53 93 28 74 39 57 49 76 63 100 60s36 3 29-21c-5-23-34-13-24 6l36 39c12 25-23 33-28 11-4-18 37-39 58-27s-2 44-17 19Z"/>
+    <g id="stitch">
+      <path d="M-21-234q21-14 42 0m-42 0q21 14 42 0" stroke="#7c462d" stroke-width="2.7"/>
+      <path d="M-17-233q17-10 34 0" stroke="#fadd97" stroke-width="2.5"/>
+      <circle cy="-234" r="3.8" fill="#5d3c30"/>
+    </g>
+    <g id="arc">
+      <use href="#stitch"/><use href="#stitch" transform="rotate(15)"/><use href="#stitch" transform="rotate(30)"/><use href="#stitch" transform="rotate(45)"/><use href="#stitch" transform="rotate(60)"/><use href="#stitch" transform="rotate(75)"/>
+    </g>
+  </defs>
+  <rect width="600" height="600" fill="url(#silk)"/>
+  <rect width="600" height="600" fill="url(#weave)"/>
+  <g transform="rotate(-15 300 300)">
+    <rect x="25" y="3" width="560" height="662" rx="34" fill="#311f3a" opacity=".58"/>
+    <rect x="21" y="-4" width="558" height="657" rx="34" fill="url(#brocade)" stroke="#1e2e49" stroke-width="5"/>
+    <rect x="28" y="3" width="544" height="643" rx="28" fill="url(#weave)" stroke="#6bafac" stroke-width="3"/>
+    <rect x="38" y="13" width="524" height="623" rx="21" stroke="#e9bb77" stroke-width="6"/>
+    <rect x="50" y="24" width="500" height="599" rx="12" stroke="#ffe2aa" stroke-width="3" stroke-dasharray="3 8"/>
+  </g>
+  <g transform="translate(309 323)">
+    <ellipse cx="7" cy="19" rx="259" ry="251" fill="#281b2b" opacity=".55"/>
+    <circle cy="10" r="249" fill="url(#rim)" stroke="#49252a" stroke-width="7"/>
+    <path d="M-37-233v-28a37 37 0 1 1 74 0v28Z" fill="url(#bronze)" stroke="#532c28" stroke-width="7"/>
+    <circle cy="-261" r="19" fill="#312339" stroke="#774531" stroke-width="5"/>
+    <path d="M-28-264q5-24 28-25" stroke="#ffdd93" stroke-width="5"/>
+    <circle r="250" fill="url(#bronze)" stroke="#512c2b" stroke-width="6"/>
+    <circle r="243" stroke="#fce19c" stroke-width="4"/>
+    <circle r="234" stroke="#a46034" stroke-width="21"/>
+    <circle r="234" stroke="url(#rim)" stroke-width="18"/>
+    <use href="#arc"/><use href="#arc" transform="rotate(90)"/><use href="#arc" transform="rotate(180)"/><use href="#arc" transform="rotate(270)"/>
+    <circle r="222" fill="#683d31" stroke="#7c3927" stroke-width="3"/>
+    <circle r="217" fill="url(#metal)" stroke="#ffd184" stroke-width="5"/>
+    <circle r="211" fill="url(#patina)" opacity=".62"/>
+    <circle r="207" stroke="#ffc774" stroke-width="5" stroke-dasharray="1 12.55" opacity=".8"/>
+    <circle r="201" stroke="#814431" stroke-width="3"/>
+    <use href="#cloud" transform="translate(-29 -163) scale(1.22 1)"/>
+    <use href="#cloud" transform="translate(48 -157) scale(-.7 .7)"/>
+    <use href="#cloud" transform="translate(-158 52) scale(.76)"/>
+    <use href="#cloud" transform="translate(149 37) scale(-.82 .82)"/>
+    <use href="#horse" transform="translate(-83 -65) scale(.83)"/>
+    <use href="#horse" transform="translate(84 -65) scale(.83)"/>
+    <use href="#horse" transform="translate(-3 84) scale(1.19)"/>
+    <path d="M-133-7h266M-85 167H85" stroke="#683527" stroke-width="6"/>
+    <path d="M-127-10h254M-80 164H80" stroke="#df9d48" stroke-width="4"/>
+    <use href="#rivet" x="-149" y="-9"/><use href="#rivet" x="149" y="-9"/>
+    <use href="#rivet" y="182"/>
+    <path d="M-240-78a254 254 0 0 1 99-129m289 408q52-33 84-103" stroke="#fff2c1" stroke-width="5"/>
+  </g>
+  <use href="#thread" stroke="#552536" stroke-width="19"/>
+  <use href="#thread" stroke="#d63b49" stroke-width="13"/>
+  <use href="#thread" stroke="#ffad66" stroke-width="5" stroke-dasharray="4 10"/>
+  <use href="#knot" stroke="#5c2034" stroke-width="16"/>
+  <use href="#knot" stroke="#ce3646" stroke-width="11"/>
+  <use href="#knot" stroke="#ff955c" stroke-width="4"/>
+  <g transform="translate(124 64)">
+    <circle r="17" fill="#f4bc6b" stroke="#683432" stroke-width="4"/>
+    <path d="M0-12 11 0 0 12-11 0Z" fill="#2fa8a3" stroke="#236877" stroke-width="3"/>
+  </g>
+  <g transform="translate(22 306) rotate(-10)">
+    <path d="M-12 39q-9 36-19 130 25 16 72 3L14 40Z" fill="url(#cord)" stroke="#5f243b" stroke-width="5"/>
+    <path d="M-18 165-7 57m3 117L0 58m13 115L7 57m20 110L13 82" stroke="#951a3c" stroke-width="3.5"/>
+    <path d="M-24 164-10 74M3 167l1-103m17 98-8-68" stroke="#ffab70" stroke-width="2.5"/>
+    <ellipse cy="17" rx="16" ry="21" fill="url(#cord)" stroke="#692435" stroke-width="5"/>
+    <rect x="-14" y="30" width="29" height="16" rx="5" fill="url(#relief)" stroke="#733028" stroke-width="4"/>
+    <path d="M-8 35H7" stroke="#fff2a5" stroke-width="3"/>
+  </g>
+</svg>

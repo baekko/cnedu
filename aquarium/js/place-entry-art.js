@@ -25,7 +25,7 @@ const places={
  cinema:['cinema/projector.webp','#655175','#f0e8f3','#cfb4db'],
  memory:['memory-lab/album.webp','#766046','#fbf0db','#e3cca5'],
  pursuit:['pursuit/handcuffs.webp','#2c6170','#e2f2f4','#a6cdd6'],
- palace:['palace/entrance.svg','#425584','#f0effb','#b3cce1'],
+ relay:['relay/entrance.svg','#793d32','#fff2e1','#ecac83'],
  wuxia:['wuxia/entrance.webp','#513b4d','#f9f1de','#d9ac85'],
  airport:['airport/entrance.webp','#584163','#f3edf4','#c7b3d0'],
  math:['math/entrance.webp','#396752','#edf3e6','#adcead'],

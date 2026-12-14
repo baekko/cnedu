@@ -19,32 +19,49 @@ test('existing airport journeys unlock the bookshop as their next place',()=>{
   assert.equal(old.unlockedThrough,'airport');
   assert.ok(!replayPlaces(old).some(p=>p.id==='wuxia'));
   assert.equal(nextPlace(old.stage),'wuxia');
-  assert.deepEqual(PLACES.slice(28,31).map(p=>p.name),['공항 분실물 센터','무협책방','고궁']);
+  assert.deepEqual(PLACES.slice(28,31).map(p=>p.name),['공항 분실물 센터','무협책방','조선역참']);
   assert.equal(PLACES[29].kdc,800);
   assert.match(placeIcon('wuxia'),/<circle/);
   assert.notEqual(placeIcon('airport'),placeIcon('wuxia'));
   assert.deepEqual(previousScene('stage','wuxia'),{screen:'result',place:'airport'});
-  assert.equal(nextPlace('wuxia'),'palace');
-  assert.deepEqual(previousScene('stage','palace'),{screen:'result',place:'wuxia'});
+  assert.equal(nextPlace('wuxia'),'relay');
+  assert.equal(PLACES.length,31);
   assert.equal(PLACES[30].kdc,900);
-  assert.match(placeIcon('palace'),/<circle/);
-  assert.notEqual(placeIcon('wuxia'),placeIcon('palace'));
+  assert.deepEqual(previousScene('stage','relay'),{screen:'result',place:'wuxia'});
+  assert.match(placeIcon('relay'),/<circle/);
+  assert.notEqual(placeIcon('relay'),placeIcon('wuxia'));
 });
 
-test('palace puzzle, room plans and rewinds survive a reload and reset with trial records',()=>{
+test('retired palace journeys open the new relay without granting the old puzzle or rewards',()=>{
   const storage=memoryStorage();
-  const journey=visitPlace(null,'palace','narin','백호');
-  Object.assign(journey.palace,{phase:'result',room:2,flashes:1,hintsSeen:2,
-    clues:[1,3,7],clueSources:[1,3,4],runPlan:[2,4,0],elapsed:150,survived:true});
-  saveJourney(storage,journey);
+  const journey={character:'narin',playerName:'백호',stage:'palace',unlockedThrough:'palace',
+    palace:{phase:'result',clues:[1,3,7],clueSources:[1,3,4],elapsed:150,survived:true}};
+  storage.setItem(JOURNEY_KEY,JSON.stringify(journey));
   const restored=readJourney(storage);
-  assert.equal(restored.stage,'palace');
-  assert.equal(restored.unlockedThrough,'palace');
-  assert.deepEqual(restored.palace,{...journey.palace,clueRule:'count-v1'});
-  assert.equal(CLUE_PUZZLES.palace.answer,'청동거울');
-  storage.setItem('palace_trial_'+JOURNEY_KEY,JSON.stringify(restored));
+  assert.equal(restored.stage,'relay');
+  assert.equal(restored.unlockedThrough,'relay');
+  assert.equal(restored.palace,undefined);
+  assert.deepEqual(restored.relay.clues,[]);
+  assert.equal(restored.relay.phase,'title');
+  storage.setItem('palace_trial_'+JOURNEY_KEY,JSON.stringify(journey));
   resetJourney(storage);
   assert.equal(storage.getItem('palace_trial_'+JOURNEY_KEY),'null');
+});
+
+test('the relay ride keeps its fourth area, delivery and reward records',()=>{
+  assert.equal(CLUE_PUZZLES.relay.answer,'마패');
+  const storage=memoryStorage();
+  const journey=visitPlace(null,'relay','doyun','백호');
+  Object.assign(journey.relay,{phase:'result',room:3,flashes:1,hintsSeen:1,delivered:true,
+    stamina:52.7,distance:8640,clues:[1,3,7],clueSources:[1,4,9],runPlan:[2,1,4,0],elapsed:58,survived:true});
+  saveJourney(storage,journey);
+  const restored=readJourney(storage);
+  assert.equal(restored.stage,'relay');
+  assert.equal(restored.unlockedThrough,'relay');
+  assert.deepEqual(restored.relay,{...journey.relay,clueRule:'count-v1'});
+  storage.setItem('relay_trial_'+JOURNEY_KEY,JSON.stringify(restored));
+  resetJourney(storage);
+  assert.equal(storage.getItem('relay_trial_'+JOURNEY_KEY),'null');
 });
 
 for(const route of ['rescue','chase']){
