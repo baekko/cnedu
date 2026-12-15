@@ -349,40 +349,40 @@ function cityhall(){
  const g=new CityHallGame({plan:CITY_DEMO_PLAN}),t=new PlayTutorial(g,['비서의 보고와 정책 선택','전문가 조언과 결재']);
  t.hold(0,'시장 자리에 앉으면 비서가 첫 보고를 들고 찾아와요.',g.arrivalSeconds+.5)
  .hold(0,'시장님, 당선을 축하드립니다.',1)
- .act(0,'다음을 눌러 설명을 읽어요.',()=>g.act(),'다음').hold(0,'52%에 첫 단서, 64%부터는 4%p마다 한 장을 더 받아요.',2)
- .act(0,'보고를 눌러 첫 안건을 받아요.',()=>g.act(),'보고').hold(0,'큰비까지 일주일, 배수로 정비는 사흘 걸려요.',1)
- .act(0,'방향키로 배수로 정비를 골라요.',()=>g.selectByOffset(1),'방향키').hold(0,'선택한 정책의 테두리가 바뀌어요.',.7);
- t.act(1,'정책 전문가 조언 · 1회 사용 가능',()=>g.flash(),'전문가 조언')
- .hold(1,'언제 비가 오고 시설이 완성되는지 비교해요.',2)
- .act(1,'결재로 지지율 변화를 확인해요.',()=>g.act(),'결재').hold(1,'배수로를 미리 정비해 지지율이 8%p 올랐어요.',1.65)
- .act(1,'다음 안건으로 이동해요.',()=>g.act(),'다음').hold(1,'여섯 번째 결재 뒤 단서를 받습니다.',.7);
+ .act(0,'다음을 눌러 설명을 읽어요.',()=>g.act(),'다음').hold(0,'52%에 첫 단서, 80%에 아홉 장을 받아요.',2)
+ .act(1,'보고를 눌러 첫 안건을 받아요.',()=>g.act(),'보고').hold(1,'큰비까지 일주일, 배수로 정비는 사흘 걸려요.',1)
+ .act(1,'방향키로 배수로 정비를 골라요.',()=>g.selectByOffset(1),'방향키').hold(1,'선택한 정책의 테두리가 바뀌어요.',.7);
+ t.act(2,'정책 전문가 조언 · 1회 사용 가능',()=>g.flash(),'전문가 조언')
+ .hold(2,'언제 비가 오고 시설이 완성되는지 비교해요.',2)
+ .act(2,'결재로 지지율 변화를 확인해요.',()=>g.act(),'결재').hold(2,'배수로를 미리 정비해 지지율이 8%p 올랐어요.',1.65)
+ .act(2,'다음 안건으로 이동해요.',()=>g.act(),'다음').hold(2,'여섯 번째 결재 뒤 단서를 받습니다.',.7);
  return t;
 }
 function gym(){
  const g=new GymGame({tutorial:true,random:()=>.8}),t=new PlayTutorial(g,['방향키 · 공 피하기','타임아웃 휘슬']);
  g.cards.forEach(c=>c.at=999);Object.assign(g.cards[0],{x:195,y:305,at:0});
  t.walk(0,'방향키로 열쇠 카드에 닿아 단서를 모아요.',195,305).hold(0,'단서 한 장을 모았어요.',.55)
- .act(0,'팔을 뒤로 젖히면 점선 방향을 살펴요.',()=>g.beginThrow(2,{x:195,y:305}),'')
- .hold(0,'공이 나가기 전에 아래쪽으로 피해요.',.72)
- .walk(0,'공이 날아오는 길에서 벗어나요.',195,382)
- .hold(0,'맞으면 체력이 한 칸 줄어요.',1.2);
- t.cut(1,'위험할 때 휘슬을 눌러요.',()=>{g.balls=[];g.throwers.forEach(n=>Object.assign(n,{phase:'ready',age:0}));at(g,195,360);g.beginThrow(0,{x:195,y:360});Object.assign(g.cards[1],{x:277,y:328,at:0});})
- .hold(1,'공이 날아오는 것을 확인해요.',1.5)
- .act(1,'휘슬은 공과 상대만 3초 멈춰요.',()=>g.flash(),'휘슬')
- .walk(1,'제한시간은 계속 흘러요. 움직여 단서를 주워요.',277,328)
- .hold(1,'타임아웃 휘슬 · 1회 사용 가능',1.4);
+ .act(1,'팔을 뒤로 젖히면 점선 방향을 살펴요.',()=>g.beginThrow(2,{x:195,y:305}),'')
+ .hold(1,'공이 나가기 전에 아래쪽으로 피해요.',.72)
+ .walk(1,'공이 날아오는 길에서 벗어나요.',195,382)
+ .hold(1,'맞으면 체력이 한 칸 줄어요.',1.2);
+ t.cut(2,'위험할 때 휘슬을 눌러요.',()=>{g.balls=[];g.throwers.forEach(n=>Object.assign(n,{phase:'ready',age:0}));at(g,195,360);g.beginThrow(0,{x:195,y:360});Object.assign(g.cards[1],{x:277,y:328,at:0});})
+ .hold(2,'공이 날아오는 것을 확인해요.',1.5)
+ .act(2,'휘슬은 공과 상대만 3초 멈춰요.',()=>g.flash(),'휘슬')
+ .walk(2,'제한시간은 계속 흘러요. 움직여 단서를 주워요.',277,328)
+ .hold(2,'타임아웃 휘슬 · 1회 사용 가능',1.4);
  return t;
 }
 
 function cinema(){
  const g=new CinemaGame({plan:['matrix','titanic','jurassic','backfuture','indiana','jaws','leon','forrest','gravity'],random:()=>.4}),t=new PlayTutorial(g,['영화 보기 · 제목 선택','영화 정보 · 2회 사용 가능']);
  t.until(0,'영화가 시작되면 장면을 살펴요.',()=>g.choicesVisible,{},30)
- .act(0,'방향키로 제목을 골라요.',()=>{g.selectByOffset(1);for(let tries=0;tries<4&&g.options[g.selected]!==g.film.id;tries++)g.selectByOffset(1);},'방향키')
- .hold(0,'선택한 제목을 결정해요.',.7).act(0,'맞히면 단서 한 장을 얻어요.',()=>g.act(),'결정').hold(0,'정답이면 다음 영화가 시작돼요.',1);
- t.until(1,'다음 영화도 3초 뒤에 보기가 나와요.',()=>g.choicesVisible,{},30).act(1,'영화 정보 · 2회 사용 가능',()=>g.flash(),'영화 정보').hold(1,'이야기 힌트로 제목을 찾아요.',2)
- .act(1,'힌트와 맞는 영화를 골라요.',()=>{g.selectByOffset(1);for(let tries=0;tries<4&&g.options[g.selected]!==g.film.id;tries++)g.selectByOffset(1);},'방향키')
- .act(1,'결정하면 다음 영화로 넘어가요.',()=>g.act(),'결정').hold(1,'남은 힌트는 다른 영화에 쓸 수 있어요.',1)
- .until(1,'다른 영화에서도 정보를 확인해요.',()=>g.choicesVisible,{},30).act(1,'두 번째 힌트를 사용해요.',()=>g.flash(),'영화 정보').hold(1,'아홉 영화에서 단서를 모아요.',1.3);return t;
+ .act(1,'방향키로 제목을 골라요.',()=>{g.selectByOffset(1);for(let tries=0;tries<4&&g.options[g.selected]!==g.film.id;tries++)g.selectByOffset(1);},'방향키')
+ .hold(1,'선택한 제목을 결정해요.',.7).act(1,'맞히면 단서 한 장을 얻어요.',()=>g.act(),'결정').hold(1,'정답이면 다음 영화가 시작돼요.',1);
+ t.until(2,'다음 영화도 3초 뒤에 보기가 나와요.',()=>g.choicesVisible,{},30).act(2,'영화 정보 · 2회 사용 가능',()=>g.flash(),'영화 정보').hold(2,'이야기 힌트로 제목을 찾아요.',2)
+ .act(2,'힌트와 맞는 영화를 골라요.',()=>{g.selectByOffset(1);for(let tries=0;tries<4&&g.options[g.selected]!==g.film.id;tries++)g.selectByOffset(1);},'방향키')
+ .act(2,'결정하면 다음 영화로 넘어가요.',()=>g.act(),'결정').hold(2,'남은 힌트는 다른 영화에 쓸 수 있어요.',1)
+ .until(2,'다른 영화에서도 정보를 확인해요.',()=>g.choicesVisible,{},30).act(2,'두 번째 힌트를 사용해요.',()=>g.flash(),'영화 정보').hold(2,'아홉 영화에서 단서를 모아요.',1.3);return t;
 }
 function memory(){
  const g=new MemoryGame({runPlan:MEMORY_DEMO_PLAN,random:()=>.4});
@@ -707,7 +707,7 @@ function airport(){
   .until(2,'3크레딧을 쓰고 같은 손님에게 다시 골라 줘요.',()=>g.canEdit,{},4);
  moveToItem(g.record.target);
  t.act(2,'보기를 눌러 다른 물병을 확대해요.',()=>g.act(),'보기')
-  .hold(2,'손잡이가 없고 달무늬가 있는 초록색 물병이에요.',1)
+  .hold(2,'달무늬가 있는 초록색 물병이에요.',1)
   .act(2,'맞는 물병을 건네요.',()=>g.act(),'건네기')
   .until(2,'물건을 돌려주면 다음 손님이 와요.',()=>g.round===1,{},4)
   .hold(2,'도운 손님은 한 명이에요.',.95);
@@ -765,14 +765,14 @@ function hospital(characterId){
   .still(1,'각 숫자는 0에서 시작해요.',.8)
   .act(1,'입력 중에도 강아지 수 힌트를 쓸 수 있어요.',()=>g.flash(),'강아지 수')
   .hold(1,'안내에서 이번 회차의 강아지 수를 확인해요.',3.1)
-  .act(1,'위 화살표로 강아지의 수를 올려요.',()=>g.adjustCount(0,1),'')
-  .still(1,'종류마다 센 수를 맞춰요.',.35)
-  .act(1,'종류마다 센 수를 맞춰요.',()=>g.adjustCount(0,2),'')
-  .still(1,'고양이와 토끼의 수를 맞춰요.',.35)
-  .act(1,'고양이와 토끼의 수를 맞춰요.',()=>{g.adjustCount(1,3);g.adjustCount(2,3);},'')
-  .still(1,'세 종류의 수를 입력하고 제출해요.',.75)
-  .act(1,'제출하면 각 종류의 결과가 나와요.',()=>g.submitCounts(),'')
-  .still(1,'맞힌 종류마다 단서를 한 장 받아요.',1.6);
+  .act(2,'위 화살표로 강아지의 수를 올려요.',()=>g.adjustCount(0,1),'')
+  .still(2,'종류마다 센 수를 맞춰요.',.35)
+  .act(2,'종류마다 센 수를 맞춰요.',()=>g.adjustCount(0,2),'')
+  .still(2,'고양이와 토끼의 수를 맞춰요.',.35)
+  .act(2,'고양이와 토끼의 수를 맞춰요.',()=>{g.adjustCount(1,3);g.adjustCount(2,3);},'')
+  .still(2,'세 종류의 수를 입력하고 제출해요.',.75)
+  .act(2,'제출하면 각 종류의 결과가 나와요.',()=>g.submitCounts(),'')
+  .still(2,'맞힌 종류마다 단서를 한 장 받아요.',1.6);
  return t;
 }
 const factories={relay,wuxia,airport,math,hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};

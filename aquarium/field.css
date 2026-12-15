@@ -48,7 +48,6 @@
 #relay-duck {right:calc(var(--dock-control-size) + var(--dock-control-gap))}
 #relay-actions button {touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap;padding:0}
 .relay-mode :is(#history-era,[data-source-id="history-era"]) {display:block;white-space:nowrap;line-height:1.1}
-.relay-mode .dpad :is(.left,.right) {opacity:.38}
 #app.wuxia-mode .hud-stat.timer .time-track {
   display: none;
 }
@@ -57,13 +56,13 @@
 }
 
 /* The directional pad and all combat actions stay in the shared lower dock. */
-.wuxia-pad {display:grid;grid-template-columns:repeat(3,55px);grid-template-rows:repeat(2,55px);grid-template-areas:"punch kick rise" "guard wave break";gap:5px;pointer-events:auto}
+.wuxia-pad {display:grid;grid-template-columns:repeat(3,var(--dock-control-size));grid-template-rows:repeat(2,var(--dock-control-size));grid-template-areas:"punch kick rise" "guard wave break";gap:var(--dock-control-gap);pointer-events:auto}
 .wuxia-pad[hidden],.wuxia-pad button[hidden]{display:none}
-.controls-panel .wuxia-pad{position:absolute;right:2px;top:calc(var(--dock-controls-top) - 32px)}
+.controls-panel .wuxia-pad{position:absolute;right:0;top:calc(var(--dock-controls-top) - (var(--dock-control-size) + var(--dock-control-gap)) / 2)}
 #app:not(.wuxia-mode) .controls-panel .wuxia-pad,.wuxia-mode .flash-control,.wuxia-mode .controls-panel #field-actions.wuxia-in-bout{display:none}
-.wuxia-mode .controls-panel .field-act{right:2px}
-.tutorial-device .demo-actions:has(.wuxia-pad:not([hidden])){top:calc(var(--dock-controls-top) - 32px)}
-.wuxia-pad button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:55px;height:55px;padding:0;border:1.5px solid var(--control-stroke,#467783);border-radius:9px;background:var(--control-fill,#effbf8);color:var(--control-ink,#244f59);box-shadow:0 2px 0 #163c4577;line-height:1.12;font:700 12px/1.06 system-ui,sans-serif;white-space:nowrap;touch-action:none;user-select:none;-webkit-user-select:none}
+.wuxia-mode .controls-panel .field-act{right:0}
+.tutorial-device .demo-actions:has(.wuxia-pad:not([hidden])){top:calc(var(--dock-controls-top) - (var(--dock-control-size) + var(--dock-control-gap)) / 2)}
+.wuxia-pad button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;touch-action:none;user-select:none;-webkit-user-select:none}
 .wuxia-pad svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .wuxia-pad [data-wuxia-move=punch]{grid-area:punch}
 .wuxia-pad [data-wuxia-move=guard]{grid-area:guard}
@@ -79,7 +78,73 @@
 .wuxia-intro p{margin:0;font-size:15px;line-height:1.5;white-space:pre-line}
 #app:not(.wuxia-mode) .wuxia-intro,.wuxia-intro[hidden],#wuxia-duel-start[hidden],
 .wuxia-mode #field-actions:has(#wuxia-duel-start:not([hidden])) #field-act{display:none}
-.wuxia-mode #wuxia-duel-start{width:90px;padding:0 10px;white-space:nowrap;font-weight:750}
 #app.wuxia-mode #dpad .up[aria-label="점프"]{align-content:center;row-gap:0}
 #app.wuxia-mode #dpad .up[aria-label="점프"] svg{height:16px}
 #app.wuxia-mode #dpad .up[aria-label="점프"]::after{content:"점프";font:700 10px/12px system-ui,sans-serif;color:var(--control-ink,#244f59)}
+
+/* One dock for live controls and their How To copies. Keep visibility and
+   positioning in the game-specific rules, including multi-row combat. */
+#app :is(.controls-panel,.demo-actions,.ex-controls)
+  :is(.interact-action,.museum-action,.flash-button,.wuxia-pad button,
+      #ex-next,#ex-previous,.ex-items button,[data-demo-control]) {
+  box-sizing:border-box;
+  width:var(--dock-control-size);
+  height:var(--dock-control-size);
+  min-width:var(--dock-control-size);
+  min-height:var(--dock-control-size);
+  flex:none;
+  margin:0;
+  padding:0;
+  border:2px solid var(--control-stroke);
+  border-radius:9px;
+  background:var(--control-fill);
+  color:var(--control-ink);
+  box-shadow:0 2px 2px #17343b66;
+  font-size:12px;
+  font-weight:800;
+  line-height:1.15;
+  letter-spacing:normal;
+  white-space:normal;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+  text-align:center;
+  text-shadow:none;
+}
+#app :is(.controls-panel,.demo-actions,.ex-controls)
+  :is(#flash-button,.flash-button,.ex-items button,[data-demo-control="ex-double"],[data-demo-control="ex-special"]) {
+  border-radius:50%;
+  background:#dceee4;
+  border-color:#97beae;
+}
+#app :is(.controls-panel,.demo-actions,.ex-controls)
+  :is(#flash-button,.flash-button,.ex-items button,[data-demo-control^="ex-"]) :is(.flash-count,small) {
+  position:absolute;
+  bottom:-3px;
+  right:0;
+  min-width:17px;
+  padding:1px 3px;
+  margin:0;
+  background:#456e61;
+  color:white;
+  border-radius:9px;
+  line-height:14px;
+}
+#app :is(.controls-panel,.demo-actions,.ex-controls)
+  :is(#flash-button,.flash-button,.ex-items button,[data-demo-control^="ex-"]) :is(strong,small) {font-size:10px}
+#app :is(.controls-panel,.demo-actions,.ex-controls)
+  :is(#flash-button,button):is(.action-ready,.armed,.recovery-ready,.fishing-reel):enabled {
+  background:var(--control-ready);
+  border-color:var(--control-ready-stroke);
+}
+#app :is(#game-ui,#tutorial-device) .wuxia-pad button.wuxia-wait {background:#d2e1df}
+#app :is(.controls-panel,.demo-actions,.ex-controls)
+  :is(#flash-button,button):is(.wuxia-pressed,:active):enabled:not([data-direction]) {
+  background:#ade6db;
+  box-shadow:inset 0 0 0 2px #417f80;
+}
+#app :is(.controls-panel,.demo-actions,.ex-controls) button:disabled:not([data-direction]) {opacity:.5}
+#app :is(.dpad,.ex-pad) button[data-direction] {
+  opacity:1;
+  color:#258aa5;
+  -webkit-text-fill-color:currentColor;
+}
