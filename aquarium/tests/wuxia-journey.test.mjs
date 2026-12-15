@@ -25,7 +25,7 @@ test('existing airport journeys unlock the bookshop as their next place',()=>{
   assert.notEqual(placeIcon('airport'),placeIcon('wuxia'));
   assert.deepEqual(previousScene('stage','wuxia'),{screen:'result',place:'airport'});
   assert.equal(nextPlace('wuxia'),'relay');
-  assert.equal(PLACES.length,31);
+  assert.equal(PLACES.length,32);
   assert.equal(PLACES[30].kdc,900);
   assert.deepEqual(previousScene('stage','relay'),{screen:'result',place:'wuxia'});
   assert.match(placeIcon('relay'),/<circle/);
@@ -62,6 +62,33 @@ test('the relay ride keeps its fourth area, delivery and reward records',()=>{
   storage.setItem('relay_trial_'+JOURNEY_KEY,JSON.stringify(restored));
   resetJourney(storage);
   assert.equal(storage.getItem('relay_trial_'+JOURNEY_KEY),'null');
+});
+
+test('illusion follows the relay and only appears in replay after the first visit',()=>{
+  const storage=memoryStorage();
+  saveJourney(storage,visitPlace(null,'relay','doyun','백호'));
+  const before=readJourney(storage);
+  assert.equal(replayPlaces(before).at(-1).id,'relay');
+  assert.equal(nextPlace('relay'),'illusion');
+  assert.equal(PLACES[31].name,'착시체험관');
+  assert.equal(PLACES[31].kdc,100);
+  assert.match(placeIcon('illusion'),/<circle/);
+  assert.notEqual(placeIcon('illusion'),placeIcon('relay'));
+  assert.equal(nextPlace('illusion'),null);
+  assert.deepEqual(previousScene('stage','illusion'),{screen:'result',place:'relay'});
+  assert.equal(CLUE_PUZZLES.illusion.answer,'모래시계');
+  const journey=visitPlace(before,'illusion');
+  Object.assign(journey.illusion,{phase:'result',room:2,flashes:1,hintsSeen:1,
+    clues:[1,3,7],clueSources:[1,2,3],elapsed:117,survived:true});
+  saveJourney(storage,journey);
+  const restored=readJourney(storage);
+  assert.equal(restored.stage,'illusion');
+  assert.equal(restored.unlockedThrough,'illusion');
+  assert.deepEqual(restored.illusion,{...journey.illusion,clueRule:'count-v1'});
+  assert.equal(replayPlaces(visitPlace(restored,'relay')).at(-1).id,'illusion');
+  storage.setItem('illusion_trial_'+JOURNEY_KEY,JSON.stringify(restored));
+  resetJourney(storage);
+  assert.equal(storage.getItem('illusion_trial_'+JOURNEY_KEY),'null');
 });
 
 for(const route of ['rescue','chase']){

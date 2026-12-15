@@ -2,6 +2,7 @@ import {clueCardIconShape} from './clue-card-art.js?v245';
 import {ITEM_SHAPES} from './game-items.js';
 // One source for briefing and gameplay icons; no font-dependent glyphs.
 const shapes={...ITEM_SHAPES,
+ illusionFreeze:'<g stroke="#314d81" stroke-width="2"><path d="M17 4h6v7h-6zM28 11l3-4 4 4-4 4z" fill="#4e9ddb"/><rect x="14.5" y="2" width="11" height="4" rx="1.5" fill="#96e4ff"/><circle cx="20" cy="23" r="14.5" fill="#6bb6f1"/><circle cx="20" cy="23" r="11" stroke-width="1.4" fill="#e4faff"/></g><path d="M17 18.5v9m6-9v9" stroke="#355994" stroke-width="3.5"/><path d="M8.8 18q1.6-3.9 5.3-5.6" stroke="#fff" stroke-width="1.6"/>',
  memorySearch:'<circle cx="17" cy="16" r="9" fill="#f7e7b3" stroke="#728e77" stroke-width="2"/><path d="m23.8 22.8 9 9M13 16h8m-4-4v8" fill="none" stroke="#728e77" stroke-width="2.6"/>',
  wideEyepiece:'<path d="M8 14v11c0 7 24 7 24 0V14" fill="#88b8a9" stroke="#4b7d74"/><ellipse cx="20" cy="14" rx="12" ry="8" fill="#c6e4dc" stroke="#4b7d74"/><ellipse cx="20" cy="14" rx="8" ry="5" fill="#416d80" stroke="#4b7d74"/><path d="m17 13 1-2 4-1M9 25c4 5 18 6 23 0" fill="none" stroke="#e6fcf7" stroke-width="1.7"/>',
  postalExtension:'<path d="M6 10h28v6c-5 0-5 8 0 8v6H6v-6c5 0 5-8 0-8Z" fill="#d7dfc3" stroke="#628878"/><circle cx="20" cy="20" r="7" fill="#f5f3db" stroke="#638778" stroke-width="1.7"/><path d="M20 16v4l3 2" stroke="#456e63" stroke-width="1.8"/>',
