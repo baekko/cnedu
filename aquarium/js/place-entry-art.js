@@ -1,5 +1,6 @@
 // Each place has one entrance object and a color palette.
 const places={
+ illusion:['illusion/entrance.svg','#51458e','#f1edff','#bebaf2'],
  aquarium:['aquarium-v8/title-submarine.webp','#086274','#d7f1f3','#7dc9d6'],
  art:['entrance-v311/art.webp','#795363','#f5e6e9','#dca9b7'],
  history:['history-v26/machine-idle.webp','#555886','#ebe9f8','#b6b3e4'],

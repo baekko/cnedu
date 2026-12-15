@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="500" height="380" viewBox="0 0 500 380" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <title>착시체험관의 끝없이 이어지는 삼각형 전시물</title>
+  <defs>
+    <linearGradient id="violet" x1="0" y1=".05" x2=".95" y2=".86">
+      <stop stop-color="#ffd1ff"/><stop offset=".38" stop-color="#ca8aff"/>
+      <stop offset=".65" stop-color="#9575f2"/><stop offset="1" stop-color="#7259d4"/>
+    </linearGradient>
+    <linearGradient id="pool" x1=".12" y1=".9" x2=".72" y2=".2">
+      <stop stop-color="#4374c6"/><stop offset=".38" stop-color="#3bc9e5"/>
+      <stop offset=".79" stop-color="#78f2ef"/><stop offset="1" stop-color="#cbfffb"/>
+    </linearGradient>
+    <linearGradient id="peach" x1=".3" y1=".1" x2=".83" y2="1">
+      <stop stop-color="#ffdf89"/><stop offset=".46" stop-color="#ff9c6d"/>
+      <stop offset=".77" stop-color="#ff7987"/><stop offset="1" stop-color="#dc5d96"/>
+    </linearGradient>
+    <linearGradient id="plinth">
+      <stop stop-color="#443970"/><stop offset=".18" stop-color="#7656c0"/>
+      <stop offset=".4" stop-color="#8e81de"/><stop offset=".8" stop-color="#5f59aa"/>
+      <stop offset="1" stop-color="#403575"/>
+    </linearGradient>
+    <radialGradient id="disc" cx=".54" cy=".28" r=".8">
+      <stop stop-color="#dbfaff"/><stop offset=".66" stop-color="#9dbbee"/><stop offset="1" stop-color="#7362ac"/>
+    </radialGradient>
+    <radialGradient id="pink" cx=".3" cy=".2" r=".8">
+      <stop stop-color="#ffedb7"/><stop offset=".4" stop-color="#ff908c"/><stop offset="1" stop-color="#cc4e85"/>
+    </radialGradient>
+    <radialGradient id="cyan" cx=".3" cy=".2" r=".84">
+      <stop stop-color="#e8ffff"/><stop offset=".45" stop-color="#68e5e9"/><stop offset="1" stop-color="#3083c1"/>
+    </radialGradient>
+    <path id="star" d="M0-17C3-4 5-3 14 0 4 2 3 6 0 17-3 5-3 3-14 0-5-3-3-4 0-17Z" stroke-width="2.5"/>
+    <g id="gem" stroke="#413875" stroke-width="3">
+      <path d="M0-11 10 0 0 11-10 0Z" fill="#62d1e2"/>
+      <path d="m-5 0 5-5" stroke="#dafcfe"/>
+    </g>
+  </defs>
+  <!-- The plinth, viewed just above its rim. -->
+  <ellipse cx="250" cy="335" rx="187" ry="33" fill="#776bb4" opacity=".19"/>
+  <g stroke="#403669" stroke-width="4">
+    <path d="M84 292v29a166 42 0 0 0 332 0v-29Z" fill="url(#plinth)"/>
+    <path d="M86 310c15 55 313 55 328 0" stroke="#d7b9ff" stroke-width="3"/>
+    <path d="M74 277v14a176 44 0 0 0 352 0v-14Z" fill="url(#plinth)"/>
+    <ellipse cx="250" cy="277" rx="176" ry="44" fill="#e1dcff"/>
+    <ellipse cx="250" cy="277" rx="162" ry="37" fill="url(#disc)" stroke="#7067ad" stroke-width="3"/>
+    <ellipse cx="250" cy="279" rx="143" ry="29" stroke="#e5fffa" stroke-width="2.4"/>
+    <ellipse cx="250" cy="275" rx="111" ry="15" stroke="none" fill="#473d8c" opacity=".28"/>
+    <path d="M120 315q39 14 90 15m78 0q47-1 85-14" stroke="#fdb4ac" stroke-width="3.5"/>
+    <path d="m111 311 2 1m273-1 2-1" stroke="#fbd5c4"/>
+  </g>
+  <g>
+    <use xlink:href="#gem" transform="translate(250 343)"/>
+    <use xlink:href="#gem" transform="translate(169 338) rotate(9) scale(.76)"/>
+    <use xlink:href="#gem" transform="translate(331 338) rotate(-9) scale(.76)"/>
+    <use xlink:href="#gem" transform="translate(112 323) rotate(19) scale(.57)"/>
+    <use xlink:href="#gem" transform="translate(388 323) rotate(-19) scale(.57)"/>
+  </g>
+  <!-- Three continuous faces sharing the same triangular opening. -->
+  <g stroke="#383865" stroke-width="5">
+    <path d="M124 261 106 230 232 12l90 156-18 31-54-93h-36Z" fill="url(#pool)"/>
+    <path d="M232 12h36l126 218H214l-18-31h108l18-31Z" fill="url(#peach)"/>
+    <path d="m394 230-18 31H124l90-155h36l-54 93 18 31Z" fill="url(#violet)"/>
+  </g>
+  <g stroke-width="5">
+    <path d="M118 227 226 40m9-11 35 61" stroke="#cefff9"/>
+    <path d="m154 224 61-106" stroke="#1d7ec2" opacity=".68"/>
+    <path d="M249 21h14l50 87m8 14 6 10" stroke="#fff4c1"/>
+    <path d="M309 206h-87" stroke="#ffbbb1"/>
+    <path d="m326 170-18 31" stroke="#e86171" stroke-width="2.5"/>
+    <path d="m146 242 73-127h15" stroke="#f4e3ff"/>
+    <path d="M213 237h157" stroke="#ecbeff" stroke-width="3"/>
+    <path d="M261 253h108l7-12" stroke="#6554bc"/>
+  </g>
+  <!-- A folded ribbon of light loops behind and through the sculpture. -->
+  <path d="M175 117C69 151 9 210 61 232q17 8 54 7m127-77q12-6 26-11m75-24c112-21 130-2 69 36" stroke="#8570ca" stroke-width="3.6"/>
+  <path d="M54 213q32 39 180-25m25-12q69-29 149-54" stroke="#fff4fd" stroke-width="5" opacity=".94"/>
+  <path d="M58 221q40 34 160-20m135-59q30-10 52-16" stroke="#71a0df" stroke-width="2.7"/>
+  <circle cx="109" cy="114" r="21" fill="url(#pink)" stroke="#86446a" stroke-width="3"/>
+  <path d="M96 109q2-6 8-7" stroke="#fff0cc" stroke-width="5"/>
+  <circle cx="403" cy="121" r="26" fill="url(#cyan)" stroke="#3b5486" stroke-width="3.4"/>
+  <path d="M386 114q3-8 11-9" stroke="#edffff" stroke-width="6"/>
+  <circle cx="410" cy="217" r="9" fill="url(#pink)" stroke="#804467" stroke-width="2.6"/>
+  <circle cx="339" cy="61" r="9" fill="url(#violet)" stroke="#644096" stroke-width="2.6"/>
+  <circle cx="118" cy="225" r="12" fill="url(#cyan)" stroke="#414675" stroke-width="2.6"/>
+  <circle cx="154" cy="61" r="5" fill="#9266dc"/>
+  <use xlink:href="#star" transform="translate(67 160) scale(.86)" fill="#fff2a3" stroke="#bc7046"/>
+  <use xlink:href="#star" transform="translate(175 79)" fill="#ffc16a" stroke="#a56353"/>
+  <use xlink:href="#star" transform="translate(414 181)" fill="#ffd365" stroke="#a95948"/>
+  <use xlink:href="#star" transform="translate(371 79) scale(.64)" fill="#fff" stroke="#8962ba"/>
+  <use xlink:href="#star" transform="translate(215 245) scale(.54)" fill="#fff" stroke="#fff"/>
+</svg>

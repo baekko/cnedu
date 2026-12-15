@@ -42,11 +42,14 @@
 .demo-actions .memory-revisit{width:44px;height:44px}
 #stage-screen[data-place="memory"] #stage-character{display:none}
 
+#illusion-actions, .illusion-mode #field-actions,
 #relay-actions, .relay-mode #field-actions {display:none}
-.relay-mode #relay-actions {display:block}
-#relay-jump {right:calc(2 * (var(--dock-control-size) + var(--dock-control-gap)))}
-#relay-duck {right:calc(var(--dock-control-size) + var(--dock-control-gap))}
-#relay-actions button {touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap;padding:0}
+.illusion-mode #illusion-actions, .relay-mode #relay-actions {display:block}
+#illusion-left, #relay-jump {right:calc(2 * (var(--dock-control-size) + var(--dock-control-gap)))}
+#illusion-right, #relay-duck {right:calc(var(--dock-control-size) + var(--dock-control-gap))}
+#illusion-actions button, #relay-actions button {touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap;padding:0}
+#app :is(h1,h2)[tabindex="-1"]:focus {outline:none}
+#app.illusion-mode :is(#history-era,[data-source-id="history-era"]) {display:block;white-space:nowrap;font-size:12px;line-height:1.3}
 .relay-mode :is(#history-era,[data-source-id="history-era"]) {display:block;white-space:nowrap;line-height:1.1}
 #app.wuxia-mode .hud-stat.timer .time-track {
   display: none;

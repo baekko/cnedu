@@ -1,3 +1,4 @@
+import {IllusionGame} from './illusion-core.js';
 import {RelayGame} from './relay-core.js';
 import {WuxiaGame,WUXIA_CHAPTERS} from './wuxia-core.js';
 import {AIRPORT,AirportGame,makeAirportPlan} from './airport-game.js';
@@ -37,7 +38,7 @@ import {AITutorial} from './ai-tutorial.js';
 import {MonasteryGame,LANTERN_ROUTE,TEMPLE_BELLS,bellPassage} from './monastery-core.js?v228';
 import {awardClue} from './clue-order.js';
 
-export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital','math','airport','wuxia','relay'];
+export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital','math','airport','wuxia','relay','illusion'];
 export class PlayTutorial{
  constructor(game,titles){this.game=game;this.titles=titles;this.total=titles.length;this.seq=[];this.i=0;this.age=0;this.ageHere=0;this.step=0;this.caption='';this.control='';this.done=false;this.fade=0;this.events=[];game.onEvent=e=>{this.events.push(e);this.onEvent?.(e);};}
  get title(){return this.titles[this.step];}
@@ -519,6 +520,46 @@ function postal(characterId){
   .hold(4,'배달할 시간이 10초 늘어나요.',1.65);
  return t;
 }
+function illusion(characterId){
+ const g=new IllusionGame({characterId});
+ const t=new PlayTutorial(g,['찻잔 손잡이','회전 계단','시간 정지']);
+ // Begin each example at the first crossing of its room.
+ function enter(index){
+  for(let id=g.banked.size+1;id<=index;id++)awardClue(g,id);
+  g.loadStage(index);
+ }
+ const right=()=>g.rotate(1);
+ t.cut(0,'찻잔 손잡이를 길에 맞춰요.',()=>enter(0))
+  .still(0,'손잡이가 옆을 향하고 있어요.',.6)
+  .act(0,'우회전을 눌러요.',right,'우회전')
+  .hold(0,'찻잔이 45도 돌아요.',.5)
+  .act(0,'한 번 더 돌려요.',right,'우회전')
+  .hold(0,'길이 이어져 민트색 발자국이 보여요.',.55)
+  .until(0,'손잡이 위로 건너가요.',()=>g.banked.size===1,{y:-1},5,'↑')
+  .hold(0,'단서 한 장을 얻었어요.',.5);
+ t.cut(1,'계단에 올라타요.',()=>enter(3))
+  .input(1,'계단 위까지 걸어가요.',1.02,{y:-1},'↑')
+  .hold(1,'계단 위에 멈춰요.',.45)
+  .act(1,'우회전을 눌러요.',right,'우회전')
+  .hold(1,'계단을 따라 몸도 함께 돌아요.',.5)
+  .act(1,'한 번 더 돌려요.',right,'우회전')
+  .hold(1,'오른쪽 길이 이어졌어요.',.55)
+  .until(1,'오른쪽 길로 건너가요.',()=>g.banked.size===4,{x:1},5,'→')
+  .hold(1,'단서 한 장을 얻었어요.',.5);
+ t.cut(2,'움직이는 발판을 살펴봐요.',()=>{
+   enter(6);
+   // Start on the return swing so the effect of freezing is visible.
+   g.update(2*g.bridge.period-.65);
+  })
+  .input(2,'발판이 위쪽에 올 때까지 기다려요.',.7,{},'')
+  .act(2,'시간 정지를 눌러요.',()=>g.flash(),'시간 정지')
+  .hold(2,'발판이 5초 동안 멈춰요.',.55)
+  .act(2,'좌회전으로 길을 맞춰요.',()=>g.rotate(-1),'좌회전')
+  .hold(2,'길이 이어졌어요.',.55)
+  .until(2,'발판이 멈춰 있는 동안 건너가요.',()=>g.banked.size===7,{y:-1},5,'↑')
+  .hold(2,'단서 한 장을 얻었어요.',.5);
+ return t;
+}
 function relay(characterId){
  const options={characterId,runPlan:[0,0,0,0]};
  const g=new RelayGame(options);
@@ -775,5 +816,5 @@ function hospital(characterId){
   .still(2,'맞힌 종류마다 단서를 한 장 받아요.',1.6);
  return t;
 }
-const factories={relay,wuxia,airport,math,hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
+const factories={illusion,relay,wuxia,airport,math,hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
 export function createTutorial(place,character='haru'){if(place==='ai')return observeTutorial(groupTutorial(new AITutorial(),place),place);const f=factories[place];if(!f)throw Error('No tutorial for '+place);return observeTutorial(groupTutorial(extendExamples(f(character),place),place),place);}

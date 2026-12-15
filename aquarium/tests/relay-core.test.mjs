@@ -295,7 +295,7 @@ test('relay: restored arrival and exhaustion results retain the distance and sea
 function oldRun(games,active=null){
   const data=new Map();
   const storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
-  const places=arcadePlaces().map(x=>x.id==='relay'?'palace':x.id);
+  const places=arcadePlaces().slice(0,31).map(x=>x.id==='relay'?'palace':x.id);
   const run={id:'old',player:{name:'test',character:'haru'},places,games,active};
   storage.setItem('ptb_aquarium_arcade_v1',JSON.stringify({version:1,run,records:[]}));
   return {storage,arcade:new ArcadeRuns(storage,{createId:()=> 'new'})};
@@ -312,8 +312,7 @@ test('relay: unfinished palace slot replaced without awarding its coins, finishe
   assert.ok(!old.arcade.canPlay('palace'));
   assert.ok(!old.arcade.canPlay('relay'));
   old.arcade.start({character:'haru',name:'test'});
-  assert.equal(old.arcade.run.places.at(-1),'relay');
-  assert.equal(old.arcade.run.places.length,31);
+  assert.deepEqual(old.arcade.run.places.slice(30),['relay','illusion']);
   assert.equal(old.arcade.total,0);
   old.storage.setItem(SCORE_KEY,JSON.stringify({stages:{palace:{solved:true,game:9}}}));
   const scores=new ExpeditionScores(old.storage);

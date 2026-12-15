@@ -18,7 +18,7 @@ function finish(runs,place,count){
 
 test('airport awards at most nine coins through save, finish and challenge completion',()=>{
  const {runs,storage}=session();
- assert.equal(runs.maximum,279);
+ assert.equal(runs.maximum,288);
  assert.equal(runs.begin('airport'),true);
  runs.progress('airport',8);
  assert.equal(runs.run.active.coins,8);
@@ -28,15 +28,39 @@ test('airport awards at most nine coins through save, finish and challenge compl
  resumed.finish('airport');
  for(const place of resumed.run.places.filter(p=>p!=='airport'))finish(resumed,place,100);
  const record=new ArcadeRuns(storage).records[0];
- assert.equal(record.games.length,31);
+ assert.equal(record.games.length,32);
  assert.equal(record.games.find(g=>g.place==='airport').coins,9);
  assert.equal(record.games.find(g=>g.place==='wuxia').coins,9);
  assert.equal(record.games.some(g=>g.place==='palace'),false);
  assert.equal(record.games.find(g=>g.place==='relay').coins,9);
- assert.equal(record.score,279);
- assert.equal(record.maximum,279);
+ assert.equal(record.games.find(g=>g.place==='illusion').coins,9);
+ assert.equal(record.score,288);
+ assert.equal(record.maximum,288);
  assert.equal(record.openEnded,undefined);
- assert.equal(coinPoints(record.score),2790);
+ assert.equal(coinPoints(record.score),2880);
+});
+
+test('a challenge already underway ends at 31 games and the next one includes illusion',()=>{
+ const {runs,storage}=session();
+ const previous=JSON.parse(storage.getItem(storageKey));
+ previous.run.places=previous.run.places.slice(0,31);
+ previous.run.active={place:'relay',coins:9};
+ storage.setItem(storageKey,JSON.stringify(previous));
+ runs.refresh();
+ assert.ok(runs.finish('relay'));
+ assert.equal(runs.canPlay('illusion'),false);
+ for(const place of runs.run.places.filter(p=>p!=='relay'))finish(runs,place,9);
+ assert.equal(runs.records[0].games.length,31);
+ assert.equal(runs.records[0].maximum,279);
+ assert.equal(runs.records[0].score,279);
+ runs.start(player);
+ assert.equal(runs.maximum,288);
+ assert.ok(runs.canPlay('illusion'));
+ finish(runs,'illusion',6);
+ const resumed=new ArcadeRuns(storage);
+ assert.equal(resumed.canPlay('illusion'),false);
+ assert.equal(resumed.total,6);
+ assert.equal(resumed.records[0].maximum,279);
 });
 
 test('migrates active and completed airport scores without changing other recorded games',()=>{

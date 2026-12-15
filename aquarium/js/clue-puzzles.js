@@ -2,6 +2,7 @@ export const ANIMAL_CLUE_PROMPT='조합한 그림 속 동물의 이름은 무엇
 
 // Places already using an animal puzzle keep their original picture and hints.
 export const CLUE_PUZZLES=Object.freeze({
+ illusion:{asset:'illusion/hourglass.svg',answer:'모래시계',aliases:['모래 시계'],prompt:'그림 속에서 시간을 재는 물건의 이름은 무엇일까요?',hints:['가운데가 잘록한 유리 안에 작은 알갱이가 들어 있어요.','위쪽 모래가 모두 떨어지면 뒤집어서 다시 시간을 재요.']},
  dessert:{image:'pig.webp',answer:'돼지',hints:['둥글고 납작한 주둥이와 짧은 다리가 있어요.','꿀꿀 울고, 꼬리가 동그랗게 말린 모습으로 자주 그려요.']},
  detective:{image:'tiger.webp',answer:'호랑이',hints:['사자처럼 몸집이 큰 고양잇과 동물이에요.','주황색 털에 검은 줄무늬가 있고, 옛이야기에서 곶감을 무서워해요.']},
  monastery:{image:'turtle.webp',answer:'거북이',aliases:['거북'],hints:['몸을 감싸는 단단한 등딱지가 있어요.','동화에서 토끼와 달리기 경주를 한 동물이에요.']},

@@ -32,6 +32,7 @@ export const PLACES=Object.freeze([
  {id:'airport',name:'공항 분실물 센터',kdc:700,playable:true,icon:'airport',description:'여행객의 말을 읽고 잃어버린 물건을 찾아주세요.'},
  {id:'wuxia',name:'무협책방',kdc:800,playable:true,icon:'wuxia',description:'무협소설 속 마을을 탐험하고 고수와 대련해요.'},
  {id:'relay',name:'조선역참',kdc:900,playable:true,icon:'relay',description:'역참에서 말을 갈아타며 한양까지 달려요.'},
+ {id:'illusion',name:'착시체험관',kdc:100,playable:true,icon:'illusion',description:'전시물을 돌려 끊어진 길을 잇고 세 전시실을 건너요.'},
 ].map(Object.freeze));
 export const placeId=id=>id==='museum'?'art':id;
 export const placeInfo=id=>PLACES.find(p=>p.id===placeId(id))||PLACES[0];
@@ -47,6 +48,7 @@ export function unlockedPlace(journey={}){
 }
 export const replayPlaces=journey=>PLACES.slice(0,PLACES.findIndex(p=>p.id===unlockedPlace(journey))+1).filter(p=>p.playable);
 const shapes={
+ illusion:'<g transform="translate(2 2) scale(.9)" stroke-width="1.65"><path fill="#5cd6ec" d="M2.5 36.7 0 32.4 17.5 2.1 30 23.75 27.5 28 20 15.1H15Z"/><path fill="#ff8b74" d="M17.5 2.1h5L40 32.4H15L12.5 28h15L30 23.75Z"/><path fill="#a68cff" d="m40 32.4-2.5 4.3h-35L15 15.1h5L12.5 28l2.5 4.4Z"/></g>',
  submarine:'<circle fill="#20b9e1" cx="20" cy="20" r="12"/><circle fill="#fff0a4" cx="20" cy="20" r="7"/><path d="M8 17H3v7h5M17 8V4h7v4M30 16h6v9h-6"/>',
  painting:'<rect fill="#ffeab3" x="5" y="7" width="30" height="26" rx="2"/><path fill="#40c080" d="M9 27l8-10 7 7 5-6 3 9ZM9 11h22"/><circle fill="#ffb94e" cx="27" cy="14" r="2"/>',
  hourglass:'<g stroke="none" fill="#eeb245"><path d="M12 6h16v6l-8 8 8 8v6H12v-6l8-8-8-8Z" fill="#fffaf0"/><path d="M13 13h14l-7 7Zm0 16 7-7 7 7Z"/></g><path d="M8 5h24M8 35h24M12 5v7l16 16v7M28 5v7L12 28v7M12 12h16M12 30h16"/>',
