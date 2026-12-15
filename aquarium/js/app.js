@@ -130,6 +130,12 @@ let storage;
 try { storage = window.localStorage; } catch { storage = { getItem: () => null, setItem: () => { throw new Error('storage unavailable'); } }; }
 const publicGamePath='/aquarium/';
 const publicGame=['/aquarium',publicGamePath,publicGamePath+'index.html'].includes(location.pathname);
+// Optional counting is isolated from the critical game imports and startup.
+let usage;
+const campaignCode=new URLSearchParams(location.search).get('src');
+if(publicGame)import('./usage.js?v369').then(({startUsage})=>{
+ usage=startUsage(/^[a-f0-9]{8}$/.test(campaignCode||'')?campaignCode:'');
+}).catch(()=>{});
 const incomingStart=new URLSearchParams(location.search).get('start');
 const previewPlace=incomingStart||(incomingStart===null?location.hash.slice(1):'');
 const directTrialLink=['illusion','relay','palace','wuxia','airport','math','postal','hospital','observatory','garden'].includes(previewPlace);
@@ -353,6 +359,7 @@ function setState(next) {
   $('city-clue-label').textContent=arcadeMode?'예상 금화':'예상 단서';
   $('pause-save-hint').textContent=arcadeMode?'이어서 시작하기를 누르면 지금 위치에서 계속해요.':'점수와 힌트 기록은 그대로 보관돼요.';
   if(arcadeScreen)$('arcade-coin-effects').replaceChildren();
+  if(next==='arcade-map'&&state==='playing')usage?.finish('quit',game);
   if(!['playing','tutorial'].includes(next))cinemaImages?.movies?.pause();
   if(next==='briefing'||next==='help'){
     const copy=briefingCopy(activePlace,character.name,duration());
@@ -367,6 +374,7 @@ function setState(next) {
   if(state==='tutorial'&&next!=='tutorial'){playLesson?.chrome?.destroy();playLesson?.hospital?.host.remove();playLesson?.math?.host.remove();playLesson?.airport?.host.remove();playLesson=null;$('tutorial-finance').replaceChildren();}
   dessertFinish?.render(game,false);
   state=next;$('app').dataset.screen=next;clearInput();syncCurrentPlaceHeaders();
+  usage?.state(next,trial?'trial':arcadeMode||'escape',next==='stage'?(journey?.stage||'aquarium'):placeId(activePlace),character.id,game);
   if(['title','loading','select','naming','stage'].includes(next)&&$('app').classList.contains('aligned-layout'))layout.measure(activePlace);
   cinemaUI?.render(game,isCinema()&&next==='playing');
   airportUI.render(isAirport()?game:null,isAirport()&&next==='playing');
@@ -605,6 +613,7 @@ async function resumeSuspendedMode(mode,player){
  }
 }
 function startEscapeMode(player){
+ if(!trial)usage?.course('escape',false);
  usePlayer(player);
  setCoinRewards(false);activePlace='aquarium';
  aquariumClues.length=0;progress.clues=[];progress.clueSources=[];
@@ -614,6 +623,7 @@ function startEscapeMode(player){
 }
 function startNewArcadeRun(player,{reuseCharacter=false}={}){
  const run=arcadeRuns.start(player,{reuseCharacter});
+ usage?.course('challenge',false);
  suspendedModes.delete('arcade');
  const practice=suspendedModes.get('practice');
  if(reuseCharacter&&practice)practice.runId=run.id;
@@ -668,6 +678,7 @@ function showArcadeMap(options){
 }
 function leaveCurrentPractice(){
  if(arcadeMode!=='practice')return;
+ usage?.finish('quit',game);
  suspendedModes.delete('practice');
  arcadePlace=null;game=null;
  showArcadeMap();
@@ -766,6 +777,7 @@ function recordArcadeResult(abandoned){
  if(arcadeMode!=='challenge'||arcadeSettled)return;
  syncArcadeCoins();
  arcadeSettled=arcadeRuns.finish(arcadePlace,{abandoned});
+ if(arcadeSettled)usage?.challenge(arcadeRuns.completed,arcadeRuns.canRecord);
  if(arcadeRuns.canRecord)void sharePendingArcadeRecords();
 }
 function relayResult(){
@@ -803,9 +815,19 @@ function updateArcadeShareStatus(){
   record.games.length+'개 게임 완주! 공유 기록실에 등록 중이에요.';
  showArcadeShareStatus(status);
 }
+// Hide the two withdrawn results in this browser without modifying a saved run or profile.
+const withdrawnCompletions=new Set(["0f55af7e8bbf1e67768890dccea157a910bb8275cc8143d2ae4ae06050d8075b","cf951b78323ee9c0076ea3a5e3b97a4553e7d92fa0e2e3f067448653c2d97cab"]);
+async function visibleCompletions(records){
+ if(!records.length||!globalThis.crypto?.subtle)return records;
+ const hidden=await Promise.all(records.map(async ({id})=>{
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(id).toLowerCase()));
+  return withdrawnCompletions.has(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''));
+ }));
+ return records.filter((_,i)=>!hidden[i]);
+}
 async function sharePendingArcadeRecords(){
  arcadeRuns.refresh();
- const pending=arcadeRuns.records.filter(record=>!record.shared);
+ const pending=await visibleCompletions(arcadeRuns.records.filter(record=>!record.shared));
  const requests=pending.map(record=>{
   if(postingArcadeRuns.has(record.id))return postingArcadeRuns.get(record.id);
   const request=shareArcadeRecord(record).then(()=>{
@@ -823,7 +845,9 @@ async function showArcadeRecords(scope){
  arcadeRecordScope=scope;
  const request=++arcadeRecordRequest;
  setState('arcade-records');
- drawArcadeRecords(scope,scope==='mine'?arcadeRuns.records:[],scope==='mine'?'아직 완주한 기록이 없어요.':'공유 기록을 불러오는 중…');focusArcade();
+ const mine=scope==='mine'?await visibleCompletions(arcadeRuns.records):[];
+ if(state!=='arcade-records'||request!==arcadeRecordRequest)return;
+ drawArcadeRecords(scope,mine,scope==='mine'?'아직 완주한 기록이 없어요.':'공유 기록을 불러오는 중…');focusArcade();
  if(scope==='mine'){void sharePendingArcadeRecords();return;}
  try{
   await sharePendingArcadeRecords();
@@ -904,6 +928,7 @@ $('name-form').addEventListener('submit',async event=>{
    submit.disabled=cancel.disabled=false;
   }
   if(!player||state!=='naming'||nameToken!==token)return;
+  usage?.add('character',player.character);
   $('name-error').textContent='';nameMotion=null;++nameToken;document.activeElement?.blur();
   if(challenge?.fromMap||challenge?.restart){
    characterMode=null;characterChallenge=null;
@@ -1004,6 +1029,7 @@ function hud() {
   $('flash-button').disabled=state!=='playing'||game.flashes===0||(isObservatory()&&!game.canUseWide)||(isPhoto()&&(!!game.autoShot||!game.target))||(activePlace==='datacenter'&&!game.canCleanVirus)||(isMonastery()&&!game.canShield)||((isSpace()||isWriter())&&!game.canRecover)||(isLiterature()&&!game.canShield)||((isRobot()||isLanguage())&&!game.canMagnet)||(isDetective()&&!game.canDecoy)||(isDessert()&&!game.canFreeze)||(isNewspaper()&&!game.canUseBag)||(isAI()&&!game.canAutoMatch)||(isZoo()&&!game.canShield)||(isDream()&&!game.canErase)||(isTemple()&&!game.canShield)||((isMuseum()||isGym())&&game.freezeLeft>0)||(isHistory()&&(game.phase!=='explore'||game.boostLeft>0));
 }
 function handleGameEvent(event) {
+  usage?.detail(event,game);
   if(event.type==='airport-handback'){
     tone(660,.12);tone(880,.15,.09);return;
   }
@@ -1215,6 +1241,7 @@ function flash() {
  if(isMonastery()||isPursuit()||isPostal()||isObservatory()||isHospital()||isMath()||isAirport()||isRelay()||isIllusion())advanceLiteratureInput();
  if(state!=='playing')return;
  unlockAudio();const used=game.flash();
+ if(used)usage?.item();
  if(used&&isAI())clearInput();
  if(used&&(isPostal()||isObservatory()||isHospital()))tone(630,.11,0,'sine',.035);
  if(used&&isCityHall()){saveCityHall();tone(740,.1,0,'sine',.04);}
@@ -1249,6 +1276,7 @@ function updatePlay(dt){
  // A horse change resets the rider's pose, but not a key that is still held.
  if(isRelay()&&game.canDuck&&!game.duckHeld&&relayDuckInputs.size)game.setDuck(true);
  game.update(dt,input());
+ if(isWuxia()||isIllusion()||isRelay()||isAirport())usage?.inspect(game);
  if(isIllusion()&&illusionTurn){
    if(room!==game.room||illusionTurn.section!==game.section||game.ended)illusionTurn=null;
    else if(game.canRotate&&game.elapsed>=illusionTurn.next){
@@ -1561,6 +1589,7 @@ $('home-combine-button').addEventListener('click',openPuzzle);
 $('close-puzzle').addEventListener('click',()=>closeExtra('puzzle-overlay'));
 function queueFinish(result){
  if(!finishTransition.start(result))return;trackRunScore();
+ usage?.finish(endReason==='leave'?'quit':result.survived?'end':'fail',game);
  if(arcadeMode)recordArcadeResult(endReason==='leave');
  clearTimeout(finishTimeout);
  clearTimeout(toastTimeout);$('game-toast').classList.remove('show');$('history-message').hidden=true;
@@ -1819,12 +1848,14 @@ function drawHints(){
 $('hint-button').addEventListener('click',()=>{
   if(state!=='result'||!canSolveCollection(placeId(activePlace),runRecord()))return;
   if(journey){const rec=runRecord();rec.hintsSeen=Math.min(3,Math.max(1,rec.hintsSeen||0,scores.get(activePlace).hints));scores.hint(activePlace,rec.hintsSeen);persistJourney();updateResultScore();}
+  usage?.hint(1);
   drawHints();openExtra('hint-overlay','hint-back');
 });
 $('hint-back').addEventListener('click',()=>closeExtra('hint-overlay'));
 $('hint-next').addEventListener('click',()=>{
   const seen=Math.max(runRecord()?.hintsSeen||1,scores.get(activePlace).hints);
   if(seen>=3){closeExtra('hint-overlay');return;}
+  usage?.hint(seen+1);
   runRecord().hintsSeen=seen+1;scores.hint(activePlace,seen+1);persistJourney();updateResultScore();drawHints();$('hint-back').focus();
 });
 $('answer-form').addEventListener('submit',async event=>{
@@ -1835,11 +1866,13 @@ $('answer-form').addEventListener('submit',async event=>{
   const puzzle=currentPuzzle();
   if(checkAnswer(answer,puzzle.answer)||puzzle.aliases?.some(alias=>checkAnswer(answer,alias))){
     scores.solve(activePlace);updateResultScore();
+    usage?.solve(true,scores.rows().filter(s=>s.solved).length,!followingPlace(activePlace));
     const nextPlace=followingPlace(activePlace);tone(523,.18);tone(659,.18,.13);tone(784,.3,.26);
     if(!nextPlace)await showMotion('correct','정답이에요!',`${placeInfo(activePlace).name}에 숨은 그림을 완성했어요.`,'지난 게임 보기',()=>{answerBusy=false;setState('result');openReplay();});
     else await showMotion('correct','정답이에요!',`${companion()} 다음 장소로 떠나요.`,'다음 장소로 이동',()=>{answerBusy=false;replayOrigin=null;replayTarget=null;journey.stage=nextPlace;persistJourney();showStage();});
   }else{
     tone(240,.13,0,'triangle');
+    usage?.solve(false);
     await showMotion('wrong','아직 정답이 아니에요','단서를 살펴보고 다시 도전해 보세요.','다시 풀기',()=>{answerBusy=false;$('answer-input').value='';setState('result');$('answer-help').textContent='다른 답을 생각해 볼까요?';});
   }
 });
@@ -1918,6 +1951,7 @@ function returnFromHowTo(){
 }
 function restartCurrentGame(){
  if(!game||homeConfirmOpen||quitOpen||arcadeMode==='challenge')return;
+ usage?.finish('quit',game);
  if(arcadeMode==='practice'){selectArcadePlace(arcadePlace).then(()=>{if(state==='briefing')startFromInstructions();});return;}
  if(utilityOrigin)closeUtility();if(replayOpen)closeReplay();tutorialReturn=null;
  clearTimeout(finishTimeout);finishTransition.reset();answerBusy=false;activeMotion=null;motionNext=null;
@@ -1936,6 +1970,7 @@ function cancelQuit(){
 }
 function quitExpedition(){
  if(!quitOpen)return;
+ usage?.finish('quit',game);
  trackRunScore();persistJourney();
  if(arcadeMode==='challenge')recordArcadeResult(true);
  quitOpen=false;quitScreen=null;
@@ -2651,7 +2686,7 @@ function renderPlayTutorial(dt){
  $('tutorial-next').disabled=playback.page===lesson.total-1;
  $('tutorial-next').classList.toggle('is-ready',(playback.done||a.loopCount>0)&&!$('tutorial-next').disabled);
  canvas.setAttribute('aria-label',title+' · '+copy);
- if(playback.done){a.ended=true;}
+ if(playback.done&&!a.ended){a.ended=true;usage?.lesson(playback.page,lesson.total);}
 }
 $('tutorial-start').addEventListener('click',startFromInstructions);
 function moveTutorialPage(direction){
