@@ -1,0 +1,1161 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Q4qFBviVLKnPcsaMCD4uxTP/fKPkjV4r8e3xLF28/+U='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; frame-src blob:; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#f7f9f8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23075349'/%3E%3Cpath d='M8 10l11 4v17L8 27zm24 0-11 4v17l11-4z' fill='white'/%3E%3C/svg%3E">
+<title>업무서가</title>
+<style>:root{font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;color:#1e3131;font-size:16px;--ink:#172e2b;--accent:#07665a;--green:#075c51;--muted:#637370;--line:#dfe6e3;--soft:#e1f1eb;--pane:#f6f9f8;--ochre:#bd572c;--sans:inherit;letter-spacing:-.035em;-webkit-font-smoothing:antialiased;color-scheme:light}
+*{box-sizing:border-box}
+[hidden],.sprites{display:none!important}
+body,h1,h2,h3,p,button,input,figure{margin:0}
+body{background:#f2f6f5;color:var(--ink);min-width:300px;line-height:1.5}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;text-align:inherit;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;border:0;background:transparent;padding:0;transition:background .15s,color .15s,box-shadow .15s}
+button:disabled{opacity:.6;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #269a88;outline-offset:2px}
+button svg{pointer-events:none}
+button:active:not([disabled]){transform:translateY(1px)}
+.ic{height:1.2rem;width:1.2rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.center{display:grid;place-items:center;min-height:80dvh}
+.brand{align-items:center;display:flex;gap:10px;color:#123c37;font-size:1.33rem;font-weight:850;letter-spacing:-.07em;white-space:nowrap}
+.brand svg{width:36px;height:36px}
+#gate{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;padding:40px 5vw 12px;background:radial-gradient(ellipse at 43% 58%,#e1ebe7,transparent 72%),#f3f6f5}
+.entrance{display:grid;grid-template-columns:51% 49%;width:min(1080px,100%);border-radius:27px;overflow:hidden;box-shadow:0 25px 90px #112e2610,0 2px 7px #12372d06;background:#fff;border:1px solid #d7e4df;min-height:min(655px,82dvh)}
+.cover{background:#e0f1ea;position:relative;display:flex;flex-direction:column;padding:43px 0 0;overflow:hidden}
+.cover .brand,.coverText{margin:0 10.5%}
+.coverText{padding-top:clamp(30px,5vh,62px);z-index:2}
+.coverText h1{color:#113e35;font-size:clamp(2rem,3vw,2.7rem);letter-spacing:-.075em;line-height:1.28;font-weight:800;word-break:keep-all}
+.coverText p{margin-top:17px;color:#40645b;font-size:1.02rem;line-height:1.72}
+.art{width:96%;margin:auto auto 0;padding:0 2% 3%}
+.art>svg{display:block;margin-top:-4%;width:100%;height:auto}
+.login{align-items:center;display:flex;padding:45px clamp(34px,5.1vw,78px)}
+.entryBlock{width:100%;min-width:0}
+.badge{border-radius:14px;display:inline-flex;align-items:center;justify-content:center;width:47px;height:47px;background:#e4f4ee;color:#07695c}
+.badge svg{width:24px;height:24px}
+.entryBlock h2{font-size:1.85rem;letter-spacing:-.07em;font-weight:800;line-height:1.35;margin:17px 0 10px}
+.sub,.note,.help p{line-height:1.65;color:var(--muted);word-break:keep-all;overflow-wrap:anywhere}
+.sub{font-size:.955rem;margin-bottom:24px}
+.pick{height:60px;width:100%;background:#f6faf8;border:1.5px dashed #80aca0;border-radius:11px;padding:0 14px;color:#0a6054;gap:10px;font-weight:700;font-size:.94rem}
+.pick:hover,.pick.dragging{background:#e7f4ee;border-color:#126556}
+.pick span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+.pick small{font-size:.8125rem;color:#45645c;font-weight:500;flex:none}
+label{display:block;font-weight:700;font-size:.91rem;margin:18px 0 7px}
+.pass{position:relative}
+.pass input,.field{border:1px solid #cfdad6;border-radius:10px;display:block;width:100%;padding:0 44px 0 15px;height:49px;letter-spacing:0;background:#fff}
+input::placeholder{font-size:.921rem;color:#7b8785;letter-spacing:-.035em}
+.pass input:focus,.search:focus-within,.field:focus{outline:none;border-color:#268777;box-shadow:0 0 0 3px #01765d12}
+.pass button{position:absolute;right:5px;top:5px;height:39px;width:35px;color:var(--muted)}
+.primary,.minor{font-weight:700;border-radius:10px}
+.primary{display:flex;font-size:1rem;background:var(--green);color:white;width:100%;min-height:51px;margin:23px 0 0;padding:12px 16px}
+.primary:hover{background:#01453d}
+.minor{border:1px solid #d5dfdc;background:#fff;font-size:.89rem;min-height:37px;padding:7px 13px;white-space:nowrap}
+.minor:hover,.iconBtn:hover,.quiet:hover{background:#edf3f0;color:var(--accent)}
+.minor svg{width:17px;height:17px}
+.plain{font-size:.9rem;color:#526965;white-space:nowrap;font-weight:550}
+.plain:hover{color:var(--accent);text-decoration:underline}
+.gateFoot{display:flex;justify-content:space-between;align-items:center;margin-top:21px}
+.gateFoot .plain{font-size:.89rem}
+#err,.error{margin:13px 0 0;color:#a33821;font-size:.9rem}
+.trust{display:flex;align-items:center;justify-content:center;gap:7px;font-size:.875rem;color:#506761;padding:23px 0;word-break:keep-all;text-align:center}
+.trust svg{width:17px;height:17px}
+progress{width:100%;accent-color:var(--accent);height:9px;margin:16px 0 5px}
+#stage{font-size:.9rem;font-weight:600;text-align:center;color:#27675e}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;background:#fff}
+header{height:74px;padding:0 30px;display:flex;align-items:center;gap:20px;flex:none;border-bottom:1px solid var(--line);background:#fff}
+header .brand{width:193px}
+.search{border:1px solid #dfe6e4;background:#f5f8f7;display:flex;align-items:center;gap:11px;flex:1;max-width:710px;min-width:0;border-radius:11px;height:44px;padding:0 13px;color:var(--muted)}
+.search input{outline:none;border:none;background:transparent;padding:0;flex:1;min-width:0;color:var(--ink)}
+.search input::placeholder{color:#667672}
+kbd{border-radius:5px;background:#fff;border:1px solid #d6dfdb;padding:0 7px;font:14px/24px system-ui;color:var(--muted)}
+.headActions{margin-left:auto;display:flex;align-items:center;gap:14px}
+.iconBtn{width:34px;height:34px;flex:none;border-radius:8px;color:#566965}
+#navButton,#mobileBack{display:none}
+.workspace{display:grid;grid-template-columns:226px minmax(350px,.93fr) minmax(410px,1.07fr);min-height:0;flex:1;position:relative}
+aside{display:flex;flex-direction:column;gap:3px;padding:23px 14px 14px;border-right:1px solid var(--line);background:#f5f8f7;overflow-y:auto}
+aside h2{display:flex;align-items:center;gap:7px;color:#5c6d6a;font-size:.84rem;font-weight:700;letter-spacing:-.02em;margin:20px 10px 6px}
+aside h2:first-child{margin-top:0}
+aside h2 .ic{width:16px}
+aside section+section{border-top:1px solid var(--line);padding-top:16px;margin-top:14px}
+aside button{width:100%;min-height:37px;justify-content:flex-start;border-radius:8px;gap:9px;font-weight:510;font-size:.925rem;padding:6px 11px;color:#344744;text-align:left}
+aside button:hover,.row:hover{background:#edf3f0}
+aside button.picked{background:#dceee7;color:#075c51;font-weight:750}
+aside button small{margin-left:auto;color:#60746e;font-size:.8125rem;font-weight:500;letter-spacing:0;font-variant-numeric:tabular-nums}
+aside button.picked small{color:#075c51;font-weight:700}
+aside button .ic{width:17px}
+.tint{width:9px;height:9px;border-radius:3px;display:inline-block;flex:none;background:#7c9791}
+.c0{background:#268173}.c1{background:#cf7150}.c2{background:#6589c2}.c3{background:#9b83bf}.c4{background:#c69736}.c5{background:#6c9a54}.c6{background:#ca7699}.c7{background:#708991}
+aside button .tint{margin:0 4px}
+#pcPart h2{display:flex;color:#224641;font-size:.97rem;letter-spacing:-.04em;margin-top:0}
+#pcPart button{min-height:34px}
+#navEnd{margin-top:auto;padding-top:16px}
+#navEnd button{font-size:.875rem;color:#546b65}
+#navEnd button .ic{color:#647f75}
+main{min-height:0;min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--line);overflow:hidden}
+.listHead{padding:24px 24px 16px;border-bottom:1px solid var(--line);flex:none}
+.headTitle{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.headTitle h1{font-size:1.4rem;letter-spacing:-.06em;font-weight:800}
+.headTitle strong{color:#087367;font-size:1rem;font-weight:700}
+#sort{margin-left:auto;gap:5px;font-size:.875rem}
+#sort svg{width:16px}
+#filters{display:flex;gap:6px;align-items:center;margin-top:16px;flex-wrap:wrap}
+#filters:empty{display:none}
+.pill{background:#fff;border:1px solid #dde5e2;border-radius:8px;padding:6px 13px;color:#566864;font-weight:550;font-size:.875rem;white-space:nowrap}
+.pill:hover{border-color:#91bdb1}
+.pill.active{background:#145e54;border-color:#145e54;color:white}
+#clipOnly{margin-left:auto;gap:4px}
+#clipOnly .ic{width:16px;transform:rotate(35deg)}
+.scroll,aside,#reader,.dScroll,#dialogBody{scrollbar-color:#c4d4ce transparent;scrollbar-width:thin;overscroll-behavior:contain}
+.scroll{flex:1;overflow-y:auto;padding:0 10px;min-height:0}
+.row{border-radius:10px;display:flex;align-items:center;position:relative;border:1px solid transparent;margin:4px 0}
+.row:not(.chosen)::after{content:"";bottom:-3px;height:1px;position:absolute;left:14px;right:14px;background:#edf1f0}
+.row.chosen{background:#ebf6f1;border-color:#c7e5d9}
+.row.chosen:before{content:"";position:absolute;top:18px;left:0;bottom:18px;border-radius:4px;width:3px;background:#137567}
+.rowMain{display:block;flex:1;font-size:1rem;letter-spacing:-.04em;text-align:left;padding:15px 0 15px 14px;min-width:0}
+.rowName{font-weight:650;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+.chosen .rowName{color:#075346}
+.rowMeta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:7px;font-size:.827rem;color:#546d66;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rowMeta .sep{color:#a8bab3}
+.rowMeta .ic{width:14px;height:14px;margin-left:2px;transform:rotate(32deg);margin-right:-4px}
+.star{color:#8a9e97;margin:0 9px 0 4px}
+.star.on{color:#c46724}
+.star.on .ic{fill:#ffbf61}
+.listFoot{padding:12px 22px;border-top:1px solid var(--line);font-size:.813rem;color:#657771;font-variant-numeric:tabular-nums;text-align:left;display:flex;align-items:center;gap:8px}
+.listFoot .ic{width:15px;height:15px}
+#reader{background:#f7f9f8;display:flex;flex-direction:column;min-height:0;min-width:0;outline:none}
+.dHead{display:flex;align-items:center;gap:7px;padding:17px clamp(19px,2vw,38px) 6px}
+.dHead .tag{display:inline-flex;align-items:center;gap:7px;color:#2a5b50;font-weight:650;font-size:.91rem}
+.spacer{flex:1}
+.dHead .star{margin:0 3px}
+.dHead .minor{background:#fff}
+.dScroll{overflow:auto;min-height:0;padding:8px clamp(19px,2vw,38px) 40px;flex:1}
+.dScroll h2{font-size:clamp(1.28rem,1.5vw,1.63rem);font-weight:780;line-height:1.47;letter-spacing:-.055em;word-break:keep-all;overflow-wrap:anywhere}
+.dInfo{display:flex;gap:14px;flex-wrap:wrap;color:#566e68;font-size:.9rem;margin-top:11px;font-variant-numeric:tabular-nums}
+.attachHead{display:flex;align-items:center;justify-content:space-between;margin:24px 0 10px;gap:8px}
+.attachHead h3{font-size:1rem;letter-spacing:-.04em}
+.attachHead strong{margin-left:5px;color:#137769}
+.attachHead .plain{font-size:.84rem}
+.fileBox,.paper{border:1px solid #dde6e2;border-radius:12px;background:white;overflow:hidden}
+.fileRow{display:flex;align-items:center;gap:7px;padding:12px 12px 12px 15px}
+.fileRow+.fileRow{border-top:1px solid #ebefed}
+.fileRow .iconBtn{background:#f4f8f6;color:#31594f}
+.fileRow .iconBtn:hover{background:#e1efe9}
+.fileMain{flex:1;justify-content:flex-start;gap:11px;min-width:0;text-align:left}
+.fileMain:hover b{color:#086f62;text-decoration:underline;text-underline-offset:3px}
+.ext{border-radius:6px;width:46px;height:39px;font-size:.75rem;flex:none;display:grid;place-items:center;background:#eef1f3;color:#4d5f6e;font-weight:800;letter-spacing:0}
+.ehwp,.ehwpx,.eodt{background:#e7f1ff;color:#285f9a}.exlsx,.exlsb{background:#dff3e9;color:#18694d}.epdf{background:#fce9e7;color:#ad4935}.epng,.ejpg,.ejpeg{background:#f5edff;color:#724fa3}
+.fileMain b{font-size:.93rem;line-height:1.5;font-weight:650;display:block;overflow-wrap:anywhere}
+.fileMain small{color:#667c77;font-size:.81rem;display:block;margin-top:3px}
+.paper,pre.preview{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.87;letter-spacing:-.025em;font-size:1rem;color:#30433e;word-break:normal;tab-size:4;font-family:inherit}
+.paper{padding:21px 22px}
+mark{color:inherit;background:#ffe5ab;border-radius:3px}
+.empty{display:flex;flex-direction:column;padding:40px 14px;align-items:center;justify-content:center;min-height:310px;text-align:center}
+.empty>span{display:flex;width:56px;height:56px;background:#e1f1eb;color:#2a7063;border-radius:18px;align-items:center;justify-content:center;margin-bottom:18px}
+.empty .ic{width:26px;height:26px}
+.empty p{font-size:.93rem;color:var(--muted);margin-top:7px;word-break:keep-all}
+.empty b{font-weight:700;font-size:1.05rem}
+.empty button{margin-top:18px}
+#reader>.empty{height:100%}
+#reader>.empty>svg{width:72%;max-width:365px;height:auto;margin-bottom:20px}
+.pcEmpty{background:linear-gradient(180deg,#f8fbf9,#fff 66%);margin:20px 8px;border:1px dashed #c1d8ce;border-radius:16px}
+dialog{padding:0;background:white;color:var(--ink);border-radius:19px;width:min(480px,94vw);max-height:90dvh;border:1px solid #e0e8e5;box-shadow:0 20px 70px #13251c22}
+dialog[open]{display:flex;flex-direction:column}
+dialog.wide{width:min(880px,96vw)}
+dialog::backdrop{background:#142d27a3;backdrop-filter:blur(3px)}
+#dialogTitle{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:17px 21px 16px 26px;border-bottom:1px solid var(--line)}
+#dialogTitle h2{font-size:1.17rem;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+#dialogBody{padding:22px 26px 27px;overflow:auto}
+.help h3{font-size:1rem;margin-bottom:5px}
+.help p,.note{font-size:.92rem}
+.help p+h3{margin-top:18px}
+.help .minor{width:100%;margin-top:12px}
+.help .danger,.danger{color:#a33821}
+.dialogActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.dialogActions button{flex:auto}
+.previewImage{display:block;max-width:100%;max-height:60dvh;object-fit:contain;margin:0 auto}
+iframe{display:block;border:none;width:100%;height:58dvh}
+.preview{font-family:inherit;margin-top:16px}
+.filename{overflow-wrap:anywhere}
+#toast{z-index:100;position:fixed;left:50%;bottom:26px;transform:translateX(-50%);min-width:210px;text-align:center;width:max-content;max-width:93vw;background:#193d36;color:white;padding:13px 24px;border-radius:12px;font-size:.93rem;box-shadow:0 6px 21px #182e2530}
+@media(min-width:1600px){.workspace{grid-template-columns:248px minmax(450px,.88fr) minmax(540px,1.12fr)}header .brand{width:216px}.rowMain{padding:18px 0 18px 17px}.dScroll{padding-right:3vw}}
+@media(max-width:1170px){.workspace{grid-template-columns:195px minmax(325px,.9fr) minmax(358px,1.1fr)}aside{padding:18px 9px}aside button{font-size:.875rem;padding:6px 8px;gap:6px}header{padding:0 19px}header .brand{width:156px}.listHead{padding:19px 16px 13px}.pill{padding:5px 10px}.rowMain{padding:13px 0 13px 10px;font-size:.96rem}.rowMeta{gap:5px;font-size:.8rem}.star{margin:0 4px}.dScroll{padding:8px 19px 26px}.login{padding:40px 10%}}
+@media(max-width:980px){.workspace{grid-template-columns:minmax(322px,.9fr) minmax(345px,1.1fr)}#navButton{display:flex}aside{position:absolute;top:0;bottom:0;left:0;z-index:4;width:245px;box-shadow:8px 6px 24px #0b29231f;display:none}aside.open{display:flex}aside button{min-height:41px;font-size:.95rem;padding:8px 12px;gap:10px}#shade{position:absolute;inset:0;background:#14292261;z-index:3}header .brand{width:auto}header{gap:12px}.search{margin-left:12px}.login{padding:32px 9%}#gate{padding:28px 3vw 10px}.cover .brand,.coverText{margin:0 9%}.art{width:100%}.entrance{min-height:580px}}
+@media(max-width:725px){.workspace{display:flex;overflow:hidden}header{flex-wrap:wrap;padding:11px 14px 12px;height:auto;gap:10px}header .brand{font-size:1.2rem}header .brand svg{height:31px;width:31px}.headActions{gap:10px}.search{order:4;flex:1 1 100%;margin-left:0;height:42px}.search input::placeholder{font-size:.9rem}#hint{display:none}main{width:100%;border:0}.rowMain{font-size:1rem;padding:14px 0 14px 10px}.rowMeta{font-size:.83rem;gap:6px}.listHead{padding-top:16px}.headTitle h1{font-size:1.24rem}.pill{padding:5px 10px}#reader{display:none}.reading #reader{display:flex;position:absolute;inset:0;background:#f6f9f8}.reading header .search{display:none}#mobileBack{display:flex;margin-left:-9px}.dHead{padding:12px 16px 6px}.dHead .minor{font-size:.84rem;padding:6px 9px}.dHead .tag{font-size:.85rem}.dScroll{padding:8px 16px 32px}.dInfo{gap:8px;font-size:.83rem}.paper{padding:16px}.fileRow{padding:12px}.fileMain{gap:9px}.fileRow .iconBtn{width:31px}.fileMain small{font-size:.8rem}
+#gate{min-height:100dvh;padding:17px 12px 0}.entrance{min-height:0;grid-template-columns:100%;max-width:460px;border-radius:20px}.cover{height:140px;padding:20px 0;justify-content:center}.cover .brand{margin:0 7%;font-size:1.28rem}.cover .brand svg{width:32px;height:32px}.coverText{display:none}.art{position:absolute;right:0;width:53%;bottom:5px;padding:0}.art>svg{max-height:133px;width:100%;margin:0}.entryBlock .badge{display:none}.entryBlock h2{font-size:1.55rem;margin:0 0 7px}.login{padding:25px 7%}.sub{font-size:.92rem;margin-bottom:17px}.pick{height:53px}.pick small{font-size:.8rem}.pass input{height:46px}.pass button{top:3px}label{margin-top:14px}.primary{min-height:48px;margin-top:18px}.gateFoot{margin-top:15px}.trust{font-size:.81rem;padding:18px 8px;max-width:425px}#dialogBody{padding:18px}#dialogTitle{padding:12px 14px 12px 18px}}
+@media(max-width:365px){.rowMeta{font-size:.79rem;gap:4px}.headTitle h1{font-size:1.16rem}.pill{padding:5px 8px;font-size:.82rem}.minor{padding:6px 8px}.headActions{gap:4px}.dHead{gap:3px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.context{margin-top:6px;color:#52635d;font-size:.855rem;line-height:1.62;letter-spacing:-.018em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:break-word;overflow-wrap:anywhere}
+.context b,.fileMain .found{font-size:.8rem;color:#086659;font-weight:700}
+.context b{margin-right:3px;border-radius:5px;padding:2px 5px;background:#dcefe7}
+mark{color:#443613;background:#ffe3a4;box-decoration-break:clone}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
+<symbol id="mark" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#07584e"/><path d="M7.8 11.2c4.4-.1 8.1 1.2 11.2 3.5v16a18 18 0 0 0-11.2-3.5z" fill="#fff"/><path d="M32.2 11.2c-4.4-.1-8.1 1.2-11.2 3.5v16a18 18 0 0 1 11.2-3.5z" fill="#b1ead2"/><path d="M24 8.6 28.6 7v10l-2.2-.8L24 19z" fill="#f7a576"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h5l2.5 3h6.7A1.8 1.8 0 0 1 21 8.8V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/></symbol><symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></symbol><symbol id="blind" viewBox="0 0 24 24"><path d="M3 3l18 18M9 5.4q1.5-.5 3-.4 6 0 10 7l-2.6 3.5M6 6.8A18 18 0 0 0 2 12q4 7 10 7 3 0 5-1.5M9.5 10.5a3 3 0 0 0 4 4"/></symbol><symbol id="lock" viewBox="0 0 24 24"><path d="M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2ZM7 10V7a5 5 0 1 1 10 0v3M12 14v3"/></symbol><symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6c0 5.2-4 9-8 11-4-2-8-5.8-8-11V5Zm-4 9 3 3 5-5"/></symbol><symbol id="search" viewBox="0 0 24 24"><path d="M17.5 10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM16 16l5 5"/></symbol><symbol id="settings" viewBox="0 0 24 24"><path d="M4 6h8m4 0h4M4 18h3m4 0h9M12 6a2 2 0 1 0 4 0 2 2 0 0 0-4 0ZM7 18a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z"/></symbol><symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol><symbol id="doc" viewBox="0 0 24 24"><path d="M14 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-11ZM14 3v6h5.5M8 13h8M8 17h6"/></symbol><symbol id="box" viewBox="0 0 24 24"><path d="M3 4h18v5H3ZM5 9v11h14V9m-9 4h4"/></symbol><symbol id="star" viewBox="0 0 24 24"><path d="m12 2.6 2.85 6 6.7.9-4.9 4.65 1.2 6.65L12 17.6l-5.85 3.2 1.2-6.65-4.9-4.65 6.7-.9Z"/></symbol><symbol id="paper" viewBox="0 0 24 24"><path d="M8 8v8.5a4 4 0 0 0 8 0V6a2.5 2.5 0 0 0-5 0v10a1 1 0 0 0 2 0V8M5 8v8.5a7 7 0 0 0 14 0V7"/></symbol><symbol id="pc" viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v11H3V5a1 1 0 0 1 1-1ZM12 16v4m-4 0h8"/></symbol><symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol><symbol id="up" viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></symbol><symbol id="down" viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/></symbol><symbol id="back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol><symbol id="sort" viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h6"/></symbol><symbol id="help" viewBox="0 0 24 24"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3h.01"/></symbol><symbol id="check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol><symbol id="calendar" viewBox="0 0 24 24"><path d="M4 5h16v16H4ZM4 10h16M8 3v4m8-4v4"/></symbol><symbol id="copy" viewBox="0 0 24 24"><path d="M9 9h12v12H9zM5 15H3V3h12v2"/></symbol>
+</svg>
+<noscript>업무서가를 사용하려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+<div id="boot" class="center">자료실을 확인하고 있습니다.</div>
+<section id="gate" hidden>
+  <div class="entrance">
+    <div class="cover">
+      <div class="brand"><svg><use href="#mark"/></svg>업무서가</div>
+      <div class="coverText"><h1>필요한 문서를<br>한곳에서 찾으세요.</h1><p>기안문과 붙임을 문서번호로 묶고<br>업무 자료를 연도별로 정리합니다.</p></div>
+      <div class="art" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="560" height="400" viewBox="0 0 560 400" fill="none" aria-hidden="true">
+<defs>
+ <clipPath id="art-view"><path d="M191 283V145a130 130 0 0 1 260 0v138z"/></clipPath>
+ <pattern id="art-speck" patternUnits="userSpaceOnUse" width="5" height="5"><circle cx="1" cy="1" r=".75" fill="#144d41"/></pattern>
+ <pattern id="art-hatch" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(32)"><path d="M0 0v4" stroke="#062f2c"/></pattern>
+</defs>
+<g clip-path="url(#art-view)">
+ <path fill="#fdfae9" d="M184 11h269v280H184z"/>
+ <circle fill="#ffcf77" cx="372" cy="104" r="45"/>
+ <path fill="#b9e1cf" d="M184 152q49-19 82-3t72-5q58-44 116-25v178H185z"/>
+ <path fill="#8acbb4" d="M181 165q58-36 129 4t146-33v150H182z"/>
+ <path fill="url(#art-speck)" opacity=".22" d="M181 165q58-36 129 4t146-33v150H182z"/>
+ <path d="M332 10v256M182 124h279" stroke="#e0f1ea" stroke-width="9"/>
+ <path d="M251 29l-68 137v61L297 7zm62-20L188 252v29l142-271z" fill="#fff" opacity=".34"/>
+</g>
+<g stroke="#6eae9c" stroke-linecap="round" stroke-width="2">
+ <path d="M121 99h9m-4-5v10m357 50h10m-5-5v10m-28-70h11m-5-5v10"/>
+ <path d="M277 70q8 0 12 6 3-9 10-11m5 28q5-1 8 2 2-5 7-6"/>
+</g>
+<ellipse cx="281" cy="352" rx="261" ry="18" fill="#b6d9c8"/>
+<path d="M15 338h530" stroke="#598e80" stroke-width="3" stroke-linecap="round"/>
+<!-- Anglepoise lamp -->
+<path d="M183 155L102 305h290L273 112" fill="#fff6cc" opacity=".58"/>
+<path d="M79 320Q-4 145 81 124L184 77" stroke="#437e70" stroke-width="3"/>
+<path d="M71 316L49 151 182 69M91 316L67 158 188 84" stroke="#103f39" stroke-width="8" stroke-linejoin="round"/>
+<path d="M78 305L56 151 180 76" stroke="#f47743" stroke-width="3"/>
+<path d="M88 126l10 14m14-29 10 14M54 191l17-2m-14 22 17-2" stroke="#103f39" stroke-width="4"/>
+<circle cx="57" cy="153" r="16.5" fill="#c04c2d"/><circle cx="55" cy="151" r="14" fill="#f57438"/>
+<circle cx="55" cy="151" r="7" fill="#173d36"/><path d="M52 153l6-4" stroke="#ffebc2" stroke-width="2"/>
+<path d="M173 66l22-9 11 28-22 10z" fill="#093e38"/>
+<g transform="translate(201 73) rotate(-24)">
+ <rect x="-9" y="-28" width="18" height="20" fill="#093e38" rx="4"/>
+ <rect x="-26" y="-20" width="52" height="48" rx="13" fill="#b64223"/>
+ <rect x="-26" y="-20" width="39" height="47" rx="12" fill="#f56e34"/>
+ <path d="M-63 61Q-59 12-20 4h40Q54 8 63 61z" fill="#ed5b2e"/>
+ <path d="M-63 61Q-59 12-20 4H7Q33 10 33 61z" fill="#ff793e"/>
+ <path d="M-52 51q3-23 25-35" stroke="#ffb577" stroke-width="6" stroke-linecap="round"/>
+ <path d="M18 5q26 21 22 58h22Q58 11 18 5z" fill="url(#art-hatch)" opacity=".27"/>
+ <ellipse cy="61" rx="66" ry="11" fill="#a93d25"/><ellipse cy="63" rx="61" ry="8" fill="#ffd891"/>
+ <path d="M-18 63a18 18 0 0 0 36 0" fill="#fffef2"/>
+ <path d="M0 90v11m-26-17-6 8m58-8 6 8" stroke="#eaa337" stroke-width="3" stroke-linecap="round"/>
+</g>
+<path d="M70 300h29l5 30H64z" fill="#133e39"/>
+<path d="M22 328q10-22 57-22t57 22" fill="#fa7536"/>
+<path d="M79 306q43 0 57 22H95q-4-16-16-22" fill="#d14e2a"/>
+<rect x="19" y="326" width="125" height="12" rx="5" fill="#143f39"/>
+<rect x="45" y="307" width="18" height="6" rx="2" fill="#143f39"/>
+<!-- Plant -->
+<g transform="translate(475 279)">
+ <path d="M-6 3Q5-53 38-80M-12 0Q-4-87-30-125M-12-6Q-29-52-60-57M-9-45q2-53 25-78M-3-7q17-29 57-34" stroke="#07564b" stroke-width="4"/>
+ <path d="M-18-88Q-57-111-39-155q39 21 21 67" fill="#288375"/>
+ <path d="M-1-79Q-6-129 32-149 42-101-1-79" fill="#145447"/>
+ <path d="M7-42q8-57 62-59Q63-54 7-42" fill="#409983"/>
+ <path d="M10-20q37-44 68-19Q54-10 10-20" fill="#1c6453"/>
+ <path d="M-23-33q-51-1-57-49 45-4 57 49" fill="#0b4a43"/>
+ <path d="M-24-100l-10-30M1-83l19-41M12-47l38-39M20-26l41-12m-90 1-31-30" stroke="#a3cf9a" stroke-width="1.8"/>
+ <path d="M-49-10h82l-11 63q-2 6-11 6h-40q-8 0-9-6z" fill="#d85b37"/>
+ <path d="M-14-8h47l-11 61q-2 6-11 6H-5z" fill="#f28b54"/>
+ <path d="M-47-2l2 11h74l2-11z" fill="#ac482a"/>
+ <rect x="-53" y="-17" width="89" height="18" rx="3" fill="#ff9b65"/>
+ <path d="M-40 22h68m-66 7h65" stroke="#ffe7b8" stroke-width="2"/>
+</g>
+<!-- Archive -->
+<path d="M224 222l21-58h186l-24 58" fill="#0c4e47"/>
+<path d="M237 208l6-37 7-14q1-3 6-3h40l10 12h116l-13 42" fill="#efa74a"/>
+<path d="M239 220l10-46h167l-9 50" fill="#fffbea"/>
+<path d="M232 221l11-38h78l10-12h42l9 12h38l-13 39" fill="#fa8651"/>
+<path d="M238 226l7-35h168l-8 38" fill="#fffae6"/>
+<path d="M232 229l6-25h25l10-12h46l8 12h84v25" fill="#78bfac"/>
+<path d="M222 219h181v119H222z" fill="#317e71"/>
+<path d="M403 219l27-55v145l-27 29" fill="#12463e"/>
+<path d="M403 219l27-55v145l-27 29" fill="url(#art-hatch)" opacity=".5"/>
+<path d="M222 223h181v17H222z" fill="#14554b"/>
+<rect x="217" y="212" width="190" height="20" rx="2" fill="#429886"/>
+<path d="M407 212l20-51h7v21l-27 50" fill="#24695d"/>
+<rect x="275" y="252" width="83" height="44" rx="4" fill="#0c463e"/>
+<rect x="281" y="258" width="71" height="32" fill="#fff6da"/>
+<path d="M291 270h51m-51 7h35" stroke="#719080" stroke-width="2.5"/>
+<path d="M286 308h61q-2 10-10 10h-41q-8 0-10-10" fill="#143f38"/>
+<!-- Files -->
+<rect x="114" y="195" width="42" height="143" rx="4" fill="#0b4c43"/>
+<rect x="119" y="209" width="32" height="59" rx="1" fill="#fff5d8"/>
+<path d="M125 220h20m-20 6h20m-20 27h20" stroke="#598c78" stroke-width="2"/>
+<circle cx="135" cy="303" r="9" fill="#b4d9bd"/><circle cx="135" cy="303" r="6" fill="#09322c"/>
+<rect x="156" y="183" width="33" height="155" rx="3" fill="#eaa238"/>
+<path d="M163 195v132" stroke="#ffd583" stroke-width="3"/>
+<path d="M156 205h33m-33 7h33m-33 101h33" stroke="#fdf0c9" stroke-width="3"/>
+<g transform="rotate(-10 221 338)">
+ <rect x="214" y="197" width="32" height="142" rx="2" fill="#d85932"/>
+ <rect x="214" y="204" width="32" height="58" fill="#fff4cd"/>
+ <path d="M224 214v34m7-34v24" stroke="#eb905a" stroke-width="3"/>
+ <path d="M214 264h32v71h-32z" fill="url(#art-speck)" opacity=".4"/>
+</g>
+<!-- Notebooks -->
+<path d="M102 298h133q11 0 11 12t-11 13H102z" fill="#f7deb1"/>
+<path d="M97 296h141q10 0 10 14t-10 14H97" stroke="#a83f25" stroke-width="5"/>
+<path d="M102 304h108m-87 6h108" stroke="#cdad76" stroke-width="1.5"/>
+<path d="M130 296h28v27h-28z" fill="#f96d36"/>
+<path d="M78 317h179v35H78q-16 0-16-18t16-17" fill="#083e37"/>
+<path d="M93 323h162q-6 10 0 23H93q-11 0-11-11t11-12" fill="#fff2cf"/>
+<path d="M98 330h133m-115 7h134" stroke="#d5ba82" stroke-width="1.5"/>
+<path d="M188 331h16v33l-8-6-8 6z" fill="#e65b34"/>
+<path d="M62 331q-1-13 14-14h23q-12 4-13 14z" fill="#188271"/>
+<!-- Pencil -->
+<g transform="rotate(-6 351 358)">
+ <path d="M286 351h134v11H286l-22-5z" fill="#ffdfa2"/>
+ <path d="M286 351h133v11H286z" fill="#ee9f36"/>
+ <path d="M286 357h133v5H286z" fill="#df652e"/>
+ <path d="M264 357l9-3v5z" fill="#17403a"/>
+ <rect x="402" y="351" width="10" height="11" fill="#125a50"/>
+ <path d="M412 351h11q6 0 6 6t-6 5h-11z" fill="#f88a64"/>
+</g>
+</svg>
+</div>
+    </div>
+    <div class="login">
+      <div class="entryBlock">
+        <span id="entryIcon" class="badge"><svg class="ic"><use href="#lock"/></svg></span>
+        <h2 id="entryTitle">자료실 열기</h2>
+        <p id="entrySub" class="sub"></p>
+        <form id="loginForm" autocomplete="off">
+          <div id="zipRow" hidden>
+            <input type="file" id="chooseZip" accept=".zip,application/zip" hidden>
+            <button type="button" id="pick" class="pick"><svg class="ic"><use href="#folder"/></svg><span id="pickText">기안문 ZIP 파일 선택</span><small>찾아보기</small></button>
+          </div>
+          <label for="pwd" id="pwLabel">비밀번호</label>
+          <div class="pass"><input type="password" id="pwd" autocomplete="off" maxlength="160" required placeholder="비밀번호를 입력하세요"><button type="button" id="showPass" aria-label="비밀번호 표시"></button></div>
+          <div id="confirmRow" hidden><label for="pwd2">비밀번호 확인</label><div class="pass"><input type="password" id="pwd2" autocomplete="off" maxlength="160" placeholder="같은 비밀번호를 한 번 더 입력하세요"></div></div>
+          <div id="err" role="alert" hidden></div>
+          <button type="submit" class="primary" id="enter">자료실 열기</button>
+          <div id="meter" hidden><progress id="progress" max="1"></progress><div id="stage" role="status"></div></div>
+        </form>
+        <div class="gateFoot"><button class="plain" id="guide">사용 방법</button><button class="plain" id="rebuild" hidden>비밀번호를 잊으셨나요?</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="trust"><svg class="ic"><use href="#shield"/></svg><span id="trustText">파일은 이 브라우저에서만 암호화되며 서버로 전송되지 않습니다.</span></div>
+</section>
+<section id="app" hidden>
+<header>
+  <button id="navButton" class="iconBtn" aria-label="메뉴 열기"><svg class="ic"><use href="#menu"/></svg></button>
+  <div class="brand"><svg><use href="#mark"/></svg>업무서가</div>
+  <div class="search"><svg class="ic"><use href="#search"/></svg><input id="query" maxlength="120" placeholder="제목, 문서번호, 본문, 붙임 검색" autocomplete="off" spellcheck="false" aria-label="자료 검색"><kbd id="hint">/</kbd><button id="clear" class="iconBtn" aria-label="검색어 지우기" hidden><svg class="ic"><use href="#x"/></svg></button></div>
+  <div class="headActions"><button id="options" aria-label="설정 및 도움말" title="설정 및 도움말" class="iconBtn"><svg class="ic"><use href="#settings"/></svg></button><button id="lockBtn" class="minor"><svg class="ic"><use href="#lock"/></svg>잠그기</button></div>
+</header>
+<div class="workspace">
+<button id="shade" aria-label="메뉴 닫기" hidden></button>
+<aside id="nav" aria-label="자료 메뉴"></aside>
+<main>
+  <div class="listHead">
+   <div class="headTitle"><h1 id="label"></h1><strong id="counter" aria-live="polite"></strong><button id="sort" class="plain"></button></div>
+   <div id="filters"></div>
+  </div>
+  <div class="scroll" id="scroll"><div id="list"></div></div>
+  <div class="listFoot" id="listFoot"></div>
+</main>
+<section id="reader" aria-label="자료 상세" tabindex="-1"></section>
+</div>
+</section>
+<dialog id="modal"><div id="dialogTitle"><h2></h2><button class="iconBtn" aria-label="닫기" id="closeDialog"><svg class="ic"><use href="#x"/></svg></button></div><div id="dialogBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>// Offline, non-extracting reader for the exported document catalogue.
+// ZIP central directory indices are kept stable, including skipped directories.
+(() => {
+  'use strict';
+  const MB = 1024 * 1024;
+  const cap = 550 * MB, xmlCap = 5 * MB;
+  const bad = message => { throw new Error(message); };
+  const utf = new TextDecoder('utf-8', {fatal: true});
+  const kr = new TextDecoder('euc-kr', {fatal:true});
+  const crcTable = Uint32Array.from({length:256}, (_, n) => {
+    for (let i=0; i<8; i++) n=(n>>>1)^((n&1)?0xedb88320:0);
+    return n>>>0;
+  });
+  function crc(data) {
+    let c=~0;
+    for(let k=0;k<data.length;k++) c=crcTable[(c^data[k])&255]^(c>>>8);
+    return (~c)>>>0;
+  }
+  function decodeName(raw,flags) {
+    try { return utf.decode(raw); }
+    catch {
+      if(!(flags&2048)) try { return kr.decode(raw); } catch{}
+      bad('ZIP에 읽을 수 없는 이름이 있습니다. 파일명을 UTF-8로 저장한 압축파일을 선택해 주세요.');
+    }
+  }
+  async function chunk(file, off, len) {
+    if (!Number.isSafeInteger(off) || !Number.isSafeInteger(len) || off<0 || len<0 || off+len>file.size)
+      bad('파일의 일부가 누락되었습니다. 원본 ZIP을 확인해 주세요.');
+    const buf=await file.slice(off,off+len).arrayBuffer();
+    if(buf.byteLength!==len) bad('ZIP 읽기에 실패했습니다.');
+    return new DataView(buf);
+  }
+  const u16=(v,pos)=>v.getUint16(pos,true);
+  const u32=(v,pos)=>v.getUint32(pos,true);
+  async function directory(file, inner=false) {
+    if(file.size>cap+16*MB) bad('이 자료실에서 열 수 있는 압축파일 크기를 초과했습니다.');
+    const n=Math.min(file.size,65535+22), tail=await chunk(file,file.size-n,n);
+    let k=n-22;
+    while(k>=0 && (u32(tail,k)!==0x06054b50 || k+22+u16(tail,k+20)!==n)) k--;
+    if(k<0) bad('올바른 ZIP 파일을 선택해 주세요.');
+    const total=u16(tail,k+10), bytes=u32(tail,k+12), start=u32(tail,k+16);
+    if(u16(tail,k+4)||u16(tail,k+6)||u16(tail,k+8)!==total || total===65535 || bytes===0xffffffff || start===0xffffffff)
+      bad('분할 ZIP이나 ZIP64 형식은 지원하지 않습니다.');
+    if(total>8000 || bytes>16*MB) bad('한 번에 읽을 수 있는 파일 수는 최대 8,000개입니다.');
+    if(start+bytes>file.size-n+k) bad('압축파일 목록이 손상되었습니다.');
+    const dir=await chunk(file,start,bytes), rows=[];
+    let expanded=0, pos=0;
+    for(let i=0; i<total; i++){
+      if(pos+46>bytes || u32(dir,pos)!==0x02014b50) bad('압축파일 목록을 해석할 수 없습니다.');
+      const flags=u16(dir,pos+8), method=u16(dir,pos+10), packed=u32(dir,pos+20), size=u32(dir,pos+24), local=u32(dir,pos+42);
+      const nl=u16(dir,pos+28), el=u16(dir,pos+30), cl=u16(dir,pos+32);
+      const len=46+nl+el+cl;
+      if(pos+len>bytes||local+30+packed>start||nl>4096) bad('압축파일의 항목 정보가 잘못되었습니다.');
+      if(flags & 0x41) bad('암호가 걸린 ZIP은 직접 읽을 수 없습니다.');
+      if((expanded+=size)>cap) bad('압축 해제 후 550MB 이하인 ZIP만 열 수 있습니다.');
+      let path=decodeName(new Uint8Array(dir.buffer,pos+46,nl),flags).normalize('NFC').replaceAll('\\','/');
+      if(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(path)||path.startsWith('/')||/^[a-z]:/i.test(path)||path.split('/').includes('..')) bad('안전하지 않은 경로가 있는 ZIP입니다.');
+      const time=u16(dir,pos+12), date=u16(dir,pos+14);
+      const ts=Date.UTC(1980+(date>>9),((date>>5)&15)-1,date&31,time>>11,(time>>5)&63,(time&31)*2)/1000;
+      rows.push({i, path, ts, flags, method, packed, size, local, sum:u32(dir,pos+16)});
+      pos+=len;
+    }
+    const read=async i=>{
+      if(!Number.isInteger(i)||i<0||i>=rows.length) bad('해당 파일을 찾을 수 없습니다.');
+      const row=rows[i], {local,method,packed,size,sum}=row;
+      if(inner && size>xmlCap) bad('본문이 5MB를 초과해 표시할 수 없습니다.');
+      const hdr=await chunk(file,local,30);
+      if(u32(hdr,0)!==0x04034b50||u16(hdr,8)!==method||(u16(hdr,6)&0x41)) bad('파일 헤더가 올바르지 않습니다.');
+      const payload=local+30+u16(hdr,26)+u16(hdr,28);
+      if(payload+packed>start || (method===0&&size!==packed)) bad('압축파일에 잘못된 크기 정보가 있습니다.');
+      let out;
+      if(method===0) out=new Uint8Array((await chunk(file,payload,size)).buffer);
+      else if(method===8){
+        out=new Uint8Array(size);
+        let p=0;
+        try {
+          const reader=file.slice(payload,payload+packed).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+          try {
+            for(;;){
+              const {done,value}=await reader.read();
+              if(done) break;
+              if(value.length>size-p){await reader.cancel(); bad('잘못된 용량입니다.');}
+              out.set(value,p); p+=value.length;
+            }
+          } finally {reader.releaseLock();}
+        } catch {bad('압축을 읽지 못했습니다. 최신 Edge 또는 Chrome에서 원본 ZIP을 확인해 주세요.');}
+        if(p!==size) bad('압축파일의 원본 크기가 일치하지 않습니다.');
+      }else bad('지원하지 않는 ZIP 압축 방식입니다.');
+      if(crc(out)!==sum) bad('파일이 손상되어 읽을 수 없습니다.');
+      return out;
+    };
+    return {rows,read};
+  }
+  const textNS='urn:oasis:names:tc:opendocument:xmlns:text:1.0';
+  function para(node){
+    const pieces=[];
+    let chars=0;
+    function add(s){
+      if((chars+=s.length)>xmlCap) bad('본문을 표시하기에는 글자 수가 너무 많습니다.');
+      pieces.push(s);
+    }
+    const stack=[node];
+    while(stack.length) {
+      const cur=stack.pop();
+      if(cur.nodeType===3||cur.nodeType===4){add(cur.nodeValue); continue;}
+      if(cur.nodeType!==1) continue;
+      if(cur.namespaceURI===textNS){
+        if(cur.localName==='s'){ add(' '.repeat(Math.min(50,Math.max(1,parseInt(cur.getAttributeNS(textNS,'c'),10)||1))));continue; }
+        if(cur.localName==='tab'){add('  ');continue;}
+        if(cur.localName==='line-break'){add('\n');continue;}
+      }
+      for(let sub=cur.lastChild;sub;sub=sub.previousSibling)stack.push(sub);
+    }
+    return pieces.join('').trimEnd();
+  }
+  function getDate(s){
+    const m=s.match(/시행[^(]{0,100}\(\s*((?:19|20)\d\d)\s*[./\-년]\s*(\d{1,2})\s*[./\-월]\s*(\d{1,2})/);
+    if(!m)return '';
+    const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
+    if(d.getUTCFullYear()!==+m[1]||d.getUTCMonth()+1!==+m[2]||d.getUTCDate()!==+m[3])return '';
+    return d.toISOString().slice(0,10);
+  }
+  async function odt(bytes){
+    const zip=await directory(new Blob([bytes]),true);
+    const bodyPart=zip.rows.find(r=>r.path==='content.xml');
+    if(!bodyPart)bad('ODT에 본문이 없습니다.');
+    const xml=utf.decode(await zip.read(bodyPart.i));
+    if(/<!DOCTYPE|<!ENTITY/i.test(xml))bad('외부 참조가 들어간 XML은 지원하지 않습니다.');
+    const parsed=new DOMParser().parseFromString(xml,'application/xml');
+    const root=parsed.getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:office:1.0','text')[0];
+    if(!root||parsed.getElementsByTagName('parsererror').length)bad('ODT 본문을 해석할 수 없습니다.');
+    const paras=Array.from(root.children).filter(el=>el.namespaceURI===textNS && ['p','h'].includes(el.localName));
+    const tail=paras.at(-1)?.textContent||'';
+    const date=getDate(tail);
+    if(paras.length>=2 && /제목/.test(paras[0].textContent) && /시행/.test(tail)){paras.shift();paras.pop();}
+    let text=paras.map(para).join('\n').replace(/\u00a0/g,' ').replace(/\n{3,}/g,'\n\n')
+      .replace(/[\p{L}\d_.+\-]+@[\w.\-]+\.[A-Za-z]+/gu,'[이메일 생략]')
+      .replace(/(?<!\d)(?:01[016789][- .]?\d{3,4}[- .]?\d{4}|\d{6}[- ]?[1-8]\d{6})(?!\d)/g,'[번호 생략]')
+      .trim().normalize('NFC');
+    if(text.length>xmlCap)bad('본문 글자 수가 제한을 초과합니다.');
+    return {body:text,date};
+  }
+  const rules=[
+    [/보도자료|홍보|현수막|전단지|입간판|카탈로그/,'홍보·보도'],
+    [/북큐레이션/,'북큐레이션'],
+    [/국회|의원|민원|인권|통계|실태조사|요구자료|현황|구입현황|정보공개|회신|제출|직원역량|역량강화|공공도서관운영|공공도서관평가|계획수립보고|업무일지/,'행정·보고'],
+    [/도서구입|장서|제적|폐기|잡지|정기간행물|자료구입|추천도서|기증도서|도서구매|도서DB|자료정리|장서점검/,'장서·자료관리'],
+    [/독서교실|도서관나들이|견학|도서관활용|역점사업|공동협력|공동사업|교육과정|평생학습프로그램/,'독서교육·견학'],
+    [/이용자인식|이용자만족|순회문고|대출증|도서대출|회원증|대출영수증|책이음|회원가입|이용자설문|예약기능|사물함/,'이용자 서비스'],
+    [/물품선정|관리용품|소독기|전자기기|자가대출|업그레이드|코팅기|캐비닛|자료실|전자칠판|환경개선|자료실장식/,'물품·시설'],
+    [/도서관주간|독서의달|북토크|그림책|특강|독서문화|문화가있는날|독서진흥|원화|독서교육|독서대전|행사|평생학습주간|책더하기|책이열/,'독서문화 행사']
+  ];
+  function category(title){
+    const simple=title.replace(/[\s「」·\[\]()]/g,'');
+    return rules.find(([re])=>re.test(simple))?.[1]||'행정·보고';
+  }
+  const yearTokens=s=>[...new Set(s.match(/(?<!\d)(?:19|20)\d\d(?!\d)/g)||[])];
+  function likelyYears(group){
+    // Use a bounded vote per document. Download year and individual activity dates are never treated as registration dates.
+    const scores=new Map();
+    const vote=(year,value)=>{if(year)scores.set(year,(scores.get(year)||0)+value);};
+    for(const {d} of group){
+      vote(d.date.slice(0,4),12);
+      const t=yearTokens(d.title), b=yearTokens(d.body);
+      t.forEach(y=>vote(y,3/t.length)); b.forEach(y=>vote(y,2/b.length));
+    }
+    const sorted=[...scores].sort((a,b)=>b[1]-a[1]);
+    const best=sorted[0]?.[0] || '';
+    const common=group.length>=3 && (!sorted[1]||sorted[0][1]>2*sorted[1][1]);
+    for(const {d} of group){
+      const t=yearTokens(d.title), b=yearTokens(d.body);
+      d.year=d.date.slice(0,4)||(common?best:'')||t[0]||b[0]||best;
+      d.yearEstimated=!!(d.year&&!d.date);
+    }
+  }
+  function setYears(entries){
+    const sorted=entries.slice().sort((a,b)=>a.ts-b.ts||Number(b.d.no)-Number(a.d.no));
+    let batch=[];
+    for(const row of sorted){
+      const prev=batch.at(-1);
+      if(prev&&((row.ts-prev.ts)>60||row.org!==prev.org||(row.ts>prev.ts&&Number(row.d.no)>Number(prev.d.no)+1000))) {
+        likelyYears(batch); batch=[];
+      }
+      batch.push(row);
+    }
+    if(batch.length)likelyYears(batch);
+  }
+  globalThis.readEduZip=async function readEduZip(file,progress=()=>{}){
+    if(!(file instanceof Blob))bad('원본 ZIP 파일을 선택해 주세요.');
+    if(typeof DecompressionStream!=='function')bad('최신 Edge 또는 Chrome에서 열어 주세요.');
+    progress(0);
+    const {rows,read}=await directory(file);
+    const bodies=[], atts=[], reg=new Map(),warnings=[];
+    let skipped=0;
+    for(const row of rows){
+      if(row.path.endsWith('/')||/(?:^|\/)__MACOSX\//.test(row.path)) continue;
+      const leaf=row.path.split('/').pop();
+      const m=/^\((.+?)-(\d{1,15})\s*\((본문|첨부|붙임)\)\)\s*(.+)$/u.exec(leaf);
+      if(!m){skipped++; continue;}
+      const [,org,no,kind,name]=m;
+      const ext=(name.match(/\.([A-Za-z0-9]{1,12})$/)?.[1]||'').toLowerCase();
+      const main=kind==='본문';
+      const f={i:row.i,name,ext,size:row.size,main};
+      const key=org+'\0'+no;
+      if(!main){atts.push({key,f,ts:row.ts});continue;}
+      const title=name.replace(/\.[A-Za-z0-9]{1,12}$/,'');
+      const d={id:'',no,date:'',year:'',title,category:category(title),body:'',files:[f]};
+      const item={org,ts:row.ts,d};
+      bodies.push(item);
+      if(!reg.has(key))reg.set(key,[]);
+      reg.get(key).push(item);
+    }
+    if(!bodies.length) bad('기안문이 없습니다. 문서번호와 (본문) 표시가 있는 K-에듀파인 ZIP 파일을 선택해 주세요.');
+    progress(.05);
+    let characters=0;
+    for(let j=0;j<bodies.length;j++){
+      const d=bodies[j].d, first=d.files[0];
+      if(first.ext==='odt'){
+        try { Object.assign(d,await odt(await read(first.i))); }
+        catch { warnings.push('기안문 '+(j+1)+'번째의 미리보기를 불러오지 못했습니다.'); }
+      }
+      if((characters+=d.body.length)>40*MB)bad('기안문 본문 전체가 너무 큽니다.');
+      if(j%8===7||j===bodies.length-1){
+        progress(.05+.86*(j+1)/bodies.length);
+        await new Promise(resolve=>setTimeout(resolve,0));
+      }
+    }
+    setYears(bodies);
+    for(const {key,f,ts} of atts){
+      const items=reg.get(key);
+      if(!items){skipped++; continue;}
+      let best=null, delta=Infinity,tied=false;
+      for(const candidate of items){
+        const dist=Math.abs(ts-candidate.ts);
+        if(dist<delta){best=candidate;delta=dist;tied=false;}
+        else if(dist===delta)tied=true;
+      }
+      if(tied || (items.length>1 && delta>60)){
+        bad('같은 문서번호의 붙임을 구분할 수 없습니다. 연도별로 나누어 저장한 ZIP을 사용해 주세요.');
+      }
+      best.d.files.push(f);
+    }
+    const used=new Set(),docs=bodies.map(({d})=>{
+      const base=(d.year||'na')+'-'+d.no;
+      d.id=used.has(base)?base+'-'+d.files[0].i:base;
+      used.add(d.id);
+      return d;
+    });
+    docs.sort((a,b)=>b.year.localeCompare(a.year)||Number(b.no)-Number(a.no));
+    if(skipped)warnings.push('본문과 연결되지 않은 파일 '+skipped+'개는 목록에서 제외되었습니다.');
+    progress(1);
+    return {docs,read,warnings};
+  };
+})();
+
+/* Local text preview only. No embedded content, macros or links are followed. */
+globalThis.attachmentPreview = async function attachmentPreview(bytes, ext) {
+  'use strict';
+  try {
+    const MiB = 1048576, maxChars = 180000;
+    if (!(bytes instanceof Uint8Array) || bytes.length < 22 || bytes.length > 32 * MiB) return '';
+    if (!['hwp','hwpx','xlsx'].includes(ext)) return '';
+    const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const u16 = i => data.getUint16(i,true), u32 = i => data.getUint32(i,true);
+    const utf8 = new TextDecoder('utf-8'), utf16 = new TextDecoder('utf-16le');
+    const requireOK = valid => { if (!valid) throw Error('Invalid preview'); };
+    let remaining = 48 * MiB, steps = 600000;
+    const budget = n => { remaining -= n; requireOK(remaining >= 0 && n >= 0); };
+    const step = () => requireOK(--steps >= 0);
+    let text = '';
+    function add(line) {
+      if (!line || text.length >= maxChars) return;
+      line = line.slice(0, maxChars).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g,'').trim();
+      if (line) text += (text ? '\n' : '') + line.slice(0,maxChars - text.length);
+    }
+    async function inflate(part, limit) {
+      const source = new Blob([part]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      const reader = source.getReader(), chunks = [];
+      let n = 0;
+      try {
+        for (;;) {
+          const {done, value} = await reader.read();
+          if (done) break;
+          step(); n += value.byteLength;
+          requireOK(n <= limit && chunks.length < 4096);
+          budget(value.byteLength); chunks.push(value);
+        }
+      } finally { await reader.cancel().catch(()=>{}); }
+      const out = new Uint8Array(n);
+      let p = 0;
+      for (const chunk of chunks) { out.set(chunk,p); p += chunk.length; }
+      return out;
+    }
+    if (ext === 'hwp') {
+      // Compound File Binary, including short streams stored in the mini-FAT.
+      requireOK(u32(0) === 0xe011cfd0 && u32(4) === 0xe11ab1a1 && u16(28) === 0xfffe);
+      const sector = 2 ** u16(30), cutoff = u32(56);
+      requireOK((sector === 512 || sector === 4096) && u16(32) === 6 && cutoff === 4096);
+      const count = Math.floor(bytes.length / sector) - 1;
+      const pos = id => { requireOK(id < count && id >= 0); return (id+1)*sector; };
+      const fatIDs = [], fatCount = u32(44);
+      requireOK(fatCount > 0 && fatCount <= 1024 && fatCount <= count);
+      for (let k=0; k<109 && fatIDs.length<fatCount; k++) fatIDs.push(u32(76+k*4));
+      let next = u32(68);
+      const difSeen = new Set();
+      while (fatIDs.length<fatCount) {
+        requireOK(!difSeen.has(next)); difSeen.add(next);
+        const a=pos(next);
+        for(let k=0;k<sector-4 && fatIDs.length<fatCount;k+=4) fatIDs.push(u32(a+k));
+        next = u32(a+sector-4);
+      }
+      const fat = [];
+      for(const id of fatIDs) {
+        const a=pos(id);
+        for(let k=0;k<sector;k+=4) fat.push(u32(a+k));
+      }
+      let miniFAT, mini;
+      function chain(start, size, small=false) {
+        const unit = small ? 64 : sector, links = small ? miniFAT : fat;
+        const src = small ? mini : bytes;
+        requireOK(size <= 32*MiB);
+        const seen = new Set(), blocks = [];
+        let n = 0, id = start;
+        while(id < 0xfffffff0 && n < size) {
+          step();
+          requireOK(!seen.has(id) && id < links.length);
+          seen.add(id);
+          const off = small ? id * unit : pos(id);
+          const len = Math.min(unit,size-n);
+          requireOK(off + len <= src.length);
+          budget(len);
+          blocks.push(src.subarray(off,off+len));
+          n += len; id = links[id];
+        }
+        requireOK(size===32*MiB || n===size);
+        const out = new Uint8Array(n);
+        let p=0;
+        for(const block of blocks) { out.set(block,p); p += block.length; }
+        return out;
+      }
+      const dir = chain(u32(48),32*MiB), d = new DataView(dir.buffer);
+      const streams = new Map();
+      let root;
+      for(let p=0;p+128<=dir.length;p+=128) {
+        step();
+        const type=dir[p+66], len=d.getUint16(p+64,true);
+        if ((type!==2 && type!==5) || len<2 || len>64) continue;
+        const name=utf16.decode(dir.subarray(p,p+len-2));
+        const s=[d.getUint32(p+116,true),d.getUint32(p+120,true)];
+        if(type===5) root=s;
+        if(type===2 && /^(FileHeader|Section\d{1,5}|PrvText)$/.test(name)) streams.set(name,s);
+      }
+      mini = chain(...root);
+      const miniBits=chain(u32(60),u32(64)*sector), md=new DataView(miniBits.buffer);
+      miniFAT=[];
+      for(let p=0;p<miniBits.length;p+=4) {step();miniFAT.push(md.getUint32(p,true));}
+      const read = key => {
+        const [id, size] = streams.get(key);
+        return chain(id,size,size<cutoff);
+      };
+      const header = read('FileHeader');
+      requireOK(utf8.decode(header.subarray(0,17))==='HWP Document File' && (header[36]&6)===0);
+      const sections=[...streams.keys()].filter(s=>s.startsWith('Section')).sort((a,b)=>+a.slice(7)- +b.slice(7));
+      for(const name of sections) {
+        if(text.length>=maxChars) break;
+        let b=read(name);
+        if(header[36]&1) {
+          // Some HWP writers retain the CRC32 + ISIZE trailer on otherwise raw streams.
+          try { b=await inflate(b,16*MiB); }
+          catch {
+            requireOK(b.length>8);
+            const expected = new DataView(b.buffer,b.byteOffset,b.length).getUint32(b.length-4,true);
+            b=await inflate(b.subarray(0,b.length-8),16*MiB);
+            requireOK(b.length===expected);
+          }
+        }
+        const v=new DataView(b.buffer,b.byteOffset,b.length);
+        for(let p=0;p+4<=b.length && text.length<maxChars;) {
+          step();
+          const tag=v.getUint32(p,true); p+=4;
+          let n=tag>>>20;
+          if(n===4095) {n=v.getUint32(p,true);p+=4;}
+          requireOK(p+n<=b.length);
+          if((tag&1023)===67) {
+            const raw=utf16.decode(b.subarray(p,p+Math.min(n,128*1024)));
+            let line='';
+            for(let k=0;k<raw.length && line.length<maxChars;k++) {
+              step();
+              const c=raw.charCodeAt(k);
+              if(c>=32) line+=raw[k];
+              else if(c===10 || c===13) line+='\n';
+              else if(c>0 && c<=23) { if(c===9)line+='\t'; k+=7; }
+              else if(c>=30)line+=' ';
+            }
+            add(line);
+          }
+          p+=n;
+        }
+      }
+      if (!text && streams.has('PrvText')) add(utf16.decode(read('PrvText').subarray(0,64000)));
+    } else {
+      // ZIP central directory. Only the XML parts required for text are read.
+      let end=bytes.length-22;
+      const floor=Math.max(0,end-65535);
+      while(end>=floor && u32(end)!==0x06054b50) end--;
+      requireOK(end>=floor && u16(end+4)===0 && u16(end+6)===0);
+      const entries=new Map(), num=u16(end+10);
+      let p=u32(end+16);
+      requireOK(num<=4096 && p+u32(end+12)<=end);
+      for(let k=0;k<num;k++) {
+        requireOK(u32(p)===0x02014b50);
+        const len=u16(p+28);
+        requireOK(len<=4096 && p+46+len<=end);
+        const key=utf8.decode(bytes.subarray(p+46,p+46+len));
+        entries.set(key,{offset:u32(p+42),size:u32(p+24),packed:u32(p+20),method:u16(p+10),flags:u16(p+8)});
+        p+=46+len+u16(p+30)+u16(p+32);
+      }
+      const parser=new DOMParser(), nodes=(el,name)=>el.getElementsByTagNameNS('*',name);
+      async function xml(key) {
+        const {offset:a,size,packed,method,flags}=entries.get(key);
+        requireOK(!(flags&1) && u32(a)===0x04034b50 && size<=18*MiB && (method===8 || method===0));
+        const h=a+30+u16(a+26)+u16(a+28);
+        requireOK(h+packed<=end);
+        let b=bytes.subarray(h,h+packed);
+        if(method===8) b=await inflate(b,size); else budget(size);
+        requireOK(b.length===size);
+        let s=utf8.decode(b);
+        requireOK(!/<!DOCTYPE|<!ENTITY/i.test(s));
+        // Only the first part of exceptionally large worksheets is needed.
+        if(s.length>2*MiB && /^xl\/worksheets\//.test(key)) {
+          const cut=s.lastIndexOf('</row>',2*MiB);
+          if(cut>0) s=s.slice(0,cut+6)+'</sheetData></worksheet>';
+        }
+        requireOK(s.length<=6*MiB);
+        const doc=parser.parseFromString(s,'application/xml');
+        requireOK(!nodes(doc,'parsererror').length);
+        return doc;
+      }
+      if(ext==='hwpx') {
+        const files=[...entries.keys()].filter(k=>/^Contents\/section\d+\.xml$/.test(k))
+          .sort((a,b)=>parseInt(a.slice(16),10)-parseInt(b.slice(16),10));
+        for(const k of files.slice(0,128)) {
+          const doc=await xml(k);
+          let prev, line='';
+          for(const t of nodes(doc,'t')) {
+            step();
+            let parent=t.parentElement;
+            while(parent && parent.localName!=='p') {step();parent=parent.parentElement;}
+            if(parent!==prev) {add(line);line='';prev=parent;}
+            if(text.length>=maxChars) break;
+            if(line.length<maxChars) line+=t.textContent.slice(0,maxChars);
+          }
+          add(line);
+          if(text.length>=maxChars) break;
+        }
+      } else {
+        const strings=[];
+        if(entries.has('xl/sharedStrings.xml')) {
+          const doc=await xml('xl/sharedStrings.xml');
+          for(const si of nodes(doc,'si')) { step(); strings.push(si.textContent.slice(0,maxChars)); }
+        }
+        const wb=await xml('xl/workbook.xml'), rel=await xml('xl/_rels/workbook.xml.rels');
+        const byId=new Map();
+        for(const r of nodes(rel,'Relationship')) {
+          const target=(r.getAttribute('Target')||'').replace(/^\/?xl\//,'');
+          if(/^worksheets\/sheet\d+\.xml$/.test(target)) byId.set(r.getAttribute('Id'),'xl/'+target);
+        }
+        let processed=0;
+        for(const sh of nodes(wb,'sheet')) {
+          if(text.length>=maxChars || processed>=64) break;
+          const key=byId.get(sh.getAttribute('r:id'));
+          if(!key || !entries.has(key) || /hidden/i.test(sh.getAttribute('state')||'')) continue;
+          processed++;
+          const doc=await xml(key);
+          add('['+(sh.getAttribute('name')||'시트')+']');
+          for(const row of nodes(doc,'row')) {
+            step();
+            if(text.length>=maxChars) break;
+            if(row.getAttribute('hidden')==='1') continue;
+            const vals=[];
+            for(const cell of nodes(row,'c')) {
+              step();
+              const kind=cell.getAttribute('t');
+              const m=/^([A-Z]{1,3})/.exec(cell.getAttribute('r')||'');
+              let col=0;
+              if(m) for(const ch of m[1]) col=col*26+ch.charCodeAt(0)-64;
+              if(col>256) continue;
+              let v=nodes(cell,kind==='inlineStr'?'is':'v')[0]?.textContent||'';
+              if(!v) continue;
+              if(kind==='s') v=strings[+v]||'';
+              if(kind==='b') v=v==='1'?'TRUE':'FALSE';
+              vals[col?col-1:vals.length]=v.slice(0,4096).replace(/[\t\r\n]+/g,' ').trim();
+            }
+            if(vals.length) add(vals.join('\t'));
+          }
+        }
+      }
+    }
+    return text.trim().slice(0,maxChars);
+  } catch { return ''; }
+};
+
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),icon=id=>'<svg aria-hidden="true" class="ic"><use href="#'+id+'"/></svg>';
+const escapeText=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc=new TextEncoder(),dec=new TextDecoder(),rand=n=>crypto.getRandomValues(new Uint8Array(n)),to64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),from64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const full=v=>v.toLocaleString('ko-KR'),sizeOf=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+const cats=['독서문화 행사','독서교육·견학','장서·자료관리','북큐레이션','이용자 서비스','물품·시설','홍보·보도','행정·보고'],pcYears=['2024','2025','2026'];
+const bin=$('vaultInfo'),offline=!!bin, idleTime=15*60*1000;
+let db,header,active=null,docs=[],stars=new Set(),mode='all',year='',clips=false,sortMode=0,filtered=[],chosen=null,shown=0,selectedZip=null,working=false,expired=0,urls=new Set(),toastTimer,popupId=0,channel,epoch=0;
+const flexible=matchMedia('(max-width:725px)');
+function hide(id,value=true){$(id).hidden=value}
+function toast(s){clearTimeout(toastTimer);$('toast').textContent=s;hide('toast',false);toastTimer=setTimeout(()=>hide('toast'),3200)}
+function note(s){$('err').textContent=s;hide('err',!s)}
+function pop(title,html,wide=false){dismiss();$('modal').classList.toggle('wide',wide);$('dialogTitle').querySelector('h2').textContent=title;$('dialogBody').innerHTML=html;$('modal').showModal();$('dialogBody').scrollTop=0;return popupId}
+function dismiss(){popupId++;if($('modal').open)$('modal').close();$('dialogBody').replaceChildren();$('dialogTitle').querySelector('h2').textContent='';if(previewUrl){dropUrl(previewUrl);previewUrl=null}}
+let previewUrl;
+function dropUrl(url){URL.revokeObjectURL(url);urls.delete(url)}
+function makeUrl(data,type){const u=URL.createObjectURL(new Blob([data],{type}));urls.add(u);return u}
+function help(){
+pop('업무서가 사용 방법','<div class="help">'+(offline?'<h3>자료실 열기</h3><p>이 파일과 함께 받은 열쇠 파일의 비밀번호를 입력하세요. 파일을 다른 사람과 공유하지 마세요.</p>':'<h3>처음 사용하는 브라우저</h3><p>기안문과 붙임이 담긴 K-에듀파인 ZIP 파일을 선택하고 비밀번호를 정하세요. 해제한 전체 크기가 550MB 이하인 파일을 등록할 수 있습니다.</p>')+
+'<h3>문서 찾기</h3><p>제목, 문서번호, 기안문 본문과 붙임 파일명으로 검색하세요. 한글(HWP·HWPX)과 엑셀(XLSX) 붙임은 미리보기에서 읽은 내용도 찾습니다. 사진, PDF, OZD, XLSB는 파일명만 검색합니다. ‘독서교실 여름’처럼 단어를 띄워 쓰면 두 단어가 모두 있는 기안문을 찾습니다. 별을 누르면 즐겨찾기에 보관됩니다.</p><h3>자료 구분</h3><p>기안문은 문서번호와 저장 시각으로 붙임을 연결합니다. 등록일이 없으면 제목·본문과 저장 순서로 연도를 추정합니다. 업무 PC 자료는 2024년부터 2026년까지 따로 구분했습니다.</p><h3>보관과 잠금</h3><p>15분 동안 사용하지 않으면 자동으로 잠깁니다. '+(offline?'즐겨찾기는 가능한 경우 이 브라우저에 암호화해 저장합니다.':'원본 ZIP은 보관하세요. 다른 PC나 브라우저에서는 처음 한 번 다시 등록해야 합니다. 인터넷 사용 기록에서 사이트 데이터를 지우면 이 기기의 등록 자료와 즐겨찾기도 사라집니다.')+'</p></div>');
+}
+function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('ptb-desk-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('box');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('다른 업무서가 탭을 닫고 다시 시도해 주세요.'))})}
+function read(k){return new Promise((ok,no)=>{const r=db.transaction('box').objectStore('box').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+function write(cb){return new Promise((ok,no)=>{const tx=db.transaction('box','readwrite');tx.oncomplete=()=>ok();tx.onabort=()=>no(tx.error||new Error('저장이 중단되었습니다.'));try{cb(tx.objectStore('box'))}catch(e){tx.abort();no(e)}})}
+async function derive(p,salt){const m=await crypto.subtle.importKey('raw',enc.encode(p.normalize('NFC')),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:from64(salt),iterations:600000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function importKey(data){return crypto.subtle.importKey('raw',data,'AES-GCM',false,['encrypt','decrypt'])}
+async function seal(key,payload,label){const iv=rand(12),value=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(label)},key,payload);return new Blob([iv,value])}
+async function unseal(key,obj,label){if(!obj)throw Error('저장된 자료를 읽을 수 없습니다.');const buf=obj instanceof Blob?new Uint8Array(await obj.arrayBuffer()):obj;return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:enc.encode(label)},key,buf.subarray(12)))}
+async function wrap(keyBytes,p,id){const salt=to64(rand(16)),sealed=await seal(await derive(p,salt),keyBytes,'desk:'+id);return {id,salt,wrapped:to64(await sealed.arrayBuffer())}}
+async function unwrap(h,p){const k=await derive(p,h.salt);try{return await unseal(k,from64(h.wrapped),'desk:'+h.id)}catch{throw Error('비밀번호가 맞지 않습니다. 다시 입력해 주세요.')}}
+const starKey=h=>'stars:'+h.id;
+async function getCipher(h,name){if(offline){const el=$('vault-'+name);if(!el)throw Error('해당 파일이 없습니다.');return from64(el.textContent.trim())}return read(h.id+':'+name)}
+function setWorking(b){working=b;for(const k of ['pick','enter','pwd','pwd2','guide','rebuild','showPass'])$(k).disabled=b;hide('meter',!b)}
+function status(f,what){$('progress').value=f;$('stage').textContent=what+' · '+Math.round(f*100)+'%'}
+function setPick(file){selectedZip=file;$('pickText').textContent=file?file.name:'기안문 ZIP 파일 선택';$('pick').title=file?file.name:'';$('chooseZip').value='';note('')}
+function showPass(v){$('pwd').type=$('pwd2').type=v?'text':'password';$('showPass').innerHTML=icon(v?'blind':'eye');$('showPass').setAttribute('aria-label',v?'비밀번호 숨기기':'비밀번호 표시')}
+function gate(){hide('boot');hide('app');hide('gate',false);$('loginForm').reset();showPass(false);setPick(null);
+ const isNew=!header;hide('zipRow',!isNew);hide('confirmRow',!isNew);hide('rebuild',isNew||offline);$('pwd2').required=isNew;
+ $('entryIcon').innerHTML=icon(isNew?'box':'lock');$('entryTitle').textContent=isNew?'내 자료실 만들기':'자료실 열기';
+ $('entrySub').textContent=isNew?'기안문과 붙임이 들어 있는 압축파일을 선택하고 이 브라우저에서 쓸 비밀번호를 정하세요.':offline?'자료실과 함께 받은 비밀번호를 입력하세요.':'이 브라우저에 저장한 자료실의 비밀번호를 입력하세요.';
+ $('pwLabel').textContent=isNew?'새 비밀번호':'비밀번호';$('pwd').placeholder=isNew?'10자 이상 입력하세요':'비밀번호를 입력하세요';$('enter').textContent=isNew?'자료실 만들기':'잠금 해제';
+ $('trustText').textContent=offline?'인터넷 연결 없이 열 수 있는 암호화 자료실입니다.':'파일은 이 브라우저에만 저장되며 서버로 전송되지 않습니다.';
+ setWorking(false);if(!isNew&&!flexible.matches)$('pwd').focus();
+}
+async function create(file,p){
+ status(.02,'기안문 정리 중');
+ const r=await readEduZip(file,n=>status(.02+n*.29,'기안문과 붙임 연결 중'));
+ const all=r.docs.flatMap(d=>d.files);
+ const id=Array.from(rand(16),b=>b.toString(16).padStart(2,'0')).join('');
+ const raw=rand(32),key=await importKey(raw),h=await wrap(raw,p,id);raw.fill(0);
+ let entries=[],textBudget=18*1024*1024;
+ const storage=n=>id+':'+n;
+ for(let n=0;n<all.length;n++){
+   const f=all[n],data=await r.read(f.i);
+   if(f.ext==='png'&&data[0]===208&&data[1]===207)f.mismatch=true;
+   if(!f.main&&['hwp','hwpx','xlsx'].includes(f.ext)&&textBudget>0){
+     const excerpt=await attachmentPreview(data,f.ext);
+     if(excerpt){f.excerpt=excerpt.slice(0,textBudget);textBudget-=f.excerpt.length}
+   }
+   entries.push([storage(f.i),await seal(key,data,storage(f.i))]);
+   if(n%6===0||n+1===all.length)status(.31+.63*(n+1)/all.length,'붙임 내용 검색 준비 및 암호화 중');
+ }
+ const index=await seal(key,enc.encode(JSON.stringify(r.docs)),storage('index'));
+ status(.95,'브라우저에 저장 중');
+ await write(s=>{const q=s.get('header');q.onsuccess=()=>{if(q.result){s.transaction.abort();return}try{for(const [k,b] of entries)s.put(b,k);s.put(index,storage('index'));s.put(h,'header')}catch{s.transaction.abort()}}});
+ entries.length=0;header=h;setPick(null);
+ return {key,records:r.docs,warnings:r.warnings};
+}
+async function unlock(p){const raw=await unwrap(header,p),key=await importKey(raw);raw.fill(0);
+ const plain=await unseal(key,await getCipher(header,'index'),header.id+':index');
+ return {key,records:JSON.parse(dec.decode(plain)),warnings:[]}}
+function norm(v){return (v||'').normalize('NFC').toLocaleLowerCase('ko-KR').replace(/\s+/g,'')}
+async function submit(ev){ev.preventDefault();if(working)return;
+ const pwd=$('pwd').value;if(!header){
+ if(!selectedZip)return note('등록할 기안문 ZIP 파일을 선택해 주세요.');
+ if(pwd.trim().length<10)return note('비밀번호를 10자 이상 입력해 주세요.');
+ if(pwd!==$('pwd2').value)return note('두 비밀번호가 일치하지 않습니다.')}
+ const wasNew=!header;
+ setWorking(true);note('');status(.01,wasNew?'자료 확인 중':'잠금 해제 중');
+ const turn=++epoch;
+ try{
+  const {key,records,warnings}=header?await unlock(pwd):await create(selectedZip,pwd);
+  const saved=db?await read(starKey(header)):null;
+  let marks=[];if(saved)try{marks=JSON.parse(dec.decode(await unseal(key,saved,starKey(header))))}catch{warnings.push('즐겨찾기 정보를 읽지 못했습니다.')}
+  if(turn!==epoch)return;
+  stars=new Set(marks);docs=records;for(const d of docs)prepareSearch(d);
+  active=key;expired=Date.now()+idleTime;mode='all';year='';clips=false;sortMode=0;
+  $('loginForm').reset();$('query').value='';hide('gate');hide('app',false);nav();refresh();status(1,'완료');
+  if(warnings.length)toast(warnings.slice(0,2).join(' '));else if(wasNew)toast('기안문 '+full(docs.length)+'건과 붙임 '+full(fileCount(docs))+'개를 등록했습니다.');
+ }catch(e){note(e.name==='QuotaExceededError'?'브라우저 저장 공간이 부족합니다. 용량을 확인해 주세요.':e.message||'자료실을 열지 못했습니다.');if(header&&!wasNew){$('pwd').value='';showPass(false)}}
+ finally{setWorking(false)}
+}
+function lock(){epoch++;terms=[];$('toast').textContent='';active=null;docs=[];stars.clear();chosen=null;filtered=[];dismiss();menu(false);$('app').classList.remove('reading');for(const id of ['reader','nav','list','listFoot','filters','label','counter'])$(id).replaceChildren();$('query').value='';for(const url of urls)dropUrl(url);hide('toast');gate()}
+function reset(){pop('이 브라우저의 자료실 초기화','<div class="help"><p>비밀번호는 복구할 수 없습니다. 원본 ZIP이 있으면 초기화한 뒤 새 비밀번호로 다시 등록할 수 있습니다.</p><p class="danger">이 브라우저에 등록한 자료와 즐겨찾기가 삭제됩니다. PC의 원본 ZIP은 그대로 남습니다.</p><label for="erase">계속하려면 ‘초기화’를 입력하세요.</label><input class="field" id="erase" autocomplete="off"><button class="primary" id="wipe" disabled>이 브라우저에서 지우기</button></div>');
+ $('erase').oninput=()=>{$('wipe').disabled=$('erase').value!=='초기화'};
+ $('wipe').onclick=async()=>{if($('erase').value!=='초기화')return;await write(s=>s.clear());channel?.postMessage('reset');location.reload()}}
+function options(){pop('자료실 설정','<div class="help"><h3>기안문 '+full(docs.length)+'건 · 붙임 '+full(fileCount(docs))+'개</h3><p>'+ (offline?'이 HTML에 암호화된 파일이 포함되어 있습니다.':'현재 기기의 브라우저에 암호화해 보관합니다. 다른 기기에서는 처음 한 번 원본 ZIP을 등록하세요.')+'</p><h3>업무 PC 자료</h3><p>2024년, 2025년, 2026년 폴더를 준비했습니다. 현재 기안문과 별도로 보관된 PC 자료는 없습니다.</p><button id="explain" class="minor">사용 방법 보기</button>'+(offline?'':'<button id="change" class="minor">비밀번호 변경</button><button id="reset" class="minor danger">자료실 초기화</button>')+'</div>');$('explain').onclick=help;
+ if(!offline){$('reset').onclick=reset;$('change').onclick=changePassword}}
+function changePassword(){pop('비밀번호 변경','<form id="changeForm" autocomplete="off"><label for="old">기존 비밀번호</label><input class="field" required type="password" id="old"><label for="newpw">새 비밀번호</label><input class="field" type="password" placeholder="10자 이상" required id="newpw" maxlength="160"><label for="newconfirm">새 비밀번호 확인</label><input class="field" type="password" required id="newconfirm" maxlength="160"><p class="error" id="pwerr"></p><button class="primary">변경하고 잠그기</button></form>');
+ $('changeForm').onsubmit=async e=>{e.preventDefault();const p=$('newpw').value,err=$('pwerr'),form=e.target;
+ if(p.trim().length<10||p!==$('newconfirm').value){err.textContent='10자 이상으로 같은 비밀번호를 두 번 입력하세요.';return}
+ form.querySelector('button').disabled=true;const token=epoch;
+ try{const h=await read('header'),r=await unwrap(h,$('old').value);const fresh=await wrap(r,p,h.id);r.fill(0);if(!active||epoch!==token)return;await write(s=>s.put(fresh,'header'));header=fresh;channel?.postMessage('reset');lock();toast('비밀번호를 변경했습니다.')}catch(ex){err.textContent=ex.message;form.querySelector('button').disabled=false}}}
+function fileCount(rows){return rows.reduce((v,d)=>v+d.files.length-1,0)}
+function menu(v){$('nav').classList.toggle('open',v);hide('shade',!v);$('navButton').setAttribute('aria-expanded',String(v))}
+function nav(){
+ const item=(id,title,sign,count)=>'<button data-mode="'+id+'" class="'+(id===mode?'picked':'')+'" aria-pressed="'+(mode===id)+'">'+sign+title+'<small>'+full(count)+'</small></button>';
+ $('nav').innerHTML='<section><h2>기안문</h2>'+item('all','전체 기안문',icon('box'),docs.length)+item('star','즐겨찾기',icon('star'),stars.size)+'</section>'+
+ '<section id="pcPart"><h2>'+icon('pc')+'업무 PC 자료</h2>'+pcYears.map(y=>item('pc'+y,y+'년',icon('folder'),0)).join('')+'</section>'+
+ '<section><h2>기안문 업무별 분류</h2>'+cats.map((c,i)=>item('cat'+i,c,'<i class="tint c'+i+'"></i>',docs.filter(d=>d.category===c).length)).join('')+'</section>'+
+ '<div id="navEnd"><button id="useGuide">'+icon('help')+'사용 방법</button></div>';
+ $('useGuide').onclick=()=>{menu(false);help()};
+}
+function setMode(m){mode=m;year='';clips=false;$('query').value='';$('app').classList.remove('reading');menu(false);nav();refresh()}
+const isPC=()=>mode.startsWith('pc'),fileId=d=>'제'+d.no+'호';
+const starButton=d=>'<button class="iconBtn star '+(stars.has(d.id)?'on':'')+'" aria-pressed="'+stars.has(d.id)+'" data-star="'+escapeText(d.id)+'" aria-label="즐겨찾기 '+(stars.has(d.id)?'해제':'추가')+'">'+icon('star')+'</button>';
+const blank=(sign,title,text,button='')=>'<div class="empty"><span>'+icon(sign)+'</span><b>'+title+'</b><p>'+text+'</p>'+button+'</div>';
+// Keep every field separate. Spaces inside a word are optional, and separate
+// search tokens can match different fields in the same document.
+let terms=[];
+function prepareSearch(d) {
+ const parts=[d.title,d.no,'제'+d.no+'호',d.year?d.year+'년':'',d.category,d.date,d.body];
+ for(const f of d.files)parts.push(f.name,f.excerpt);
+ d.words=parts.map(norm).join('\u0001');
+}
+function matches(text){return !!terms.length&&text&&terms.some(t=>norm(text).includes(t))}
+function positions(text,keys=terms,limit=500) {
+ if(!keys.length||!text)return [];
+ const compact=norm(text), spans=[];
+ for(const t of keys) {
+   let a=compact.indexOf(t),n=0;
+   while(a>=0&&n++<limit){spans.push([a,a+t.length]);a=compact.indexOf(t,a+t.length)}
+ }
+ if(!spans.length)return [];
+ spans.sort((a,b)=>a[0]-b[0]||b[1]-a[1]);
+ let map=[], merged=[];
+ for(let i=0;i<text.length;i++)if(!/\s/.test(text[i]))map.push(i);
+ for(const [a,b] of spans) {
+   const x=map[a],y=map[b-1];if(x==null||y==null)continue;
+   const prev=merged.at(-1);
+   if(prev&&prev[1]>x)prev[1]=Math.max(y+1,prev[1]);
+   else if(merged.length<limit)merged.push([x,y+1]);else break;
+ }
+ return merged;
+}
+function highlight(value){
+ const s=(value||'').normalize('NFC');let out='',last=0;
+ for(const [a,b] of positions(s)){
+  out+=escapeText(s.slice(last,a))+'<mark>'+escapeText(s.slice(a,b))+'</mark>';
+  last=b;
+ }
+ return out+escapeText(s.slice(last));
+}
+function resultContext(d){
+ if(!terms.length)return '';
+ const top=norm([d.title,fileId(d),d.category,d.year+'년'].join('\u0001'));
+ const missing=terms.filter(t=>!top.includes(t));
+ if(!missing.length)return '';
+ const fields=[['본문',d.body],...d.files.slice(1).map(f=>['붙임 파일명',f.name]),...d.files.slice(1).map(f=>['붙임 내용',f.excerpt])];
+ for(let [label,txt] of fields) {
+   if(!txt)continue;
+   const clean=txt.normalize('NFC').replace(/\s+/g,' '), loc=positions(clean,missing,1)[0];
+   if(!loc)continue;
+   const a=Math.max(0,loc[0]-14),b=Math.min(clean.length,loc[1]+30);
+   return '<span class="context"><b>'+label+'</b> '+(a?'…':'')+highlight(clean.slice(a,b))+(b<clean.length?'…':'')+'</span>';
+ }
+ return '';
+}
+function refresh(keep=false){
+ const pc=isPC(),q=$('query').value.trim();terms=[...new Set(q.split(/\s+/).map(norm).filter(Boolean))];
+ $('query').placeholder=pc?'검색하면 전체 기안문에서 찾습니다':'제목, 문서번호, 본문, 붙임 검색';
+ hide('clear',!q);hide('hint',!!q);
+ $('label').textContent=pc?mode.slice(2)+'년 업무 PC 자료':mode==='all'?(q?'검색 결과':'전체 기안문'):mode==='star'?'즐겨찾기':cats[Number(mode.slice(3))];
+ const order=['최신 연도순','이전 연도순','제목순'];
+ $('sort').innerHTML=icon('sort')+order[sortMode];$('sort').title='정렬 바꾸기';hide('sort',pc);
+ const years=[...new Set(docs.map(d=>d.year||'기타'))].sort();
+ $('filters').innerHTML=pc?'':['',...years].map(y=>'<button class="pill '+(year===y?'active':'')+'" data-y="'+escapeText(y)+'" aria-pressed="'+(year===y)+'">'+escapeText(y||'전체')+'</button>').join('')+'<button class="pill '+(clips?'active':'')+'" id="clipOnly" aria-pressed="'+clips+'">'+icon('paper')+'붙임 있음</button>';
+ if(!pc)$('clipOnly').onclick=()=>{clips=!clips;refresh()};
+ const data=pc?[]:docs.filter(d=>(mode==='all'||mode==='star'&&stars.has(d.id)||mode==='cat'+cats.indexOf(d.category))&&(!year||(d.year||'기타')===year)&&(!clips||d.files.length>1)&&terms.every(w=>d.words.includes(w)));
+ filtered=sortMode===0?data:sortMode===1?data.reverse():data.sort((a,b)=>a.title.localeCompare(b.title,'ko',{numeric:true}));
+ $('counter').textContent=full(data.length)+'건';
+ $('listFoot').innerHTML=pc?icon('folder')+'별도 보관함':icon('paper')+'붙임 '+full(fileCount(data))+'개 &nbsp; · &nbsp; 연도는 등록일이 없으면 자동 추정';
+ if(!keep)$('scroll').scrollTop=0;
+ $('list').innerHTML='';shown=0;
+ if(!data.length){chosen=null;
+  if(pc){$('list').innerHTML='<div class="pcEmpty">'+blank('folder',mode.slice(2)+'년 폴더가 비어 있습니다','이 연도에 등록된 업무 PC 파일이 없습니다.')+'</div>'}
+  else if(mode==='star'&&!stars.size)$('list').innerHTML=blank('star','즐겨찾기가 비어 있습니다','기안문 옆의 별을 누르면 여기에 모입니다.','<button class="minor" id="toAll">전체 기안문 보기</button>');
+  else $('list').innerHTML=blank('search','일치하는 기안문이 없습니다','검색어나 연도, 분류를 바꿔 보세요.','<button class="minor" id="toAll">필터 초기화</button>');
+  if($('toAll'))$('toAll').onclick=()=>setMode('all');
+  $('reader').innerHTML='<div class="empty">'+document.querySelector('.art').innerHTML+'<b>'+(pc?'업무 PC 자료':'업무서가')+'</b><p>'+(pc?'기안문과 분리된 연도별 보관함입니다.':'목록에서 기안문을 선택하세요.')+'</p></div>';return}
+ if(!keep||!data.some(d=>d.id===chosen))chosen=data[0].id;
+ renderRows();detail()
+}
+function renderRows(){const start=shown;shown=Math.min(filtered.length,shown+60);
+ $('list').insertAdjacentHTML('beforeend',filtered.slice(start,shown).map(d=>'<div class="row '+(d.id===chosen?'chosen':'')+'"><button class="rowMain" data-id="'+d.id+'"><span class="rowName">'+highlight(d.title)+'</span>'+resultContext(d)+'<span class="rowMeta"><span class="tint c'+cats.indexOf(d.category)+'"></span>'+highlight(d.category)+'<span class="sep">·</span>'+highlight(d.year?d.year+'년':'연도 미상')+'<span class="sep">·</span>'+highlight(fileId(d))+(d.files.length>1?icon('paper')+(d.files.length-1):'')+'</span></button>'+starButton(d)+'</div>').join(''))}
+function selectDoc(id,focus=false){chosen=id;document.querySelectorAll('.rowMain').forEach(b=>b.parentElement.classList.toggle('chosen',b.dataset.id===id));detail();
+ $('app').classList.add('reading');if(focus&&flexible.matches)$('reader').focus()}
+function detail(){
+ const d=filtered.find(a=>a.id===chosen);if(!d)return;
+ const fs=d.files,attachments=fs.slice(1);
+ const row=f=>'<div class="fileRow"><button class="fileMain" data-view="'+f.i+'"><span class="ext e'+f.ext+'">'+(f.ext.toUpperCase()||'파일')+'</span><span><b>'+highlight(f.name)+'</b><small>'+sizeOf(f.size)+(matches(f.excerpt)?' · <strong class="found">붙임 내용 일치</strong>':'')+(f.mismatch?' · 원본 확장자 확인 필요':['ozd','xlsb'].includes(f.ext)?' · 전용 프로그램에서 열기':' · 미리보기')+'</small></span></button><button class="iconBtn" aria-label="'+escapeText(f.name)+' 다운로드" title="원본 다운로드" data-download="'+f.i+'">'+icon('download')+'</button></div>';
+ $('reader').innerHTML='<div class="dHead"><button class="iconBtn" id="mobileBack" aria-label="목록 보기">'+icon('back')+'</button><span class="tag"><i class="tint c'+cats.indexOf(d.category)+'"></i>'+d.category+'</span><span class="spacer"></span>'+starButton(d)+'<button class="minor" data-download="'+fs[0].i+'">'+icon('download')+'기안문 저장</button></div>'+
+ '<div class="dScroll"><h2>'+highlight(d.title)+'</h2><div class="dInfo"><span>'+(d.date|| (d.year?d.year+'년 (추정)':'연도 미상'))+'</span><span>문서번호 '+fileId(d)+'</span><span>'+fs[0].ext.toUpperCase()+'</span></div>'+
+ '<div class="attachHead"><h3>붙임 파일<strong>'+attachments.length+'</strong></h3></div>'+
+ (attachments.length?'<div class="fileBox">'+attachments.map(row).join('')+'</div>':'<p class="note">등록된 붙임 파일이 없습니다.</p>')+
+ '<div class="attachHead"><h3>기안문 본문</h3>'+(d.body?'<button class="plain" id="copy">'+icon('copy')+'본문 복사</button>':'')+'</div>'+
+ '<div class="paper">'+(d.body?highlight(d.body):'표시할 본문이 없습니다. 기안문 원본을 확인하세요.')+'</div></div>';
+ $('mobileBack').onclick=back;
+ if($('copy'))$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(d.body);toast('본문을 복사했습니다.')}catch{const r=document.createRange();r.selectNodeContents(document.querySelector('.paper'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('선택한 본문을 복사해 주세요.')}};
+}
+function back(){$('app').classList.remove('reading');document.querySelector('.row.chosen .rowMain')?.focus({preventScroll:true})}
+let pendingSave=Promise.resolve();
+function toggleStar(id){
+ if(stars.has(id))stars.delete(id);else stars.add(id);
+ const k=active,h=header,all=JSON.stringify([...stars]);
+ if(db)pendingSave=pendingSave.then(async()=>{let b=await seal(k,enc.encode(all),starKey(h));if(k===active||active===null)await write(s=>s.put(b,starKey(h)))}).catch(()=>toast('이 브라우저에서 즐겨찾기를 저장할 수 없습니다.'));
+ else toast('즐겨찾기는 이 창을 닫을 때까지 유지됩니다.');
+ nav();if(mode==='star'){if(!stars.size)back();refresh(true)}
+ else document.querySelectorAll('[data-star]').forEach(b=>{if(b.dataset.star===id){b.classList.toggle('on',stars.has(id));b.setAttribute('aria-pressed',String(stars.has(id)));b.setAttribute('aria-label',stars.has(id)?'즐겨찾기 해제':'즐겨찾기 추가')}})
+}
+function getFile(id){const d=docs.find(d=>d.id===chosen);return d?.files.find(f=>f.i===+id)}
+async function dataFor(f){const k=active;const data=await unseal(k,await getCipher(header,f.i),header.id+':'+f.i);if(!k||active!==k||data.byteLength!==f.size)throw Error('파일을 불러올 수 없습니다.');return data}
+async function download(id){
+ const f=getFile(id),d=docs.find(d=>d.id===chosen);if(!f||!d||!active)return;
+ if(!['odt','hwp','hwpx','xlsx','ozd','jpg','png','jpeg','xlsb','pdf'].includes(f.ext))return toast('이 형식은 내려받기를 지원하지 않습니다.');
+ try{const data=await dataFor(f);const u=makeUrl(data,'application/octet-stream'),a=document.createElement('a');
+ a.href=u;a.download=('['+(d.year?d.year+'-':'')+d.no+'] '+f.name).replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');document.body.append(a);a.click();a.remove();setTimeout(()=>dropUrl(u),45000)}
+ catch{if(active)toast('파일을 열 수 없습니다. 원본 자료를 확인해 주세요.')}}
+async function preview(id){
+ const f=getFile(id);if(!f||!active)return;
+ const token=pop(f.name,'<p class="note">'+escapeText(f.ext.toUpperCase())+' &nbsp; · &nbsp; '+sizeOf(f.size)+'</p><div id="sample"><p class="note">파일을 열고 있습니다.</p></div><div class="dialogActions"><button class="minor" id="getFile">'+icon('download')+'원본 다운로드</button></div>',true);
+ $('getFile').onclick=()=>download(id);
+ try{const data=await dataFor(f);if(token!==popupId)return;
+ const view=$('sample'),ext=f.ext;
+ if((ext==='png'&&data[0]===137&&data[1]===80)||(['jpg','jpeg'].includes(ext)&&data[0]===255&&data[1]===216)){
+   const img=new Image();img.className='previewImage';img.alt='붙임 이미지';previewUrl=makeUrl(data,ext==='png'?'image/png':'image/jpeg');img.src=previewUrl;view.replaceChildren(img);return}
+ if(ext==='pdf'&&dec.decode(data.slice(0,5))==='%PDF-'){
+   const frame=document.createElement('iframe');frame.title='PDF 미리보기';previewUrl=makeUrl(data,'application/pdf');frame.src=previewUrl;view.replaceChildren(frame);return}
+ let text='';const mismatch=ext==='png'&&data[0]===208&&data[1]===207;
+ if(['hwp','hwpx','xlsx'].includes(ext)||mismatch)text=f.excerpt||await attachmentPreview(data,mismatch?'hwp':ext);
+ if(token!==popupId||!active)return;
+ view.innerHTML='';
+ const desc=document.createElement('p');desc.className='note';desc.textContent=mismatch?'파일 이름은 PNG이지만 실제로는 한글 문서입니다. 같은 번호의 HWP 파일을 이용하세요.':text?'내용을 확인하기 위한 텍스트 미리보기입니다. 서식과 전체 내용은 원본에서 확인하세요.':ext==='ozd'?'OZD 전자서식입니다. 원본을 저장한 후 기관의 전용 뷰어에서 열어 주세요.':ext==='xlsb'?'엑셀 바이너리 문서입니다. 원본을 저장한 후 엑셀에서 열어 주세요.':'텍스트를 불러올 수 없습니다. 원본을 저장해 확인하세요.';view.append(desc);
+ if(text){const pre=document.createElement('pre');pre.className='preview';pre.innerHTML=highlight(text);view.append(pre);pre.querySelector('mark')?.scrollIntoView({block:'center'})}
+ }catch{if(token===popupId)$('sample').textContent='미리보기를 열지 못했습니다. 원본을 확인해 주세요.'}}
+$('loginForm').onsubmit=submit;
+$('pick').onclick=()=>$('chooseZip').click();
+$('chooseZip').onchange=e=>{const file=e.target.files[0];if(file)setPick(file)};
+$('pick').ondragover=e=>{e.preventDefault();$('pick').classList.add('dragging')};
+$('pick').ondragleave=()=>$('pick').classList.remove('dragging');
+$('pick').ondrop=e=>{e.preventDefault();$('pick').classList.remove('dragging');if(e.dataTransfer.files.length===1&&!working)setPick(e.dataTransfer.files[0])};
+$('showPass').onclick=()=>showPass($('pwd').type==='password');
+$('guide').onclick=help;$('rebuild').onclick=reset;
+$('closeDialog').onclick=dismiss;
+$('modal').oncancel=e=>{e.preventDefault();dismiss()};
+$('modal').onclick=e=>{if(e.target!==$('modal'))return;const b=e.target.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dismiss()};
+$('options').onclick=options;
+$('lockBtn').onclick=()=>{lock();channel?.postMessage('lock')};
+$('navButton').onclick=()=>menu(!$('nav').classList.contains('open'));$('shade').onclick=()=>menu(false);
+$('nav').onclick=e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)};
+$('app').addEventListener('click',e=>{if(!active)return;const t=e.target.closest('button');if(!t)return;const v=t.dataset;
+ if(v.star)toggleStar(v.star);else if(v.id)selectDoc(v.id,true);else if(v.download)download(v.download);else if(v.view)preview(v.view);else if(v.y!==undefined){year=v.y;refresh()}});
+$('query').oninput=()=>{if(isPC()){mode='all';nav()}refresh()};
+$('clear').onclick=()=>{$('query').value='';refresh();$('query').focus()};
+$('sort').onclick=()=>{sortMode=(sortMode+1)%3;refresh()};
+$('scroll').onscroll=()=>{const s=$('scroll');if(s.scrollHeight-s.scrollTop-s.clientHeight<530&&shown<filtered.length)renderRows()};
+document.addEventListener('keydown',e=>{if(!active||$('modal').open||e.isComposing)return;
+ if(e.key==='Escape'){if($('nav').classList.contains('open'))menu(false);else if(flexible.matches&&$('app').classList.contains('reading'))back();else if($('query').value)$('clear').click();return}
+ if(e.target.tagName==='INPUT')return;
+ if(e.key==='/'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();back();$('query').focus()}
+ if(!flexible.matches&&['ArrowDown','ArrowUp'].includes(e.key)&&filtered.length&&!e.target.closest('#reader,aside')){e.preventDefault();const idx=Math.max(0,Math.min(filtered.length-1,filtered.findIndex(d=>d.id===chosen)+(e.key==='ArrowDown'?1:-1)));if(idx>=shown)renderRows();selectDoc(filtered[idx].id);document.querySelector('.row.chosen')?.scrollIntoView({block:'nearest'})}});
+function tick(){if(active&&Date.now()>expired)lock()}
+for(const type of ['pointerdown','keydown','wheel','touchstart'])document.addEventListener(type,()=>{tick();if(active)expired=Date.now()+idleTime},{capture:true,passive:true});
+setInterval(tick,12000);document.addEventListener('visibilitychange',tick);window.addEventListener('pageshow',tick);
+window.addEventListener('pagehide',()=>{if(active)lock()});
+window.addEventListener('resize',()=>{if(innerWidth>980)menu(false)});
+(async()=>{try{
+ if(self!==top)throw Error('새 탭에서 업무서가를 열어 주세요.');
+ if(!crypto?.subtle)throw Error('최신 Edge 또는 Chrome에서 보안 연결로 열어 주세요.');
+ if(offline){header=JSON.parse(bin.textContent);try{db=await openDB()}catch{}}
+ else {db=await openDB();header=await read('header')}
+ try{channel=new BroadcastChannel(offline?'ptb-local-'+header.id:'ptb-desk-v1');channel.onmessage=e=>{if(e.data==='lock'&&active)lock();if(e.data==='reset')location.reload()}}catch{}
+ gate()
+}catch(e){$('boot').textContent=e.name==='Error'?e.message:'브라우저 저장 공간을 사용할 수 없습니다. Edge 또는 Chrome의 일반 창에서 열어 주세요.'}})()
+})();
+</script>
+</body>
+</html>
