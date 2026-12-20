@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Q4qFBviVLKnPcsaMCD4uxTP/fKPkjV4r8e3xLF28/+U='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; frame-src blob:; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S9b/u9W0iPu3pCBolYjWsOTt3+6SRnnXrvpxrGt6FBM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; frame-src blob:; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#f7f9f8">
@@ -192,6 +192,20 @@ iframe{display:block;border:none;width:100%;height:58dvh}
 .context b,.fileMain .found{font-size:.8rem;color:#086659;font-weight:700}
 .context b{margin-right:3px;border-radius:5px;padding:2px 5px;background:#dcefe7}
 mark{color:#443613;background:#ffe3a4;box-decoration-break:clone}
+
+#choices .sub{font-size:1rem}
+#chooseAgain{display:block;margin-bottom:18px}
+.pathChoice{display:flex;width:100%;align-items:center;justify-content:flex-start;gap:16px;text-decoration:none;background:white;border-radius:14px;border:1px solid #cddcd5;text-align:left;padding:21px 17px;line-height:1.45;color:#28483f;margin-top:14px;min-height:94px}
+.pathChoice:hover{background:#f0f8f4;border-color:#51897c}
+.pathChoice.remote{color:white;background:#075c51;border-color:#075c51}
+.pathChoice.remote:hover{background:#06473f}
+.pathChoice .ic{flex:none;width:26px;height:26px}
+.pathChoice small{display:block;color:#49675e;font-size:.89rem;margin-top:5px;word-break:keep-all;letter-spacing:-.03em}
+.pathChoice strong{display:block;font-size:1.11rem;letter-spacing:-.045em}
+.remote small{color:#ceeee5}
+#choices .notice{margin-top:24px;padding-top:18px;border-top:1px solid var(--line);color:#5d716a;font-size:.9rem;line-height:1.7;word-break:keep-all}
+#choices .pathChoice:focus-visible{outline:3px solid #269a88;outline-offset:3px}
+@media(max-width:725px){.pathChoice{padding:15px 13px;gap:12px;margin-top:12px}.pathChoice strong{font-size:1.02rem}#choices .sub{font-size:.93rem;margin-bottom:19px}#choices .notice{margin-top:19px;padding-top:16px}}
 </style>
 </head>
 <body>
@@ -322,7 +336,17 @@ mark{color:#443613;background:#ffe3a4;box-decoration-break:clone}
 </div>
     </div>
     <div class="login">
-      <div class="entryBlock">
+      <section class="entryBlock" id="choices" hidden>
+ <span class="badge"><svg class="ic"><use href="#lock"/></svg></span>
+ <h2>내 자료실 열기</h2>
+ <p class="sub">다른 PC와 휴대폰에서도 보려면 기기 연동 자료실을 선택하세요.</p>
+ <a class="pathChoice remote" href="https://bookdesk-kr-7h24.navycarp20.chatgpt.site/" referrerpolicy="no-referrer" rel="noreferrer noopener">
+ <svg class="ic"><path d="M6 18a5 5 0 0 1-1-9.9A7 7 0 0 1 18.5 9a4.5 4.5 0 0 1 0 9H6Zm6-5v7m-3-4 3-3 3 3"/></svg>
+ <span><strong>PC · 휴대폰 연동</strong><small>내 계정에 한 번 등록하고 여러 기기에서 열기</small></span>
+ </a>
+ <button class="pathChoice" id="onlyHere"><svg class="ic"><use href="#pc"/></svg><span><strong>이 브라우저에서만 사용</strong><small id="localInfo">자료를 현재 기기에만 보관</small></span></button>
+ <p class="notice">두 자료실은 서로 분리되어 있습니다. 이 브라우저에 저장한 자료는 자동으로 옮겨지지 않습니다.</p>
+ </section><div class="entryBlock" id="localOnly" hidden><button class="plain" id="chooseAgain">자료실 다시 선택</button>
         <span id="entryIcon" class="badge"><svg class="ic"><use href="#lock"/></svg></span>
         <h2 id="entryTitle">자료실 열기</h2>
         <p id="entrySub" class="sub"></p>
@@ -903,13 +927,20 @@ async function wrap(keyBytes,p,id){const salt=to64(rand(16)),sealed=await seal(a
 async function unwrap(h,p){const k=await derive(p,h.salt);try{return await unseal(k,from64(h.wrapped),'desk:'+h.id)}catch{throw Error('비밀번호가 맞지 않습니다. 다시 입력해 주세요.')}}
 const starKey=h=>'stars:'+h.id;
 async function getCipher(h,name){if(offline){const el=$('vault-'+name);if(!el)throw Error('해당 파일이 없습니다.');return from64(el.textContent.trim())}return read(h.id+':'+name)}
-function setWorking(b){working=b;for(const k of ['pick','enter','pwd','pwd2','guide','rebuild','showPass'])$(k).disabled=b;hide('meter',!b)}
+function setWorking(b){working=b;for(const k of ['chooseAgain','pick','enter','pwd','pwd2','guide','rebuild','showPass'])$(k).disabled=b;hide('meter',!b)}
 function status(f,what){$('progress').value=f;$('stage').textContent=what+' · '+Math.round(f*100)+'%'}
 function setPick(file){selectedZip=file;$('pickText').textContent=file?file.name:'기안문 ZIP 파일 선택';$('pick').title=file?file.name:'';$('chooseZip').value='';note('')}
 function showPass(v){$('pwd').type=$('pwd2').type=v?'text':'password';$('showPass').innerHTML=icon(v?'blind':'eye');$('showPass').setAttribute('aria-label',v?'비밀번호 숨기기':'비밀번호 표시')}
-function gate(){hide('boot');hide('app');hide('gate',false);$('loginForm').reset();showPass(false);setPick(null);
+function selectStorage() {
+ hide('boot');hide('gate',false);hide('choices',false);hide('localOnly');setPick(null);showPass(false);$('loginForm').reset();note('');
+ $('trustText').textContent='기기 연동 자료실은 본인 계정으로 로그인해야 열립니다.';
+ if(header)$('localInfo').textContent='이 브라우저에 저장한 기존 자료실 열기';
+}
+$('onlyHere').onclick=()=>{if(!db)return;gate()};
+$('chooseAgain').onclick=()=>{if(!working)selectStorage()};
+function gate(){hide('choices');hide('localOnly',false);hide('boot');hide('app');hide('gate',false);$('loginForm').reset();showPass(false);setPick(null);
  const isNew=!header;hide('zipRow',!isNew);hide('confirmRow',!isNew);hide('rebuild',isNew||offline);$('pwd2').required=isNew;
- $('entryIcon').innerHTML=icon(isNew?'box':'lock');$('entryTitle').textContent=isNew?'내 자료실 만들기':'자료실 열기';
+ hide('entryIcon');$('entryTitle').textContent=isNew?'이 브라우저에 등록':'이 브라우저에서 열기';
  $('entrySub').textContent=isNew?'기안문과 붙임이 들어 있는 압축파일을 선택하고 이 브라우저에서 쓸 비밀번호를 정하세요.':offline?'자료실과 함께 받은 비밀번호를 입력하세요.':'이 브라우저에 저장한 자료실의 비밀번호를 입력하세요.';
  $('pwLabel').textContent=isNew?'새 비밀번호':'비밀번호';$('pwd').placeholder=isNew?'10자 이상 입력하세요':'비밀번호를 입력하세요';$('enter').textContent=isNew?'자료실 만들기':'잠금 해제';
  $('trustText').textContent=offline?'인터넷 연결 없이 열 수 있는 암호화 자료실입니다.':'파일은 이 브라우저에만 저장되며 서버로 전송되지 않습니다.';
@@ -1153,8 +1184,8 @@ window.addEventListener('resize',()=>{if(innerWidth>980)menu(false)});
  if(offline){header=JSON.parse(bin.textContent);try{db=await openDB()}catch{}}
  else {db=await openDB();header=await read('header')}
  try{channel=new BroadcastChannel(offline?'ptb-local-'+header.id:'ptb-desk-v1');channel.onmessage=e=>{if(e.data==='lock'&&active)lock();if(e.data==='reset')location.reload()}}catch{}
- gate()
-}catch(e){$('boot').textContent=e.name==='Error'?e.message:'브라우저 저장 공간을 사용할 수 없습니다. Edge 또는 Chrome의 일반 창에서 열어 주세요.'}})()
+ selectStorage()
+}catch(e){if(self!==top){$('boot').textContent='새 탭에서 업무서가를 열어 주세요.';return}selectStorage();$('onlyHere').disabled=true;$('localInfo').textContent='이 기기에서는 브라우저 저장 공간을 사용할 수 없습니다.'}})()
 })();
 </script>
 </body>
