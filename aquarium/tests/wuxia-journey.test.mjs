@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {readJourney, saveJourney, resetJourney, visitPlace, JOURNEY_KEY} from '../js/journey.js';
+import {readJourney, saveJourney, resetJourney, visitPlace, JOURNEY_KEY, recoverJourneyUnlocks} from '../js/journey.js';
 import {PLACES, nextPlace, placeIcon, replayPlaces} from '../js/places.js';
 import {CLUE_PUZZLES} from '../js/clue-puzzles.js';
 import {previousScene} from '../js/navigation.js';
@@ -25,7 +25,7 @@ test('existing airport journeys unlock the bookshop as their next place',()=>{
   assert.notEqual(placeIcon('airport'),placeIcon('wuxia'));
   assert.deepEqual(previousScene('stage','wuxia'),{screen:'result',place:'airport'});
   assert.equal(nextPlace('wuxia'),'relay');
-  assert.equal(PLACES.length,32);
+  assert.equal(PLACES.length,36);
   assert.equal(PLACES[30].kdc,900);
   assert.deepEqual(previousScene('stage','relay'),{screen:'result',place:'wuxia'});
   assert.match(placeIcon('relay'),/<circle/);
@@ -64,31 +64,59 @@ test('the relay ride keeps its fourth area, delivery and reward records',()=>{
   assert.equal(storage.getItem('relay_trial_'+JOURNEY_KEY),'null');
 });
 
-test('illusion follows the relay and only appears in replay after the first visit',()=>{
+test('after the relay, each candidate unlocks in order with a separate puzzle, result and trial slot',()=>{
   const storage=memoryStorage();
   saveJourney(storage,visitPlace(null,'relay','doyun','백호'));
-  const before=readJourney(storage);
-  assert.equal(replayPlaces(before).at(-1).id,'relay');
-  assert.equal(nextPlace('relay'),'illusion');
-  assert.equal(PLACES[31].name,'착시체험관');
-  assert.equal(PLACES[31].kdc,100);
-  assert.match(placeIcon('illusion'),/<circle/);
-  assert.notEqual(placeIcon('illusion'),placeIcon('relay'));
-  assert.equal(nextPlace('illusion'),null);
-  assert.deepEqual(previousScene('stage','illusion'),{screen:'result',place:'relay'});
-  assert.equal(CLUE_PUZZLES.illusion.answer,'모래시계');
-  const journey=visitPlace(before,'illusion');
-  Object.assign(journey.illusion,{phase:'result',room:2,flashes:1,hintsSeen:1,
-    clues:[1,3,7],clueSources:[1,2,3],elapsed:117,survived:true});
-  saveJourney(storage,journey);
-  const restored=readJourney(storage);
-  assert.equal(restored.stage,'illusion');
-  assert.equal(restored.unlockedThrough,'illusion');
-  assert.deepEqual(restored.illusion,{...journey.illusion,clueRule:'count-v1'});
-  assert.equal(replayPlaces(visitPlace(restored,'relay')).at(-1).id,'illusion');
-  storage.setItem('illusion_trial_'+JOURNEY_KEY,JSON.stringify(restored));
+  let before=readJourney(storage);
+  const entries=[
+    ['bumper','놀이공원',600,'회전목마'],
+    ['crane','공사장',500,'굴착기'],
+    ['fishing','낚시터',600,'물총새'],
+    ['ice','아이스링크',600,'눈사람'],
+    ['mine','광산',500,'박쥐'],
+  ];
+  for(const [i,[id,name,kdc,answer]] of entries.entries()){
+    const prev=before.stage;
+    assert.equal(replayPlaces(before).at(-1).id,prev);
+    assert.equal(nextPlace(prev),id);
+    assert.equal(PLACES[31+i].name,name);
+    assert.equal(PLACES[31+i].kdc,kdc);
+    assert.match(placeIcon(id),/<circle/);
+    assert.notEqual(placeIcon(id),placeIcon(prev));
+    assert.deepEqual(previousScene('stage',id),{screen:'result',place:prev});
+    assert.equal(CLUE_PUZZLES[id].answer,answer);
+    const journey=visitPlace(before,id);
+    Object.assign(journey[id],{phase:'result',room:id==='mine'?2:0,...(['crane','fishing'].includes(id)?{spent:4}:{}),flashes:1,hintsSeen:1,
+      clues:[1,3,7],clueSources:[1,2,3],elapsed:45,survived:true});
+    saveJourney(storage,journey);
+    const restored=readJourney(storage);
+    assert.equal(restored.stage,id);
+    assert.equal(restored.unlockedThrough,id);
+    assert.deepEqual(restored[id],{...journey[id],clueRule:'count-v1'});
+    assert.equal(replayPlaces(visitPlace(restored,'relay')).at(-1).id,id);
+    storage.setItem(id+'_trial_'+JOURNEY_KEY,JSON.stringify(restored));
+    before=restored;
+  }
+  assert.equal(nextPlace('mine'),null);
   resetJourney(storage);
-  assert.equal(storage.getItem('illusion_trial_'+JOURNEY_KEY),'null');
+  for(const [id] of entries)assert.equal(storage.getItem(id+'_trial_'+JOURNEY_KEY),'null');
+});
+
+test('an old final illusion puzzle opens the park from scratch and preserves relay clues',()=>{
+ const storage=memoryStorage();
+ const data={character:'haru',stage:'illusion',unlockedThrough:'illusion',phase:'result',
+   relay:{phase:'result',clues:[1,3],survived:true},illusion:{phase:'result',clues:[1,3,7]}};
+ storage.setItem(JOURNEY_KEY,JSON.stringify(data));
+ const journey=readJourney(storage);
+ assert.equal(journey.stage,'bumper');
+ assert.equal(journey.unlockedThrough,'bumper');
+ assert.deepEqual(journey.relay.clues,[1,3]);
+ assert.deepEqual(journey.bumper.clues,[]);
+ assert.equal(journey.bumper.phase,'title');
+ assert.equal(journey.illusion,undefined);
+ storage.setItem('illusion_trial_'+JOURNEY_KEY,JSON.stringify(data));
+ resetJourney(storage);
+ assert.equal(storage.getItem('illusion_trial_'+JOURNEY_KEY),'null');
 });
 
 for(const route of ['rescue','chase']){
@@ -191,4 +219,21 @@ test('partial or invalid v353 endings cannot create a winning result; existing r
     assert.equal(result.phase,'result');
     assert.equal(Object.hasOwn(result,'endingAge'),false);
   }
+});
+
+test('a direct comparison must not unlock places or contribute points to the regular game',async()=>{
+ const {ExpeditionScores,SCORE_KEY}=await import('../js/expedition-score.js');
+ const db=memoryStorage(),run=visitPlace(null,'relay','doyun','백호');
+ saveJourney(db,run);
+ const trial=visitPlace(null,'mine','doyun','백호');
+ Object.assign(trial.mine,{phase:'result',clues:[1,3,7],hintsSeen:1});
+ db.setItem('mine_trial_'+JOURNEY_KEY,JSON.stringify(trial));
+ db.setItem(SCORE_KEY,JSON.stringify({version:1,stages:{illusion:{played:true,game:6,hints:2}}}));
+ const scores=new ExpeditionScores(db);
+ scores.importJourneys(db);
+ assert.equal(scores.get('mine').played,false);
+ assert.equal(scores.get('mine').hints,0);
+ assert.equal(recoverJourneyUnlocks(db,run).unlockedThrough,'relay');
+ scores.finish('relay',3);
+ assert.equal(JSON.parse(db.getItem(SCORE_KEY)).stages.illusion.game,6);
 });

@@ -62,11 +62,6 @@ export function startUsage(source){
    const miss=g.stations?.filter(s=>s.missed).length||0;
    if(miss>run.miss){add('relay','miss',miss-run.miss);run.miss=miss;}
   }
-  if(run.place==='illusion'){
-   if(run.step!==g.stepIndex){run.step=g.stepIndex;add('reach',String(run.step+1));}
-   if(g.fallLeft&&!run.falling)add('fall',String(g.stepIndex+1));
-   run.falling=!!g.fallLeft;
-  }
   if(run.place==='airport'){
    if(run.credits>g.credits){
     add('air','credit',run.credits-g.credits);
@@ -108,7 +103,6 @@ export function startUsage(source){
   }
   if(kind==='quit'){
    add('quit',r.pair);
-   if(r.place==='illusion')add('stop',String(game.stepIndex+1));
   }else{
    add('end',r.pair);add('score',r.pair+'.'+earned);add('heroEarn',r.role,earned);add('heroDone',r.role);
    if(kind==='fail')add('fail',r.pair);
@@ -141,7 +135,6 @@ export function startUsage(source){
   if(e.type==='cinemaAnswer')add(e.correct?'filmOK':'filmMiss',g.film.id);
   if(e.type==='mathMiss')add('mathMiss',g.problem.id);
   if(e.type==='card'&&place==='math')add('mathOK',g.problem.id);
-  if(e.type==='card'&&place==='illusion')add('pass',String(g.stepIndex+1));
   if((e.type==='card'||e.type==='airport-handback')&&place==='airport'){add('airOK',g.record.id);add('air','handed');}
  }
  function item(){

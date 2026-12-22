@@ -1,4 +1,4 @@
-const retiredPlaces=new Set(['science','conservation','garden','market','palace']);
+const retiredPlaces=new Set(['science','conservation','garden','market','palace','illusion']);
 export const isRetiredPlace=id=>retiredPlaces.has(id);
 const withdrawnResearchPlaces=new Set(['excavation','cartography']);
 export const isWithdrawnResearchPlace=id=>withdrawnResearchPlaces.has(id);
@@ -6,6 +6,13 @@ export const isWithdrawnResearchPlace=id=>withdrawnResearchPlaces.has(id);
 // Resume at the last available place when a save points to a retired one.
 export function withoutRetiredPlaces(data){
  if(!data||typeof data!=='object'||Array.isArray(data))return data;
+ if(data.illusion||data.stage==='illusion'||data.unlockedThrough==='illusion'){
+  data={...data};
+  if(data.stage==='illusion'){data.stage='bumper';data.phase='briefing';}
+  if(!data.unlockedThrough||data.unlockedThrough==='illusion')data.unlockedThrough='bumper';
+  data.bumper??={phase:'title',clues:[]};
+  delete data.illusion;
+ }
  // Place 31 changed games. Keep the unlock but start the courier with fresh rewards.
  if(data.stage==='palace'||data.unlockedThrough==='palace'||data.palace){
   data={...data};

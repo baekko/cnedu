@@ -1,4 +1,4 @@
-import {render,sections,initial,workbook,dayText} from './reports.js?v369';
+import {render,sections,initial,workbook,dayText} from './reports.js?v370';
 import {saveBook} from './xlsx.js?v369';
 const $=s=>document.querySelector(s), api='https://aquarium-challenge-records.navycarp20.chatgpt.site/api/manager';
 const paths={

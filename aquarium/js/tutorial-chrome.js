@@ -1,4 +1,4 @@
-import {ILLUSION} from './illusion-core.js';
+import {candidate,candidates,meter,canItem} from './candidate-list.js';
 import {RELAY} from './relay-core.js';
 import {WUXIA,WUXIA_CHAPTERS} from './wuxia-core.js';
 import {createWuxiaPad,syncWuxiaPad} from './wuxia-controls.js';
@@ -36,7 +36,7 @@ export class TutorialChrome{
   }
   this.dock.append(actions);
   this.nodes=[this.header,this.hud,this.dock];root.append(...this.nodes);root.style.setProperty('--demo-scene-height',place==='aquarium'?'536px':'500px');this.height=70+(place==='aquarium'?536:500)+138;
-  if(place==='illusion')this.find('flash-button').querySelector('svg').outerHTML=icon('illusionFreeze');
+  if(candidate(place))this.find('flash-button').querySelector('svg').outerHTML=icon(candidates[place].symbol);
   if(place==='wuxia'){
    this.intro=copy(source.querySelector('#wuxia-intro'));
    this.nodes.push(this.intro);root.append(this.intro);
@@ -49,16 +49,15 @@ export class TutorialChrome{
  fit(){const host=this.root.parentElement;const scale=Math.min(Math.max(1,host.clientWidth-88)/390,host.clientHeight/this.height);this.root.style.transform=`translate(-50%,-50%) scale(${scale})`;}
  render(){const {lesson:t,place,source}=this,g=t.game;this.finishing?.render(g);
   if(this.exchange){for(const id of ['ex-year','ex-capital','ex-round','ex-next','ex-previous','ex-double','ex-special']){const src=source.querySelector('#'+id),dst=this.find(id);dst.innerHTML=src.innerHTML;dst.disabled=src.disabled;}}
-  else if(place==='illusion'){
-   const seconds=Math.ceil(g.remaining);
-   this.text('time-value',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));
-   this.find('time-fill').style.transform='scaleX('+(g.remaining/ILLUSION.duration)+')';
-   this.find('time-value').closest('.timer').classList.toggle('urgent',seconds<=10);
-   this.text('history-era',ILLUSION.rooms[g.room]+' '+(g.section+1)+'/3');
+  else if(candidate(place)){
+   const m=meter(place,g);
+   this.text('time-value',m.value);
+   this.find('time-fill').style.transform='scaleX('+m.fraction+')';
+   this.find('time-value').closest('.timer').classList.toggle('urgent',m.urgent);
+   this.text('history-era',g.statusText);
    this.text('clue-value',g.banked.size);
    this.text('flash-value',g.flashes);
-   this.find('flash-button').disabled=!g.canFreeze;
-   for(const id of DEMO_ACTIONS[place])this.find(id).disabled=!g.canRotate;
+   this.find('flash-button').disabled=!canItem(place,g);
    for(const button of this.dock.querySelectorAll('.dir'))button.disabled=!g.canMove;
   }
   else if(place==='relay'){

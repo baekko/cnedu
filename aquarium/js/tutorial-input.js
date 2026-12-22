@@ -1,17 +1,18 @@
+import {candidate,candidateIds} from './candidate-list.js';
 // Observe only the demonstration's own game. The player's inputs and save are untouched.
-export const DEMO_ACTIONS={illusion:['illusion-left','illusion-right'],relay:['relay-jump','relay-duck'],wuxia:['field-act'],airport:['field-act'],math:[],hospital:[],postal:['postal-map-button','postal-deliver'],pursuit:['field-act'],memory:['field-act'],cinema:['field-act'],gym:[],cityhall:['cityhall-act'],datacenter:['field-act'],photo:['field-act'],observatory:['field-act'],monastery:['monastery-balance'],detective:['detective-hide','detective-act'],aquarium:[],museum:['jump-button','shoot-button'],history:['interact-button','hammer-button'],exchange:['ex-next','ex-previous'],temple:['interact-button'],robot:['work-button'],space:['brake-button'],writer:['writer-jump','writer-act'],language:['language-jump','language-act'],newspaper:['newspaper-act'],dessert:['dessert-act'],dream:['dream-jump','dream-act'],literature:['literature-act'],zoo:['zoo-act'],ai:['ai-original','ai-act']};
+export const DEMO_ACTIONS={...Object.fromEntries(candidateIds.map(id=>[id,['candidate-a','candidate-b']])),relay:['relay-jump','relay-duck'],wuxia:['field-act'],airport:['field-act'],math:[],hospital:[],postal:['postal-map-button','postal-deliver'],pursuit:['field-act'],memory:['field-act'],cinema:['field-act'],gym:[],cityhall:['cityhall-act'],datacenter:['field-act'],photo:['field-act'],observatory:['field-act'],monastery:['monastery-balance'],detective:['detective-hide','detective-act'],aquarium:[],museum:['jump-button','shoot-button'],history:['interact-button','hammer-button'],exchange:['ex-next','ex-previous'],temple:['interact-button'],robot:['work-button'],space:['brake-button'],writer:['writer-jump','writer-act'],language:['language-jump','language-act'],newspaper:['newspaper-act'],dessert:['dessert-act'],dream:['dream-jump','dream-act'],literature:['literature-act'],zoo:['zoo-act'],ai:['ai-original','ai-act']};
 export function observeTutorial(t,place){
  const g=t.game,pressed=new Map(),input=t.inputDisplay={vector:{x:0,y:0},pressed,held:new Set(),events:[]};
  const pulse=(id,args=[])=>{pressed.set(id,t.age+.46);input.events.push({id,at:t.age,args});};
  const action=DEMO_ACTIONS[place]?.at(-1),jump=DEMO_ACTIONS[place]?.find(id=>id.includes('jump'));
  const methods={confirmDuel:place==='wuxia'?'field-act':null,showMap:place==='postal'?'postal-map-button':null,closeMap:place==='postal'?'postal-map-button':null,send:place==='datacenter'?'field-act':null,beginAction:place==='datacenter'?'field-act':null,hide:place==='detective'?'detective-hide':null,act:action,work:action,brake:action,jump,shoot:'shoot-button',hammer:'hammer-button',interact:'interact-button',flash:'flash-button',revisitOriginal:'memory-revisit',next:place==='exchange'?'ex-next':null,previous:'ex-previous',startRound:'panel:start',useSpecial:'ex-special',toggleDouble:'ex-double',maxBudget:'panel:max',select:'panel:stock',selectByOffset:['cityhall','cinema'].includes(place)?'down':null,commit:'panel:invest'};
  for(const [name,id]of Object.entries(methods)){if(!id||typeof g[name]!=='function')continue;const fn=g[name];g[name]=function(...args){pulse(id,args);return fn.apply(this,args);};}
- if(place==='illusion'){
-  const rotate=g.rotate;
-  g.rotate=function(direction){
-   const moved=rotate.call(this,direction);
-   if(moved!==false)pulse(direction<0?'illusion-left':'illusion-right');
-   return moved;
+ if(candidate(place)){
+  const act=g.action;
+  g.action=function(i,on=true){
+   const id=DEMO_ACTIONS[place][i];
+   if(on){pulse(id);input.held.add(id);}else input.held.delete(id);
+   return act.call(this,i,on);
   };
  }
  if(place==='relay'){

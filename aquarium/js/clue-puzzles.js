@@ -2,7 +2,11 @@ export const ANIMAL_CLUE_PROMPT='조합한 그림 속 동물의 이름은 무엇
 
 // Places already using an animal puzzle keep their original picture and hints.
 export const CLUE_PUZZLES=Object.freeze({
- illusion:{asset:'illusion/hourglass.svg',answer:'모래시계',aliases:['모래 시계'],prompt:'그림 속에서 시간을 재는 물건의 이름은 무엇일까요?',hints:['가운데가 잘록한 유리 안에 작은 알갱이가 들어 있어요.','위쪽 모래가 모두 떨어지면 뒤집어서 다시 시간을 재요.']},
+ bumper:{asset:'candidates/bumper-clue.svg',answer:'회전목마',aliases:['회전 목마'],prompt:'그림 속 놀이기구의 이름은 무엇일까요?',hints:['둥근 지붕 아래에서 아이들이 말을 타요.','말을 타고 빙글빙글 도는 네 글자 놀이기구예요.']},
+ crane:{asset:'candidates/crane-clue.svg',answer:'굴착기',aliases:['굴삭기','포클레인','포크레인'],prompt:'그림 속 땅을 파는 건설 기계는 무엇일까요?',hints:['긴 팔 끝에 커다란 삽이 달려 있어요.','땅을 파는 일을 ‘굴착’이라고 해요.']},
+ fishing:{asset:'candidates/fishing-clue.svg',answer:'물총새',aliases:['물총 새'],prompt:'그림 속 물고기를 사냥하는 새의 이름은 무엇일까요?',hints:['푸른 등과 주황색 배가 있고 부리가 길어요.','물을 쏘는 장난감 이름에 ‘새’를 붙여 보세요.']},
+ ice:{asset:'candidates/ice-clue.svg',answer:'눈사람',aliases:['눈 사람'],prompt:'그림 속 겨울에 눈을 뭉쳐 만든 것은 무엇일까요?',hints:['동그란 머리와 몸을 눈으로 만들었어요.','사람의 모습을 닮은 세 글자예요.']},
+ mine:{asset:'candidates/mine-clue.svg',answer:'박쥐',hints:['동굴 천장에 거꾸로 매달려 쉬어요.','날개가 있는 포유류로 이름의 끝 글자는 쥐예요.']},
  dessert:{image:'pig.webp',answer:'돼지',hints:['둥글고 납작한 주둥이와 짧은 다리가 있어요.','꿀꿀 울고, 꼬리가 동그랗게 말린 모습으로 자주 그려요.']},
  detective:{image:'tiger.webp',answer:'호랑이',hints:['사자처럼 몸집이 큰 고양잇과 동물이에요.','주황색 털에 검은 줄무늬가 있고, 옛이야기에서 곶감을 무서워해요.']},
  monastery:{image:'turtle.webp',answer:'거북이',aliases:['거북'],hints:['몸을 감싸는 단단한 등딱지가 있어요.','동화에서 토끼와 달리기 경주를 한 동물이에요.']},

@@ -312,7 +312,7 @@ test('relay: unfinished palace slot replaced without awarding its coins, finishe
   assert.ok(!old.arcade.canPlay('palace'));
   assert.ok(!old.arcade.canPlay('relay'));
   old.arcade.start({character:'haru',name:'test'});
-  assert.deepEqual(old.arcade.run.places.slice(30),['relay','illusion']);
+  assert.deepEqual(old.arcade.run.places.slice(30),['relay','bumper','crane','fishing','ice','mine']);
   assert.equal(old.arcade.total,0);
   old.storage.setItem(SCORE_KEY,JSON.stringify({stages:{palace:{solved:true,game:9}}}));
   const scores=new ExpeditionScores(old.storage);

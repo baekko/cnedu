@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import {TUTORIAL_PLACES,createTutorial} from '../js/play-tutorials.js';
 import {TUTORIAL_COPY} from '../js/tutorial-pages.js';
 import {TutorialPlayback} from '../js/tutorial-playback.js';
+import {PLACES} from '../js/places.js';
 import {arcadeCopy} from '../js/arcade-copy.js';
 
 test('every How To page has a caption and one continuous playable sequence',()=>{
+  const expected=PLACES.filter(p=>p.playable).map(p=>p.id==='art'?'museum':p.id).sort();
+  assert.deepEqual([...TUTORIAL_PLACES].sort(),expected);
   assert.deepEqual(Object.keys(TUTORIAL_COPY).sort(),[...TUTORIAL_PLACES].sort());
   for(const place of TUTORIAL_PLACES){
     const captions=TUTORIAL_COPY[place];
