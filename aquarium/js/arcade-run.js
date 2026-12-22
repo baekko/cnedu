@@ -1,3 +1,4 @@
+import {candidateIds} from './candidate-list.js';
 import {PLACES} from './places.js?v295';
 import {CHARACTERS} from './config.js';
 import {arcadeCharacterSetupId,canResumeArcade} from './arcade-state.js?v254';
@@ -67,8 +68,17 @@ export class ArcadeRuns{
  refresh(){
   if(this.unsaved)return;
   this.data=readSaved(this.storage);
-  const migrated=migrateAirportScores(this.data);
+  let migrated=migrateAirportScores(this.data);
   const run=this.run;
+  if(run?.places?.includes('illusion')){
+   if(this.canRecord){if(migrated)this.save();return;}
+   // Carry the first 31 results into the comparison lineup. Keep withdrawn scores apart.
+   if(run.games.illusion)run.retiredIllusion={...run.games.illusion};
+   delete run.games.illusion;
+   if(run.active?.place==='illusion')run.active=null;
+   run.places=run.places.flatMap(p=>p==='illusion'?candidateIds:[p]);
+   migrated=true;
+  }
   const earnedGarden=run?.games?.garden&&!run.games.garden.abandoned;
   const earnedMarket=run?.games?.market&&!run.games.market.abandoned;
   // A completed old stop stays on its original scorecard. Only replace an

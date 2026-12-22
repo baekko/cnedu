@@ -181,7 +181,6 @@ function special(g,d,m){
  if(g.id==='relay')return box('장애물 충돌과 말 교대',bars(distribution('relay',relay)));
  if(g.id==='aquarium')return box('상어 충돌과 내구도',table(['항목','횟수'],[['상어 충돌',get('aquarium','shark')],['내구도 소진',get('aquarium','broken')]]));
  if(g.id==='wuxia')return grid(box('대련별 결과',table(['상대','승','패','무승부'],['홍연','비류','철산','설하','흑룡문주 묵천'].map((n,i)=>[n,...['win','loss','draw'].map(t=>get(t,i+1))])))+box('기술 사용',bars(distribution('technique',moves))));
- if(g.id==='illusion')return box('구간별 결과',table(['구간','도달','통과','추락','중도 종료'],nseq(9).map(i=>[(i+1)+'구간',...['reach','pass','fall','stop'].map(t=>get(t,i+1))])));
  return '';
 }
 function games(f,d,m,ico){
@@ -197,14 +196,14 @@ function games(f,d,m,ico){
  cards([['게임 시작',g.start,'재도전 '+fmt(g.read('repeat'))+'회'],['결과 확인',g.end,'중도 종료 '+fmt(g.out)+'회'],['평균 획득',g.mean,'9개 획득률 '+g.rate],['평균 시간',g.duration,'종료한 게임 기준']],ico)+
  grid(box('단서·금화 획득 분포',bars(g.prizes.map((v,i)=>[i+'개',v]),true))+
  box('아이템과 게임 방법',table(['항목','횟수'],[['아이템 사용',g.read('item')],['아이템을 쓴 게임',g.read('used')],['방법창 열기',g.read('help')],['시연 시작',g.read('how')],['시연 모두 보기',g.read('full')],['시연 중단',g.read('skip')]])))+
- (f.mode&&['airport','cinema','math','relay','aquarium','wuxia','illusion'].includes(g.id)?note('아래 세부 지표는 모든 모드를 합산합니다.'):'')+special(g,d,m);
+ (f.mode&&['airport','cinema','math','relay','aquarium','wuxia'].includes(g.id)?note('아래 세부 지표는 모든 모드를 합산합니다.'):'')+special(g,d,m);
 }
 function escapeReport(f,d,m,ico){
  const {get}=m;
  return cards([['방탈출 시작',get('status','escapeStart'),'새 게임 기준'],['문제 해결',get('solved'),'답 제출 '+get('answer')+'회'],['정답률',pct(get('solved'),get('answer')),'오답 '+get('miss')+'회'],['방탈출 완주',get('status','escapeEnd'),'마지막 문제 해결']],ico)+
  grid(box('단계별 힌트 사용',bars([1,2,3].map(i=>['힌트 '+i,get('hint'+i)]),true))+box('오답이 많은 장소',bars(m.puzzles.map(r=>[r[0],r[4]]).sort(desc).slice(0,6))))+
  box('장소별 방탈출 문제',table(phead,m.puzzles)+hint('평균 풀이 시간은 정답을 제출할 때까지 문제 화면이 보인 시간입니다. 이어하기는 문제를 다시 열 때부터 계산합니다.'))+
- box('해결한 장소 수별 도달 횟수',bars(nseq(32).map(i=>[(i+1)+'곳',get('round','escape.'+(i+1))])));
+ box('해결한 장소 수별 도달 횟수',bars(nseq(Object.keys(d.defs.games).length).map(i=>[(i+1)+'곳',get('round','escape.'+(i+1))])));
 }
 function devices(f,d,m){
  const metrics={device:'접속 기기',os:'운영체제',browser:'브라우저',orientation:'첫 화면 방향',screen:'화면의 짧은 변',ratio:'긴 변 ÷ 짧은 변'};

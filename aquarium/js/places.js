@@ -1,3 +1,4 @@
+import {candidates,candidateIds,candidate} from './candidate-list.js';
 // One ordered catalogue drives entrances, progression, Back and replay choices.
 // Add future playable stages here; reached stages stay in replay maps.
 export const PLACES=Object.freeze([
@@ -32,7 +33,7 @@ export const PLACES=Object.freeze([
  {id:'airport',name:'공항 분실물 센터',kdc:700,playable:true,icon:'airport',description:'여행객의 말을 읽고 잃어버린 물건을 찾아주세요.'},
  {id:'wuxia',name:'무협책방',kdc:800,playable:true,icon:'wuxia',description:'무협소설 속 마을을 탐험하고 고수와 대련해요.'},
  {id:'relay',name:'조선역참',kdc:900,playable:true,icon:'relay',description:'역참에서 말을 갈아타며 한양까지 달려요.'},
- {id:'illusion',name:'착시체험관',kdc:100,playable:true,icon:'illusion',description:'전시물을 돌려 끊어진 길을 잇고 세 전시실을 건너요.'},
+ ...candidateIds.map(id=>({id,name:candidates[id].name,kdc:candidates[id].kdc,playable:true,icon:id,description:candidates[id].description})),
 ].map(Object.freeze));
 export const placeId=id=>id==='museum'?'art':id;
 export const placeInfo=id=>PLACES.find(p=>p.id===placeId(id))||PLACES[0];
@@ -48,7 +49,11 @@ export function unlockedPlace(journey={}){
 }
 export const replayPlaces=journey=>PLACES.slice(0,PLACES.findIndex(p=>p.id===unlockedPlace(journey))+1).filter(p=>p.playable);
 const shapes={
- illusion:'<g transform="translate(2 2) scale(.9)" stroke-width="1.65"><path fill="#5cd6ec" d="M2.5 36.7 0 32.4 17.5 2.1 30 23.75 27.5 28 20 15.1H15Z"/><path fill="#ff8b74" d="M17.5 2.1h5L40 32.4H15L12.5 28h15L30 23.75Z"/><path fill="#a68cff" d="m40 32.4-2.5 4.3h-35L15 15.1h5L12.5 28l2.5 4.4Z"/></g>',
+ bumper:'<path d="M11 37L20 16 29 37M7 37H33" stroke="#9c3c47"/><circle fill="#faedbd" cx="20" cy="16" r="12"/><path d="M8 16h24M20 4v24M11 7l18 18M11 25 29 7"/><circle cx="20" cy="16" r="4" fill="#ffa527"/><g fill="#f56c77"><circle cx="8" cy="16" r="4"/><circle cx="32" cy="16" r="4"/><circle cx="20" cy="4" r="3"/><circle cx="20" cy="28" r="4"/></g>',
+ crane:'<path d="M30 8v13M5 31L9 7H15L19 31Z M4 8l8-5 25 5v4H4Z" fill="#ffb531"/><rect x="3" y="29" width="19" height="7" rx="2" fill="#df7a30"/><circle cx="30" cy="26" r="7" fill="#859ab9"/><path d="M26 25l3-3" stroke="#fff"/>',
+ fishing:'<path d="M4 32Q10 -4 31 8V18" stroke="#733f43"/><path d="M4 32L10 18" stroke="#f5814b" stroke-width="5"/><path fill="#38c3e3" d="M14 25C20 19 31 16 38 25C31 35 18 34 14 29L7 35V19Z"/><path d="M28 20Q22 28 29 32M33 25h.1"/><path d="M3 37q8-4 16 0t16 0" stroke="#439bd3"/>',
+ ice:'<path d="M6 35H31Q39 35 38 30M11 29V35M28 28V35"/><path fill="#a5daff" d="M6 28L4 6H19Q18 19 30 20Q37 20 36 28Z"/><path fill="#fcfcff" d="M4 4H20V10H4Z"/><path d="M14 14h7M16 18h7M19 22h7" stroke="#6763b3"/>',
+ mine:'<path fill="#68e6d7" d="M5 19L10 9 16 12 21 3 27 7 26 17 32 9 38 17 25 25Z"/><path fill="#a07aca" d="M3 17H37L32 29H9Z"/><path d="M13 20v6m7-6v6m7-6v6"/><circle cx="12" cy="33" r="4" fill="#71839c"/><circle cx="28" cy="33" r="4" fill="#71839c"/>',
  submarine:'<circle fill="#20b9e1" cx="20" cy="20" r="12"/><circle fill="#fff0a4" cx="20" cy="20" r="7"/><path d="M8 17H3v7h5M17 8V4h7v4M30 16h6v9h-6"/>',
  painting:'<rect fill="#ffeab3" x="5" y="7" width="30" height="26" rx="2"/><path fill="#40c080" d="M9 27l8-10 7 7 5-6 3 9ZM9 11h22"/><circle fill="#ffb94e" cx="27" cy="14" r="2"/>',
  hourglass:'<g stroke="none" fill="#eeb245"><path d="M12 6h16v6l-8 8 8 8v6H12v-6l8-8-8-8Z" fill="#fffaf0"/><path d="M13 13h14l-7 7Zm0 16 7-7 7 7Z"/></g><path d="M8 5h24M8 35h24M12 5v7l16 16v7M28 5v7L12 28v7M12 12h16M12 30h16"/>',
