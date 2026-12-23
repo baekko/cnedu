@@ -64,6 +64,16 @@ export class ArcadeRuns{
   try{this.storage.setItem(saveKey,JSON.stringify(this.data));this.unsaved=false;}
   catch{this.unsaved=true;}
  }
+ // Extend only the specific unfinished route that ended at the relay.
+ // Completed runs (including those on older routes) keep their scorecard.
+ addPoliceStop(){
+  const run=this.run;
+  if(run?.places?.length!==31||!this.canResume||this.records.some(r=>r.id===run.id))return false;
+  const places=arcadePlaces();
+  if(places[31]?.id!=='police'||!run.places.every((id,i)=>places[i]?.id===id))return false;
+  run.places.push('police');
+  return true;
+ }
  refresh(){
   if(this.unsaved)return;
   this.data=readSaved(this.storage);
@@ -89,7 +99,7 @@ export class ArcadeRuns{
   const earnedPalace=run?.games?.palace&&!run.games.palace.abandoned;
   const retire=place=>isRetiredPlace(place)&&!(place==='palace'&&earnedPalace)&&!(place==='garden'&&earnedGarden)&&!(place==='market'&&earnedMarket);
   if(!Array.isArray(run?.places)||!run.places.some(retire)){
-   if(migrated)this.save();
+   if(this.addPoliceStop()||migrated)this.save();
    return;
   }
   const replaceGarden=run.places.includes('garden')&&!earnedGarden&&!run.places.includes('observatory');
@@ -98,6 +108,7 @@ export class ArcadeRuns{
    .map(place=>place==='garden'&&replaceGarden?'observatory':place==='palace'&&replacePalace?'relay':place);
   run.games=Object.fromEntries(Object.entries(run.games??{}).filter(([place])=>!retire(place)));
   if(retire(run.active?.place))run.active=null;
+  this.addPoliceStop();
   this.recordCompletion();
   this.save();
  }

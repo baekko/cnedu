@@ -47,6 +47,16 @@ export class TutorialChrome{
  fit(){const host=this.root.parentElement;const scale=Math.min(Math.max(1,host.clientWidth-88)/390,host.clientHeight/this.height);this.root.style.transform=`translate(-50%,-50%) scale(${scale})`;}
  render(){const {lesson:t,place,source}=this,g=t.game;this.finishing?.render(g);
   if(this.exchange){for(const id of ['ex-year','ex-capital','ex-round','ex-next','ex-previous','ex-double','ex-special']){const src=source.querySelector('#'+id),dst=this.find(id);dst.innerHTML=src.innerHTML;dst.disabled=src.disabled;}}
+  else if(place==='police'){
+   const s=Math.max(0,Math.ceil(g.remaining));
+   this.text('time-value',Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));
+   this.find('time-fill').style.transform='scaleX('+g.remaining/g.duration+')';
+   this.text('history-era',g.statusText);
+   this.text('clue-value',g.banked.size);
+   this.text('flash-value',g.flashes);
+   this.find('flash-button').disabled=!g.canFlash;
+   this.find('police-boost').disabled=!g.canDash;
+  }
   else if(place==='relay'){
    this.text('time-value',Math.ceil(g.stamina)+'%');
    this.find('time-fill').style.transform='scaleX('+(g.stamina/100)+')';

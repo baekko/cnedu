@@ -32,6 +32,7 @@ export const PLACES=Object.freeze([
  {id:'airport',name:'공항 분실물 센터',kdc:700,playable:true,icon:'airport',description:'여행객의 말을 읽고 잃어버린 물건을 찾아주세요.'},
  {id:'wuxia',name:'무협책방',kdc:800,playable:true,icon:'wuxia',description:'무협소설 속 마을을 탐험하고 고수와 대련해요.'},
  {id:'relay',name:'조선역참',kdc:900,playable:true,icon:'relay',description:'역참에서 말을 갈아타며 한양까지 달려요.'},
+ {id:'police',name:'경찰서',kdc:300,playable:true,icon:'police',description:'경찰차를 몰고 은행에서 달아난 범인을 추격해요.'},
 ].map(Object.freeze));
 export const placeId=id=>id==='museum'?'art':id;
 export const placeInfo=id=>PLACES.find(p=>p.id===placeId(id))||PLACES[0];
@@ -75,6 +76,7 @@ const shapes={
  postal:'<rect fill="#fff1bf" x="4" y="9" width="32" height="22" rx="3"/><path d="m5 11 15 11 15-11M5 29l10-9m20 9-10-9"/><circle cx="20" cy="22" r="2.1" fill="#eb736c" stroke="none"/>',
  hospital:'<g stroke="none" fill="#fffefa"><path d="M8 14V5h20v9h3v18H5V14Z"/></g><path d="M8 17V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12M8 14H5v18h26V14h-3M15 32v-8h6v8"/><path d="M14 10h8m-4-4v8" stroke="#dc5e60"/>',
  cubes:'<path fill="#eab16d" d="m6 17 8-4 8 4v10l-8 4-8-4Zm0 0 8 4 8-4m-8 4v10m8-14 8-4 7 4v10l-7 4-8-4m0-10 8 4 7-4m-7 4v10M14 13V7l8-4 8 4v6m-16-6 8 4 8-4m-8 4v6"/>',
+ police:'<path fill="#23579d" d="M20 3Q27 8 36 8L34 22Q32 31 20 38Q8 31 6 22L4 8Q13 8 20 3Z"/><path fill="#68c9ff" d="M20 7Q25 11 32 11L30 22Q28 29 20 33Q12 29 10 22L8 11Q15 11 20 7Z"/><path fill="#ffde6c" d="M20 11L23 17 30 18 25 23 26 29 20 26 14 29 15 23 10 18 17 17Z"/><path fill="#e65364" d="M19 3h2v4h-2z"/>',
  relay:'<path fill="#75473c" d="M22 8Q6 8 5 21l5-2-6 11 9-1 7-10Z"/><path fill="#df8a50" d="M8 36q0-17 11-25l-2-8q6 0 8 8 5 1 6 6l6 8q1 4-3 6t-7-1l-6-5q-2 5 2 11Z"/><path fill="#ffe1b9" d="M29 30q-4-7 5-9l3 4q1 4-3 6t-5-1Z"/><path stroke="#247fa5" stroke-width="2.7" d="M15 15 28 30M26 27l7-7"/><circle cx="26" cy="16.5" r="1.6" fill="#243948" stroke="none"/><path d="M34 25.4v.2"/><circle cx="23" cy="24" r="2.3" fill="#ffe0a7" stroke="#874e35" stroke-width="1.3"/>',
  wuxia:'<path fill="#814570" d="M6 8 27 4l7 4v25l-22 4-6-4Z"/><path fill="#faf0d7" d="M7 8 27 4l6 3-21 4Z"/><path d="M12 11v26M15 17l6-1m-6 5 6-1"/><path fill="#fa766c" d="m23 9 4-.8v13l-2.2-1.3L23 23Z"/>',
  airport:'<rect fill="#ac83e4" x="5" y="12" width="30" height="21" rx="4"/><path d="M15 12V9a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3M11 13v19m17-4v4M11 33v2m17-2v2m-9-19 5-2 5 8-5 3Z"/><path d="M19 16l5-2 5 8-5 3Z" fill="#ffab63"/>',

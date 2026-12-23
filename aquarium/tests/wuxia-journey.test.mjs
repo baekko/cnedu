@@ -25,8 +25,8 @@ test('existing airport journeys unlock the bookshop as their next place',()=>{
   assert.notEqual(placeIcon('airport'),placeIcon('wuxia'));
   assert.deepEqual(previousScene('stage','wuxia'),{screen:'result',place:'airport'});
   assert.equal(nextPlace('wuxia'),'relay');
-  assert.equal(PLACES.length,31);
-  assert.equal(nextPlace('relay'),null);
+  assert.equal(PLACES.length,32);
+  assert.equal(nextPlace('relay'),'police');
   assert.equal(PLACES[30].kdc,900);
   assert.deepEqual(previousScene('stage','relay'),{screen:'result',place:'wuxia'});
   assert.match(placeIcon('relay'),/<circle/);
@@ -221,7 +221,7 @@ test('withdrawn trials never unlock places or affect the score and their past re
  const scores=new ExpeditionScores(db);
  scores.importJourneys(db);
  assert.equal(scores.total,0);
- assert.equal(scores.rows().length,31);
+ assert.equal(scores.rows().length,32);
  assert.equal(recoverJourneyUnlocks(db,run).unlockedThrough,'wuxia');
  scores.finish('relay',3);
  assert.equal(scores.total,3);
