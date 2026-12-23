@@ -1,10 +1,5 @@
 // Each place has one entrance object and a color palette.
 const places={
- bumper:['candidates/bumper-entrance.svg','#963d47','#fff1e5','#f8baa4'],
- crane:['candidates/crane-entrance.svg','#7a4827','#fff7df','#f4bf70'],
- fishing:['candidates/fishing-entrance.svg','#125e79','#e0fbff','#91d5dd'],
- ice:['candidates/ice-entrance.svg','#34568f','#e7f4ff','#93c5fa'],
- mine:['candidates/mine-entrance.svg','#614377','#f7ecff','#c6a9e7'],
  aquarium:['aquarium-v8/title-submarine.webp','#086274','#d7f1f3','#7dc9d6'],
  art:['entrance-v311/art.webp','#795363','#f5e6e9','#dca9b7'],
  history:['history-v26/machine-idle.webp','#555886','#ebe9f8','#b6b3e4'],

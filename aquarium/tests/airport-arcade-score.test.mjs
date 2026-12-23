@@ -5,6 +5,7 @@ import {drawArcadeResult,fillArcadeRecords} from '../js/arcade-view.js';
 import {loadSharedArcadeRecords,shareArcadeRecord} from '../js/arcade-share.js';
 
 const storageKey='ptb_aquarium_arcade_v1';
+const oldFinals=[['illusion'],['bumper','crane','fishing','ice','mine']];
 const player={name:'공항',character:'haru'};
 function session(){
  const saved=new Map();
@@ -18,7 +19,7 @@ function finish(runs,place,count){
 
 test('airport awards at most nine coins through save, finish and challenge completion',()=>{
  const {runs,storage}=session();
- assert.equal(runs.maximum,324);
+ assert.equal(runs.maximum,279);
  assert.equal(runs.begin('airport'),true);
  runs.progress('airport',8);
  assert.equal(runs.run.active.coins,8);
@@ -28,20 +29,19 @@ test('airport awards at most nine coins through save, finish and challenge compl
  resumed.finish('airport');
  for(const place of resumed.run.places.filter(p=>p!=='airport'))finish(resumed,place,100);
  const record=new ArcadeRuns(storage).records[0];
- assert.equal(record.games.length,36);
+ assert.equal(record.games.length,31);
  assert.equal(record.games.find(g=>g.place==='airport').coins,9);
  assert.equal(record.games.find(g=>g.place==='wuxia').coins,9);
  assert.equal(record.games.some(g=>g.place==='palace'),false);
  assert.equal(record.games.find(g=>g.place==='relay').coins,9);
- assert.deepEqual(record.games.slice(31),['bumper','crane','fishing','ice','mine'].map(place=>({place,coins:9})));
- assert.ok(!record.games.some(g=>g.place==='illusion'));
- assert.equal(record.score,324);
- assert.equal(record.maximum,324);
+ assert.ok(!record.games.some(g=>oldFinals.flat().includes(g.place)));
+ assert.equal(record.score,279);
+ assert.equal(record.maximum,279);
  assert.equal(record.openEnded,undefined);
- assert.equal(coinPoints(record.score),3240);
+ assert.equal(coinPoints(record.score),2790);
 });
 
-test('a challenge already underway ends at 31 games and the next one includes all five replacements',()=>{
+test('a challenge already underway and the next challenge both end at the relay',()=>{
  const {runs,storage}=session();
  const previous=JSON.parse(storage.getItem(storageKey));
  previous.run.places=previous.run.places.slice(0,31);
@@ -55,11 +55,11 @@ test('a challenge already underway ends at 31 games and the next one includes al
  assert.equal(runs.records[0].maximum,279);
  assert.equal(runs.records[0].score,279);
  runs.start(player);
- assert.equal(runs.maximum,324);
- assert.ok(runs.canPlay('bumper'));
- finish(runs,'bumper',6);
+ assert.equal(runs.maximum,279);
+ for(const id of oldFinals.flat())assert.equal(runs.canPlay(id),false);
+ finish(runs,'relay',6);
  const resumed=new ArcadeRuns(storage);
- assert.equal(resumed.canPlay('bumper'),false);
+ assert.equal(resumed.canPlay('relay'),false);
  assert.equal(resumed.total,6);
  assert.equal(resumed.records[0].maximum,279);
 });
@@ -146,38 +146,72 @@ test('renders shared and historical scores out of their capped totals',t=>{
 });
 
 
-test('unfinished 32-place challenges retain the first 31 results without importing illusion coins',()=>{
- for(const active of [true,false]){
+for(const withdrawn of oldFinals){
+ const count=31+withdrawn.length;
+ test(`unfinished ${count}-game challenges preserve active and finished games from the first 31`,()=>{
+  for(const active of ['relay',...withdrawn]){
+   const {runs,storage}=session();
+   const legacy=JSON.parse(storage.getItem(storageKey));
+   const places=[...legacy.run.places];
+   legacy.run.places.push(...withdrawn);
+   legacy.run.active={place:active,coins:8};
+   legacy.run.games.wuxia={coins:6,abandoned:false};
+   for(const id of withdrawn)if(id!==active)legacy.run.games[id]={coins:7,abandoned:false};
+   legacy.run.ticket='original';
+   storage.setItem(storageKey,JSON.stringify(legacy));
+   runs.refresh();
+   const resumed=new ArcadeRuns(storage);
+   assert.deepEqual(resumed.run.places,places);
+   assert.equal(resumed.total,6);
+   assert.equal(resumed.maximum,279);
+   assert.equal(resumed.run.ticket,'original');
+   assert.equal(resumed.records.length,0);
+   assert.deepEqual(resumed.run.games,{wuxia:{coins:6,abandoned:false}});
+   if(active==='relay')assert.deepEqual(resumed.run.active,legacy.run.active);
+   else{
+    assert.equal(resumed.run.active,null);
+    assert.deepEqual(resumed.run.withdrawnActive,legacy.run.active);
+    assert.ok(resumed.canPlay('relay'));
+   }
+   for(const id of withdrawn){
+    assert.equal(resumed.canPlay(id),false);
+    if(id!==active)assert.deepEqual(resumed.run.withdrawnGames[id],legacy.run.games[id]);
+   }
+  }
+ });
+
+ test(`a ${count}-game run awaiting only withdrawn places is recorded once with its earned 31-game score`,()=>{
   const {runs,storage}=session();
   const legacy=JSON.parse(storage.getItem(storageKey));
-  legacy.run.places=[...legacy.run.places.slice(0,31),'illusion'];
-  legacy.run.games.relay={coins:6,abandoned:false};
-  if(active)legacy.run.active={place:'illusion',coins:8};
-  else legacy.run.games.illusion={coins:8,abandoned:false};
+  for(const id of legacy.run.places)legacy.run.games[id]={coins:id==='relay'?5:9,abandoned:false};
+  legacy.run.places.push(...withdrawn);
+  legacy.run.active={place:withdrawn.at(-1),coins:8};
   storage.setItem(storageKey,JSON.stringify(legacy));
   runs.refresh();
   const resumed=new ArcadeRuns(storage);
-  assert.equal(resumed.total,6);
-  assert.equal(resumed.run.active,null);
-  assert.equal(resumed.maximum,324);
-  assert.equal(resumed.run.games.illusion,undefined);
-  if(!active)assert.equal(resumed.run.retiredIllusion.coins,8);
-  assert.deepEqual(resumed.run.places.slice(31),['bumper','crane','fishing','ice','mine']);
-  for(const id of resumed.run.places.slice(31))assert.ok(resumed.canPlay(id));
- }
-});
+  assert.ok(resumed.canRecord);
+  assert.equal(resumed.records.length,1);
+  const [record]=resumed.records;
+  assert.equal(record.id,legacy.run.id);
+  assert.equal(record.games.length,31);
+  assert.equal(record.score,275);
+  assert.equal(record.maximum,279);
+  assert.equal(record.shared,false);
+ });
 
-test('completed 32-place challenges keep their original shared totals when a new challenge starts',()=>{
- const {runs,storage}=session();
- const legacy=JSON.parse(storage.getItem(storageKey));
- legacy.run.places=[...legacy.run.places.slice(0,31),'illusion'];
- for(const place of legacy.run.places)legacy.run.games[place]={coins:9,abandoned:false};
- legacy.records=[{id:legacy.run.id,player,score:288,maximum:288,shared:true,games:legacy.run.places.map(place=>({place,coins:9}))}];
- storage.setItem(storageKey,JSON.stringify(legacy));runs.refresh();
- assert.equal(runs.maximum,288);
- assert.equal(runs.canRecord,true);
- assert.ok(!runs.canPlay('illusion'));
- runs.start(player);
- assert.equal(runs.maximum,324);
- assert.deepEqual(new ArcadeRuns(storage).records,legacy.records);
-});
+ test(`completed ${count}-game challenges keep their original totals when a new challenge starts`,()=>{
+  const {runs,storage}=session();
+  const legacy=JSON.parse(storage.getItem(storageKey));
+  legacy.run.places.push(...withdrawn);
+  for(const place of legacy.run.places)legacy.run.games[place]={coins:9,abandoned:false};
+  legacy.records=[{id:legacy.run.id,player,score:count*9,maximum:count*9,shared:true,games:legacy.run.places.map(place=>({place,coins:9}))}];
+  storage.setItem(storageKey,JSON.stringify(legacy));runs.refresh();
+  assert.equal(runs.maximum,count*9);
+  assert.equal(runs.canRecord,true);
+  assert.deepEqual(runs.run,legacy.run);
+  for(const id of withdrawn)assert.ok(!runs.canPlay(id));
+  runs.start(player);
+  assert.equal(runs.maximum,279);
+  assert.deepEqual(new ArcadeRuns(storage).records,legacy.records);
+ });
+}
