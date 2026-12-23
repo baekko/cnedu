@@ -25,7 +25,8 @@ test('existing airport journeys unlock the bookshop as their next place',()=>{
   assert.notEqual(placeIcon('airport'),placeIcon('wuxia'));
   assert.deepEqual(previousScene('stage','wuxia'),{screen:'result',place:'airport'});
   assert.equal(nextPlace('wuxia'),'relay');
-  assert.equal(PLACES.length,36);
+  assert.equal(PLACES.length,31);
+  assert.equal(nextPlace('relay'),null);
   assert.equal(PLACES[30].kdc,900);
   assert.deepEqual(previousScene('stage','relay'),{screen:'result',place:'wuxia'});
   assert.match(placeIcon('relay'),/<circle/);
@@ -64,59 +65,44 @@ test('the relay ride keeps its fourth area, delivery and reward records',()=>{
   assert.equal(storage.getItem('relay_trial_'+JOURNEY_KEY),'null');
 });
 
-test('after the relay, each candidate unlocks in order with a separate puzzle, result and trial slot',()=>{
-  const storage=memoryStorage();
-  saveJourney(storage,visitPlace(null,'relay','doyun','백호'));
-  let before=readJourney(storage);
-  const entries=[
-    ['bumper','놀이공원',600,'회전목마'],
-    ['crane','공사장',500,'굴착기'],
-    ['fishing','낚시터',600,'물총새'],
-    ['ice','아이스링크',600,'눈사람'],
-    ['mine','광산',500,'박쥐'],
-  ];
-  for(const [i,[id,name,kdc,answer]] of entries.entries()){
-    const prev=before.stage;
-    assert.equal(replayPlaces(before).at(-1).id,prev);
-    assert.equal(nextPlace(prev),id);
-    assert.equal(PLACES[31+i].name,name);
-    assert.equal(PLACES[31+i].kdc,kdc);
-    assert.match(placeIcon(id),/<circle/);
-    assert.notEqual(placeIcon(id),placeIcon(prev));
-    assert.deepEqual(previousScene('stage',id),{screen:'result',place:prev});
-    assert.equal(CLUE_PUZZLES[id].answer,answer);
-    const journey=visitPlace(before,id);
-    Object.assign(journey[id],{phase:'result',room:id==='mine'?2:0,...(['crane','fishing'].includes(id)?{spent:4}:{}),flashes:1,hintsSeen:1,
-      clues:[1,3,7],clueSources:[1,2,3],elapsed:45,survived:true});
-    saveJourney(storage,journey);
-    const restored=readJourney(storage);
-    assert.equal(restored.stage,id);
-    assert.equal(restored.unlockedThrough,id);
-    assert.deepEqual(restored[id],{...journey[id],clueRule:'count-v1'});
-    assert.equal(replayPlaces(visitPlace(restored,'relay')).at(-1).id,id);
-    storage.setItem(id+'_trial_'+JOURNEY_KEY,JSON.stringify(restored));
-    before=restored;
-  }
-  assert.equal(nextPlace('mine'),null);
-  resetJourney(storage);
-  for(const [id] of entries)assert.equal(storage.getItem(id+'_trial_'+JOURNEY_KEY),'null');
+const withdrawn=['illusion','bumper','crane','fishing','ice','mine'];
+test('withdrawn endings reopen the original relay result without transferring rewards',()=>{
+ const storage=memoryStorage();
+ for(const id of withdrawn){
+  const data={character:'haru',playerName:'백호',stage:id,unlockedThrough:id,phase:'result',
+   relay:{phase:'result',clues:[1,3],survived:true,hintsSeen:1},[id]:{phase:'result',clues:[1,3,7],hintsSeen:3}};
+  storage.setItem(JOURNEY_KEY,JSON.stringify(data));
+  const journey=readJourney(storage);
+  assert.equal(journey.stage,'relay');
+  assert.equal(journey.unlockedThrough,'relay');
+  assert.equal(journey.playerName,'백호');
+  assert.deepEqual(journey.relay.clues,[1,3]);
+  assert.equal(journey.relay.phase,'result');
+  assert.equal(journey.relay.hintsSeen,1);
+  assert.equal(journey[id],undefined);
+  assert.equal(CLUE_PUZZLES[id],undefined);
+  assert.deepEqual(journey.withdrawnResults[id],data[id]);
+  assert.equal(replayPlaces(journey).length,31);
+  saveJourney(storage,journey);
+  assert.deepEqual(readJourney(storage),journey);
+  storage.setItem(id+'_trial_'+JOURNEY_KEY,JSON.stringify(data));
+ }
+ resetJourney(storage);
+ for(const id of withdrawn)assert.equal(storage.getItem(id+'_trial_'+JOURNEY_KEY),'null');
 });
 
-test('an old final illusion puzzle opens the park from scratch and preserves relay clues',()=>{
+test('withdrawal keeps a replay in progress and never grants relay rewards from a different game',()=>{
  const storage=memoryStorage();
- const data={character:'haru',stage:'illusion',unlockedThrough:'illusion',phase:'result',
-   relay:{phase:'result',clues:[1,3],survived:true},illusion:{phase:'result',clues:[1,3,7]}};
+ const data={character:'haru',stage:'wuxia',unlockedThrough:'mine',wuxia:{phase:'result',clues:[1,3]},
+  bumper:{phase:'result',clues:[1]},mine:{phase:'result',clues:[1,3,7]}};
  storage.setItem(JOURNEY_KEY,JSON.stringify(data));
- const journey=readJourney(storage);
- assert.equal(journey.stage,'bumper');
- assert.equal(journey.unlockedThrough,'bumper');
- assert.deepEqual(journey.relay.clues,[1,3]);
- assert.deepEqual(journey.bumper.clues,[]);
- assert.equal(journey.bumper.phase,'title');
- assert.equal(journey.illusion,undefined);
- storage.setItem('illusion_trial_'+JOURNEY_KEY,JSON.stringify(data));
- resetJourney(storage);
- assert.equal(storage.getItem('illusion_trial_'+JOURNEY_KEY),'null');
+ const replay=readJourney(storage);
+ assert.equal(replay.stage,'wuxia');
+ assert.deepEqual(replay.wuxia.clues,[1,3]);
+ assert.equal(replay.unlockedThrough,'relay');
+ assert.equal(replay.relay.phase,'title');
+ assert.deepEqual(replay.relay.clues,[]);
+ assert.deepEqual(replay.withdrawnResults,{bumper:data.bumper,mine:data.mine});
 });
 
 for(const route of ['rescue','chase']){
@@ -221,19 +207,24 @@ test('partial or invalid v353 endings cannot create a winning result; existing r
   }
 });
 
-test('a direct comparison must not unlock places or contribute points to the regular game',async()=>{
+test('withdrawn trials never unlock places or affect the score and their past results survive new scores',async()=>{
  const {ExpeditionScores,SCORE_KEY}=await import('../js/expedition-score.js');
- const db=memoryStorage(),run=visitPlace(null,'relay','doyun','백호');
+ const db=memoryStorage(),run=visitPlace(null,'wuxia','doyun','백호');
  saveJourney(db,run);
- const trial=visitPlace(null,'mine','doyun','백호');
- Object.assign(trial.mine,{phase:'result',clues:[1,3,7],hintsSeen:1});
- db.setItem('mine_trial_'+JOURNEY_KEY,JSON.stringify(trial));
- db.setItem(SCORE_KEY,JSON.stringify({version:1,stages:{illusion:{played:true,game:6,hints:2}}}));
+ const stages={};
+ for(const id of withdrawn){
+  const trial={...run,stage:id,unlockedThrough:id,[id]:{phase:'result',clues:[1,3,7],hintsSeen:1}};
+  db.setItem(id+'_trial_'+JOURNEY_KEY,JSON.stringify(trial));
+  stages[id]={played:true,game:6,hints:2};
+ }
+ db.setItem(SCORE_KEY,JSON.stringify({version:1,stages}));
  const scores=new ExpeditionScores(db);
  scores.importJourneys(db);
- assert.equal(scores.get('mine').played,false);
- assert.equal(scores.get('mine').hints,0);
- assert.equal(recoverJourneyUnlocks(db,run).unlockedThrough,'relay');
+ assert.equal(scores.total,0);
+ assert.equal(scores.rows().length,31);
+ assert.equal(recoverJourneyUnlocks(db,run).unlockedThrough,'wuxia');
  scores.finish('relay',3);
- assert.equal(JSON.parse(db.getItem(SCORE_KEY)).stages.illusion.game,6);
+ assert.equal(scores.total,3);
+ const saved=JSON.parse(db.getItem(SCORE_KEY)).stages;
+ for(const id of withdrawn)assert.deepEqual(saved[id],stages[id]);
 });

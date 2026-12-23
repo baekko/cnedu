@@ -2,11 +2,6 @@ import {clueCardIconShape} from './clue-card-art.js?v245';
 import {ITEM_SHAPES} from './game-items.js';
 // One source for briefing and gameplay icons; no font-dependent glyphs.
 const shapes={...ITEM_SHAPES,
- bumperPulse:'<path fill="#fec742" d="M21 2L6 23h11l-3 15 20-24H22Z"/><path d="M6 8Q0 15 3 22M33 32Q40 25 37 17" stroke="#ee7356" stroke-width="3"/>',
- craneBoost:'<path d="M20 1v8M7 8L4 4m29 4 3-4"/><circle cx="20" cy="23" r="14" fill="#7486a6"/><path fill="#ffe97d" d="M20 12l3 7 8 1-6 5 2 8-7-5-7 5 2-8-6-5 8-1Z"/>',
- lure:'<path fill="#f7c53d" d="M11 16L3 10v20l8-6C19 32 33 29 38 20 31 11 19 8 11 16Z"/><path d="M26 13Q18 20 26 27M30 19h1M15 9V3M9 7L6 3M21 7l4-4"/>',
- iceWall:'<path fill="#8cdbff" d="M20 3L35 9 33 25Q30 33 20 38Q10 33 7 25L5 9Z"/><path d="M12 16l16 9m0-9-16 9m8-14v19" stroke="white" stroke-width="3"/>',
- mineBlast:'<path d="M24 12Q22 1 33 6M30 11l7-7M32 12l5 1" stroke="#f28926"/><path fill="#ed6951" d="M4 30L14 5 32 12 22 37Z"/><path fill="#fff0ad" d="M9 18L27 25 24 31 6 24Z"/>',
  memorySearch:'<circle cx="17" cy="16" r="9" fill="#f7e7b3" stroke="#728e77" stroke-width="2"/><path d="m23.8 22.8 9 9M13 16h8m-4-4v8" fill="none" stroke="#728e77" stroke-width="2.6"/>',
  wideEyepiece:'<path d="M8 14v11c0 7 24 7 24 0V14" fill="#88b8a9" stroke="#4b7d74"/><ellipse cx="20" cy="14" rx="12" ry="8" fill="#c6e4dc" stroke="#4b7d74"/><ellipse cx="20" cy="14" rx="8" ry="5" fill="#416d80" stroke="#4b7d74"/><path d="m17 13 1-2 4-1M9 25c4 5 18 6 23 0" fill="none" stroke="#e6fcf7" stroke-width="1.7"/>',
  postalExtension:'<path d="M6 10h28v6c-5 0-5 8 0 8v6H6v-6c5 0 5-8 0-8Z" fill="#d7dfc3" stroke="#628878"/><circle cx="20" cy="20" r="7" fill="#f5f3db" stroke="#638778" stroke-width="1.7"/><path d="M20 16v4l3 2" stroke="#456e63" stroke-width="1.8"/>',

@@ -1,5 +1,3 @@
-import {games} from './candidate-games.js';
-import {candidates,candidateIds} from './candidate-list.js';
 import {RelayGame} from './relay-core.js';
 import {WuxiaGame,WUXIA_CHAPTERS} from './wuxia-core.js';
 import {AIRPORT,AirportGame,makeAirportPlan} from './airport-game.js';
@@ -39,7 +37,7 @@ import {AITutorial} from './ai-tutorial.js';
 import {MonasteryGame,LANTERN_ROUTE,TEMPLE_BELLS,bellPassage} from './monastery-core.js?v228';
 import {awardClue} from './clue-order.js';
 
-export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital','math','airport','wuxia','relay',...candidateIds];
+export const TUTORIAL_PLACES=['aquarium','museum','history','exchange','temple','robot','space','writer','language','newspaper','dream','zoo','literature','ai','dessert','detective','monastery','photo','observatory','datacenter','cityhall','gym','cinema','memory','pursuit','postal','hospital','math','airport','wuxia','relay'];
 export class PlayTutorial{
  constructor(game,titles){this.game=game;this.titles=titles;this.total=titles.length;this.seq=[];this.i=0;this.age=0;this.ageHere=0;this.step=0;this.caption='';this.control='';this.done=false;this.fade=0;this.events=[];game.onEvent=e=>{this.events.push(e);this.onEvent?.(e);};}
  get title(){return this.titles[this.step];}
@@ -521,55 +519,6 @@ function postal(characterId){
   .hold(4,'배달할 시간이 10초 늘어나요.',1.65);
  return t;
 }
-function candidateTutorial(id,characterId){
- const make=()=>new games[id].Game({characterId,layout:0,random:()=>.5});
- const g=make(),t=new PlayTutorial(g,['동작','목표','아이템']);
- const press=(s,i,sec=0,input={},label='')=>{
-  const name=candidates[id].buttons[i],caption=label||name;
-  t.act(s,caption,()=>g.action(i,true),name);
-  if(sec)t.input(s,caption,sec,input,name);
-  t.act(s,caption,()=>g.action(i,false),name);
- };
- const item=()=>t.act(2,candidates[id].item,()=>g.flash(),candidates[id].item);
- const reset=()=>Object.assign(g,make(),{onEvent:g.onEvent});
- if(id==='bumper'){
-  t.still(0,'중앙의 왕관을 찾아요.',.3).input(0,'위쪽으로 출발해요.',.2,{y:-1},'↑');
-  press(0,0);
-  t.input(0,'왕관으로 돌진해요.',.72,{y:-1},'↑').input(0,'오른쪽으로 방향을 틀어요.',.16,{x:1,y:-1},'↗').input(0,'계속 달려요.',.45,{x:1},'→');
-  press(1,1,.19);t.input(1,'방향을 바꿔요.',.45,{y:1},'↓');
-  press(1,0);t.input(1,'옆으로 빠져나가요.',1.36,{x:-1},'←');
-  t.cut(2,'추격을 따돌려요.',reset).input(2,'왕관을 향해 달려요.',.2,{y:-1},'↑');press(2,0);
-  t.input(2,'위쪽으로 돌진해요.',.72,{y:-1},'↑').input(2,'오른쪽으로 피해요.',.16,{x:1,y:-1},'↗').input(2,'다른 차들이 다가와요.',.45,{x:1},'→');
-  item();t.hold(2,'왕관을 지켜요.',2.15);
- }else if(id==='crane'){
-  t.input(0,'높이를 올려 봐요.',.49,{y:-1},'↑').input(0,'건물 아래쪽을 노려요.',.49,{y:1},'↓').hold(0,'철구의 경로를 확인해요.',.66);
-  press(1,0,1.1);t.hold(1,'힘이 가득 찼어요.',.26);press(1,1);t.hold(1,'건물이 무너져요.',2.05);
-  t.cut(2,'강화 철구를 준비해요.',reset);item();press(2,0,1.1);press(2,1);t.hold(2,'굵은 기둥을 무너뜨려요.',2.1);
- }else if(id==='fishing'){
-  const land=s=>{
-   t.until(s,'저항할 때 줄을 풀고 잠잠할 때 감아요.',()=>g.cool>0,()=>{
-    const give=g.struggling&&g.tension>52;
-    const reel=!!g.level&&!g.struggling;
-    if(g.a!==reel)g.action(0,reel);
-    if(g.b!==give)g.action(1,give);
-    return {};
-   },15).act(s,'줄을 멈춰요.',()=>{g.action(0,false);g.action(1,false)}).hold(s,'잡은 물고기를 확인해요.',.8);
-  };
-  t.still(0,'피라미를 찾아요.',.4);press(0,1,1.0);t.hold(0,'더 큰 물고기가 다가와요.',1.27);
-  land(1);
-  t.cut(2,'황금미끼를 준비해요.',reset);item();press(2,1,1.42);t.hold(2,'황금 물고기가 다가와요.',.18);
-  land(2);
- }else if(id==='ice'){
-  t.input(0,'오른쪽 위로 이동해요.',.67,{x:1,y:-1},'↗');press(0,0);t.hold(0,'가까운 상대를 밀어내요.',1);
-  t.hold(1,'돌진 방향을 확인해요.',.55);press(1,1,1.58);t.hold(1,'다음 상대를 찾아요.',.55);
-  t.cut(2,'얼음이 갈라지기 시작해요.',()=>{reset();g.update(6.4,{})});item();t.input(2,'얼음벽을 세우고 움직여요.',2.8,{x:-1},'←');
- }else{
-  t.input(0,'보석이 있는 곳으로 가요.',.81,{x:1},'→');press(0,0,1,{y:1},'아래쪽으로 땅을 파요.');t.hold(0,'보석을 얻었어요.',.5);
-  press(1,1);t.input(1,'왼쪽으로 뛰어요.',.32,{x:-1},'←');press(1,1);t.input(1,'한 번 더 뛰어요.',.5,{x:-1},'←').hold(1,'착지해요.',.8);
-  t.cut(2,'보석 쪽으로 갈게요.',reset).input(2,'폭약을 쓸 위치를 정해요.',.81,{x:1},'→');item();t.hold(2,'바위가 깨져요.',1.8);
- }
- return t;
-}
 function relay(characterId){
  const options={characterId,runPlan:[0,0,0,0]};
  const g=new RelayGame(options);
@@ -826,5 +775,5 @@ function hospital(characterId){
   .still(2,'맞힌 종류마다 단서를 한 장 받아요.',1.6);
  return t;
 }
-const factories={...Object.fromEntries(candidateIds.map(id=>[id,characterId=>candidateTutorial(id,characterId)])),relay,wuxia,airport,math,hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
+const factories={relay,wuxia,airport,math,hospital,postal,pursuit,memory,cinema,gym,cityhall,datacenter,photo,observatory,monastery,detective,aquarium,museum,history,exchange,temple,robot,space,writer,language,newspaper,dream,literature,zoo,dessert};
 export function createTutorial(place,character='haru'){if(place==='ai')return observeTutorial(groupTutorial(new AITutorial(),place),place);const f=factories[place];if(!f)throw Error('No tutorial for '+place);return observeTutorial(groupTutorial(extendExamples(f(character),place),place),place);}

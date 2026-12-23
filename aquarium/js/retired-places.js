@@ -1,4 +1,6 @@
-const retiredPlaces=new Set(['science','conservation','garden','market','palace','illusion']);
+export const WITHDRAWN_FINALISTS=Object.freeze(['illusion','bumper','crane','fishing','ice','mine']);
+export function isWithdrawnFinalist(id){return WITHDRAWN_FINALISTS.includes(id);}
+const retiredPlaces=new Set(['science','conservation','garden','market','palace',...WITHDRAWN_FINALISTS]);
 export const isRetiredPlace=id=>retiredPlaces.has(id);
 const withdrawnResearchPlaces=new Set(['excavation','cartography']);
 export const isWithdrawnResearchPlace=id=>withdrawnResearchPlaces.has(id);
@@ -6,12 +8,18 @@ export const isWithdrawnResearchPlace=id=>withdrawnResearchPlaces.has(id);
 // Resume at the last available place when a save points to a retired one.
 export function withoutRetiredPlaces(data){
  if(!data||typeof data!=='object'||Array.isArray(data))return data;
- if(data.illusion||data.stage==='illusion'||data.unlockedThrough==='illusion'){
-  data={...data};
-  if(data.stage==='illusion'){data.stage='bumper';data.phase='briefing';}
-  if(!data.unlockedThrough||data.unlockedThrough==='illusion')data.unlockedThrough='bumper';
-  data.bumper??={phase:'title',clues:[]};
-  delete data.illusion;
+ // Keep old final-stage results apart from the playable route. Do not replace
+ // the actual relay result with a withdrawn game's clues, timer or hints.
+ if(isWithdrawnFinalist(data.stage)||isWithdrawnFinalist(data.unlockedThrough)||WITHDRAWN_FINALISTS.some(id=>Object.hasOwn(data,id))){
+  data={...data,unlockedThrough:'relay'};
+  if(isWithdrawnFinalist(data.stage)){data.stage='relay';data.phase='briefing';}
+  data.relay??={phase:'title',clues:[]};
+  const archived={...data.withdrawnResults};
+  for(const id of WITHDRAWN_FINALISTS)if(Object.hasOwn(data,id)){
+   archived[id]=data[id];
+   delete data[id];
+  }
+  if(Object.keys(archived).length)data.withdrawnResults=archived;
  }
  // Place 31 changed games. Keep the unlock but start the courier with fresh rewards.
  if(data.stage==='palace'||data.unlockedThrough==='palace'||data.palace){

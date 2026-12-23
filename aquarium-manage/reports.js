@@ -52,7 +52,9 @@ function model(f,d,all){
  const entries=k=>Array.from(acc.get(k)||[]);
  const get=(k,v)=>v===undefined?sum(entries(k).map(x=>x[1])):acc.get(k)?.get(String(v))||0;
  const byDay=nseq(Math.max(0,end-start+1)).map(i=>({date:start+i,...daily.get(start+i)}));
- const names=d.defs.games,ids=Object.keys(names);
+ // Keep past events in storage while listing only current games.
+ const retired=new Set(['illusion','bumper','crane','fishing','ice','mine']);
+ const names=Object.fromEntries(Object.entries(d.defs.games).filter(([id])=>!retired.has(id))),ids=Object.keys(names);
  const ms=f.mode?[f.mode]:Object.keys(modes);
  const games=ids.map(id=>{
   const read=k=>sum(ms.map(m=>get(k,m+'.'+id)));
@@ -203,7 +205,7 @@ function escapeReport(f,d,m,ico){
  return cards([['방탈출 시작',get('status','escapeStart'),'새 게임 기준'],['문제 해결',get('solved'),'답 제출 '+get('answer')+'회'],['정답률',pct(get('solved'),get('answer')),'오답 '+get('miss')+'회'],['방탈출 완주',get('status','escapeEnd'),'마지막 문제 해결']],ico)+
  grid(box('단계별 힌트 사용',bars([1,2,3].map(i=>['힌트 '+i,get('hint'+i)]),true))+box('오답이 많은 장소',bars(m.puzzles.map(r=>[r[0],r[4]]).sort(desc).slice(0,6))))+
  box('장소별 방탈출 문제',table(phead,m.puzzles)+hint('평균 풀이 시간은 정답을 제출할 때까지 문제 화면이 보인 시간입니다. 이어하기는 문제를 다시 열 때부터 계산합니다.'))+
- box('해결한 장소 수별 도달 횟수',bars(nseq(Object.keys(d.defs.games).length).map(i=>[(i+1)+'곳',get('round','escape.'+(i+1))])));
+ box('해결한 장소 수별 도달 횟수',bars(nseq(m.games.length).map(i=>[(i+1)+'곳',get('round','escape.'+(i+1))])));
 }
 function devices(f,d,m){
  const metrics={device:'접속 기기',os:'운영체제',browser:'브라우저',orientation:'첫 화면 방향',screen:'화면의 짧은 변',ratio:'긴 변 ÷ 짧은 변'};

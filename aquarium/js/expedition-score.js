@@ -1,4 +1,4 @@
-import {candidate} from './candidate-list.js';
+import {WITHDRAWN_FINALISTS} from './retired-places.js?v227';
 import {PLACES,placeId} from './places.js?v295';
 
 export const SCORE_KEY='ptb_expedition_scores_v1';
@@ -48,7 +48,7 @@ export class ExpeditionScores{
   latest[id]=next;this.stages=latest;
   // Preserve legacy results separately from the currently playable totals.
   const stages={...latest};
-  for(const id of ['palace','illusion'])if(saved?.stages?.[id])stages[id]=saved.stages[id];
+  for(const id of ['palace',...WITHDRAWN_FINALISTS])if(saved?.stages?.[id])stages[id]=saved.stages[id];
   return this.save({version:1,stages});
  }
  finish(place,clues){return this.change(place,r=>({...r,played:true,game:cluePoints(clues)}));}
@@ -56,7 +56,7 @@ export class ExpeditionScores{
  solve(place){return this.change(place,r=>({...r,solved:true}));}
  importJourneys(storage){
   // Migrate before a direct link or a new adventure resets its journey save.
-  const prefixes=['',...PLACES.filter(p=>!candidate(p.id)).map(p=>(p.id==='art'?'museum':p.id)+'_trial_')];
+  const prefixes=['',...PLACES.map(p=>(p.id==='art'?'museum':p.id)+'_trial_')];
   for(const prefix of prefixes){
    let data;try{data=JSON.parse(storage.getItem(prefix+'ptb_journey_v1')||'null');}catch{continue;}if(!data||typeof data!=='object')continue;
    for(const p of PLACES){const old=p.id==='aquarium'?data:data[p.record||p.id];if(!old||typeof old!=='object')continue;
