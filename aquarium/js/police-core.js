@@ -4,7 +4,7 @@ import {blockContact,vehicleContact} from './police-physics.js';
 import {CITY,zoneAt,nearestRoad,blocksNear} from './police-city.js';
 import {drivePatrol,driveAI,putOnRoad,range} from './police-driving.js';
 
-export const POLICE=Object.freeze({duration:180,flashes:3,rooms:['도심'],turbo:3,shield:.85});
+export const POLICE=Object.freeze({duration:180,flashes:3,rooms:['도심'],turbo:3,shield:.48});
 const MODELS=['sport','mini','suv','van','sedan'];
 const HEALTH=[3,3,4,4,5];
 const SIZE={player:[34,58],sport:[34,56],suv:[37,61],mini:[31,48],sedan:[35,57],van:[36,64],
@@ -76,6 +76,8 @@ export class PoliceGame extends FieldGame{
   this.maxHp=this.hp=HEALTH[this.wave];
   this.phase='chase';this.touchLock=false;this.sideShot=null;
   this.strikes=this.sinceRadio=this.arrestTime=this.blockTime=this.invincible=0;
+  this.pursuitTime=0;this.waitingForDriver=!this.wave;
+  this.pin=null;this.lastContact=-Infinity;
   this.trick=3;this.feint='';this.boost=0;
   const t=this.target=car(1,MODELS[this.wave]),p=this.player;
   if(!this.wave){
@@ -107,14 +109,14 @@ export class PoliceGame extends FieldGame{
   this.traffic=this.traffic.filter(v=>range(v,p)<1030);
   const roads=CITY.edges.filter(e=>e.lanes>1&&Math.abs(e.x1+e.x2-2*p.x)<1800&&Math.abs(e.y1+e.y2-2*p.y)<1800);
   if(!roads.length)return;
-  const count=first?9:8;
+  const count=this.wave<2?5:7;
   for(let n=0;n<18&&this.traffic.length<count;n++){
    const e=pick(this.random,roads),v=car(this.nextCar,pick(this.random,['car','taxi','car','truck','bike','bus']));
    const northbound=this.random()<.5;
    putOnRoad(v,e,northbound?e.a:e.b,e.length*(.2+this.random()*.6),this.random()<.64?0:1);
    if(range(p,v)<(first?275:558)||range(p,v)>906||range(v,t)<155||
     this.traffic.some(u=>range(u,v)<165))continue;
-   if(!this.wave&&this.sinceRadio<3&&Math.abs(v.x-CITY.start.x)<95)continue;
+   if(!this.wave&&this.pursuitTime<4&&Math.abs(v.x-CITY.start.x)<128)continue;
    v.speed=90;this.nextCar++;this.traffic.push(v);
   }
  }
@@ -133,7 +135,7 @@ export class PoliceGame extends FieldGame{
  }
  arrest(){
   if(!this.canMove)return;
-  this.hp=0;this.captured++;
+  this.pin=null;this.hp=0;this.captured++;
   this.phase='arrest';this.cancelAction();this.mapOpen=false;
   this.sideShot=null;this.hitPause=this.boost=this.radioLeft=this.arrestTime=this.invincible=0;
   for(const car of [this.player,this.target]){
@@ -181,6 +183,7 @@ export class PoliceGame extends FieldGame{
  encounter(dt){
   const p=this.player,t=this.target;
   const hit=vehicleContact(p,t);
+  if(hit)this.lastContact=this.elapsed;
   const tx=Math.sin(t.angle),ty=-Math.cos(t.angle),dx=p.x-t.x,dy=p.y-t.y;
   // Only a car deliberately parked across the fugitive's path can block
   // it. A closing gap counts if the patrol car holds its position for 2 s.
@@ -196,7 +199,7 @@ export class PoliceGame extends FieldGame{
   }
   this.blockTime=0;
   if(!hit){
-   if(range(p,t)>Math.max(p.h,t.h)+10)this.touchLock=false;
+   if(range(p,t)>Math.max(p.h,t.h)+4)this.touchLock=false;
    return;
   }
   const {nx,ny}=hit;
@@ -225,12 +228,37 @@ export class PoliceGame extends FieldGame{
   }
   for(let i=0;i<this.traffic.length;i++){
    const v=this.traffic[i];before(v,dt);
-   driveAI(this,v,dt);this.wall(v);
+   // Cross traffic stops short of the first pursuit lane while the
+   // player learns to accelerate. Cars on the other streets keep moving.
+   if(!this.wave&&this.pursuitTime<4&&Math.abs(v.x-CITY.start.x)<125&&
+      (CITY.start.x-v.x)*Math.sin(v.angle)>0&&v.y<CITY.start.y+80){
+    v.brake=true;v.vx=v.vy=v.speed=0;
+   }else driveAI(this,v,dt);
+   if(v.yieldTime>0){
+    // A car in a sustained jam pulls aside, keeping the same solid hull.
+    v.yieldTime-=dt;
+    const offset=clamp(v.clearTo-v[v.cross],-108*dt,108*dt);
+    v[v.cross]+=offset;
+   }
+   this.wall(v);
    for(let j=-2;j<i;j++){
     const a=j===-2?p:j===-1?t:this.traffic[j];
     if(Math.abs(a.x-v.x)>95||Math.abs(a.y-v.y)>95)continue;
     const hit=vehicleContact(a,v);if(!hit)continue;
     split(a,v,hit,j<0?.27:.5);
+    if(j<0&&!(v.yieldTime>0)){
+     if(v.near!==a.id||this.elapsed-v.lastTouch>.3){
+      v.near=a.id;v.sinceTouch=this.elapsed;
+     }
+     v.lastTouch=this.elapsed;
+     if(this.elapsed-v.sinceTouch>.23){
+      const e=CITY.edges[v.edge],flat=e.y1===e.y2,mid=flat?e.y1:e.x1;
+      v.cross=flat?'y':'x';
+      const dir=a[v.cross]>mid?-1:1;
+      v.clearTo=mid+dir*(e.width/2-v.w/2-5);
+      v.yieldTime=.58;
+     }
+    }
     if(a===p&&!v.cool&&!p.cool){
      this.impact('traffic',(v.x+p.x)*.5,(v.y+p.y)*.5);
      this.boost=0;p.speed*=.48;p.slow=.28;p.cool=.33;v.cool=.88;
@@ -240,6 +268,21 @@ export class PoliceGame extends FieldGame{
     this.wall(a);this.wall(v);
    }
   }
+ }
+ // Cars can wedge against a curb or one another. Count a genuine
+ // stationary blockade once, without awarding repeated contact damage.
+ checkPin(dt){
+  const p=this.player,t=this.target;
+  if(this.waitingForDriver||this.mapOpen||this.blockTime||this.invincible||
+   this.elapsed-this.lastContact>.075||!this.touchLock||range(p,t)>(p.h+t.h)/2+8){
+   this.pin=null;return;
+  }
+  const pin=this.pin;
+  if(!pin||Math.hypot(t.x-pin.tx,t.y-pin.ty)>9||Math.hypot(p.x-pin.px,p.y-pin.py)>9){
+   this.pin={px:p.x,py:p.y,tx:t.x,ty:t.y,time:0};return;
+  }
+  pin.time+=dt;
+  if(pin.time>=2-1e-8)this.arrest();
  }
  feedback(dt){
   this.shake=dec(this.shake,dt*4);this.skid=dec(this.skid,dt);
@@ -268,7 +311,13 @@ export class PoliceGame extends FieldGame{
    before(p,dt);before(t,dt);
    if(this.sideShot&&(this.sideShot.left-=dt)<=0)this.sideShot=null;
    drivePatrol(this,dt,this.mapOpen?{}:input);
-   driveAI(this,t,dt);
+   // On the first call let the driver read the dispatch without giving
+   // the suspect an entire boulevard's head start. The game timer still runs.
+   if(this.waitingForDriver&&(p.speed!==0||this.demo>=0))this.waitingForDriver=false;
+   if(!this.waitingForDriver){
+    this.pursuitTime+=dt;
+    driveAI(this,t,dt);
+   }
    this.wall(p);this.wall(t);
    if(!this.canMove)return;
    this.encounter(dt);
@@ -288,6 +337,7 @@ export class PoliceGame extends FieldGame{
     }
    }
   }
+  if(this.canMove&&!this.hitPause)this.checkPin(dt);
   if(this.canMove&&this.remaining<1e-8){this.elapsed=POLICE.duration;this.finish(true);}
  }
  update(dt,input={}){

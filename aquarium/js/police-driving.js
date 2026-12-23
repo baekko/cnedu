@@ -27,13 +27,13 @@ function selectExit(g,v,edge,node,a){
  const wanted=v===g.target,p=g.player;
  let best=-Infinity,choice;
  const px=p.x-node.x,py=p.y-node.y;
- const away=range(p,v)>1150;
+ const away=range(p,v)>810;
  for(const link of node.links){
   if(link.edge===edge.id&&node.links.length>1)continue;
   const b=axis(link.to,link.edge),road=CITY.edges[link.edge],straight=b.x*a.x+b.y*a.y===1;
   let score=g.random()*2;
   if(wanted){
-   if(g.wave===0)score+=straight?g.demo>=0||g.strikes===0&&g.sinceRadio<3?9:.8:.1;
+   if(g.wave===0)score+=straight?g.demo>=0||g.pursuitTime<4.5?9:.8:.1;
    if(g.wave===1&&road.lanes<3)score+=.8;
    if(g.wave===2&&road.lanes>2)score+=.55;
    if(g.wave===3&&(road.zone==='C'||road.zone==='D'))score+=.5;
@@ -103,6 +103,11 @@ export function driveAI(g,v,dt){
  const cap=goal.limit*UNIT;
  let desired=wanted?cap:speedScale(v)*cap;
  if(wanted){
+  // The target cannot use a higher road limit to outrun a patrol car
+  // that is still in the alley. Ease off outside the driver's view.
+  const patrolRoad=Math.min(g.player.road?.limit??goal.limit,g.player.bend?.exit.limit??Infinity);
+  const lead=clamp((range(v,g.player)-280)/450,0,1);
+  desired=Math.min(goal.limit,patrolRoad)*UNIT*(1-lead*.32);
   if(g.wave===2||g.wave===4){
    if(g.trick<=0){
     g.trick=3+g.random()*4;
@@ -118,7 +123,7 @@ export function driveAI(g,v,dt){
  if(v.slow>0)desired*=.42;
  v.brake=v.speed-desired>44;
  // Gentler launch on the first call, with the same speed ceiling as every other chase.
- const acceleration=wanted&&g.wave===0&&g.sinceRadio<1.5?285:385;
+ const acceleration=wanted&&g.wave===0&&g.pursuitTime<1.5?285:385;
  v.speed=approach(v.speed,desired,dt*(v.brake?1060:acceleration));
  v.vx=Math.sin(v.angle)*v.speed;v.vy=-Math.cos(v.angle)*v.speed;
  roll(v,dt);
@@ -306,7 +311,7 @@ export function drivePatrol(g,dt,input){
     decel=3900;
    }
   }
-  p.speed=approach(p.speed,drive,dt*(p.brake?1500:p.slow?225:drive<p.speed?decel:660));
+  p.speed=approach(p.speed,drive,dt*(p.brake?1500:p.slow?225:drive<p.speed?decel:850));
   if(p.slow)p.speed=clamp(p.speed,-145,115);
   if(p.brake&&p.speed===0)p.shift=false;
   const straight=horizontal?p.vx:p.vy,transverse=horizontal?p.vy:p.vx;

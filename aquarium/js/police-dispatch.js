@@ -166,7 +166,8 @@ function targetHud(c,g,cam){
  }
  const w=13*g.maxHp+6,x=clamp(s.x,w/2+3,387-w/2);
  const space=(Math.abs(Math.cos(t.angle))*t.h+Math.abs(Math.sin(t.angle))*t.w)*cam.zoom*.5+14;
- const extra=g.blockTime>.08?23:0;
+ const blocked=g.blockTime||g.pin?.time||0;
+ const extra=blocked>.08?23:0;
  const below=s.y-space-extra<low||
   (s.y-origin.y>Math.max(15,Math.abs(s.x-origin.x)*.65)&&s.y+space+extra<=high);
  const y=clamp(s.y+(below?space:-space),low,high);
@@ -178,11 +179,11 @@ function targetHud(c,g,cam){
   if(i<g.hp)box(c,x+1,-3.5,9,1.6,1,'#ffffff7c');
  }
  path(c,below?'M-6 -8 0 -15 6 -8Z':'M-6 8 0 15 6 8Z',red,ink,1.4);
- if(g.blockTime>.08){
+ if(blocked>.08){
   const label=below?21:-21;
   box(c,-34,label-9,68,18,4,night);
-  text(c,'차단 '+Math.min(2,g.blockTime).toFixed(1)+'초',0,label,11);
-  box(c,-31,label+6,62*Math.min(1,g.blockTime/2),2,1,mint);
+  text(c,'차단 '+Math.min(2,blocked).toFixed(1)+'초',0,label,11);
+  box(c,-31,label+6,62*Math.min(1,blocked/2),2,1,mint);
  }
  c.restore();
 }

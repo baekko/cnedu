@@ -176,7 +176,15 @@ test('map is reversible, turbo is limited and cannot be silently consumed throug
  const {g}=create();
  g.action(0);g.update(.5);assert.ok(g.mapOpen);assert.ok(!g.flash());
  g.action(0);assert.equal(g.flashes,3);assert.ok(g.elapsed>.4);
- for(let i=0;i<3;i++){assert.ok(g.flash());g.update(3.1);}
+ for(let i=0;i<3;i++){
+  assert.ok(g.flash());g.update(3.1);
+  // The faster launch can now finish a chase during the first turbo.
+  if(g.phase==='arrest'){
+   const items=g.flashes;
+   assert.ok(!g.flash());assert.equal(g.flashes,items);
+   g.update(2);
+  }
+ }
  assert.ok(!g.flash());assert.equal(g.flashes,0);
 });
 test('cross-district traffic and fleeing vehicles remain outside buildings and water',()=>{
@@ -309,4 +317,42 @@ test('a quick reverse stays in reverse, a sustained opposite direction turns the
  g.action(1);g.update(.6);g.action(1,false);
  const {x,y}=g.player;g.update(.4);
  assert.ok(Math.hypot(g.player.x-x,g.player.y-y)<.1);
+});
+
+test('reading the first call does not give the target a head start, in live play without turbo',()=>{
+ for(const fps of [20,60,144])for(const delay of [0,.6,1.5,2.1])for(const seed of [1,2,3,987654]){
+  const {g,events}=create(seed),start=g.target.y;
+  seconds(g,delay,{},fps);
+  assert.ok(Math.abs(g.elapsed-delay)<.001);
+  assert.equal(g.target.y,start);
+  seconds(g,4,{y:-1},fps);
+  assert.equal(g.flashes,3);
+  assert.equal(g.captured,1);
+  assert.equal(cards(events).length,2);
+ }
+});
+test('a target leaving the alley first is paced by the road still under the patrol',()=>{
+ const {g}=create(),p=g.player,t=g.target;
+ const alley=CITY.edges.find(e=>e.lanes===1&&e.length>300);
+ const wide=CITY.edges.find(e=>e.lanes===6&&e.length>400);
+ putOnRoad(p,alley,alley.b,60);putOnRoad(t,wide,wide.b,60);
+ const x=Math.sign(alley.x2-alley.x1),y=Math.sign(alley.y2-alley.y1);
+ for(let i=0;i<100;i++){drivePatrol(g,1/120,{x,y});driveAI(g,t,1/120);}
+ assert.ok(Math.abs(p.speed-48*UNIT)<1e-6);
+ assert.ok(t.speed<=40*UNIT&&p.speed>=t.speed*1.2);
+});
+test('a two-second real standstill resolves a jam, separated and moving cars do not',()=>{
+ const {g}=create(),p=g.player,t=g.target;
+ g.waitingForDriver=false;g.touchLock=true;
+ t.x=p.x;t.y=p.y-55;
+ for(let i=0;i<300;i++){
+  g.elapsed+=.01;g.lastContact=g.elapsed;
+  p.y-=1;t.y-=1;g.checkPin(.01);
+ }
+ assert.equal(g.captured,0);
+ g.elapsed+=.2;g.checkPin(.01);assert.equal(g.pin,null);
+ for(let i=0;i<200;i++){g.elapsed+=.01;g.lastContact=g.elapsed;g.checkPin(.01);}
+ assert.equal(g.captured,0);
+ g.elapsed+=.01;g.lastContact=g.elapsed;g.checkPin(.01);
+ assert.equal(g.captured,1);assert.equal(g.banked.size,2);
 });
