@@ -14,6 +14,7 @@ export const CLUE_PUZZLES=Object.freeze({
  memory:{image:'sheep.webp',answer:'양',hints:['풀을 먹고, 몸이 복슬복슬한 털로 덮여 있어요.','매애 하고 울고, 이 동물의 털로 따뜻한 옷을 만들어요.']},
  pursuit:{image:'horse.webp',answer:'말',hints:['목 뒤로 긴 갈기가 늘어지고, 발굽이 있어요.','사람을 등에 태우고 달릴 수 있고, 히힝 하고 울어요.']},
  postal:{image:'duck.webp',answer:'오리',hints:['부리가 납작하고, 물갈퀴가 있어 헤엄을 잘 쳐요.','꽥꽥 울고, 땅 위에서는 뒤뚱뒤뚱 걸어요.']},
+ police:{asset:'police/whistle.svg',answer:'호루라기',aliases:['호각','휘슬','경찰 호루라기','경찰호루라기','whistle'],prompt:'그림 속 물건의 이름은 무엇일까요?',hints:['경찰관이 교통정리를 할 때 신호를 보내는 데 써요.','입으로 불면 삐익 소리가 나요. 이름은 ‘호’로 시작해요.']},
  relay:{asset:'relay/mapae.svg',answer:'마패',aliases:['마 패','馬牌'],prompt:'그림 속 물건의 이름은 무엇일까요?',hints:['조선 시대에 나랏일을 맡은 사람이 역참에서 말을 빌릴 때 썼어요.','말 그림이 새겨진 패로, 암행어사가 지니고 다녔어요.']},
  palace:{asset:'palace/mirror.svg',answer:'청동거울',aliases:['청동 거울','거울','동경','동거울','청동경','손거울','손 거울'],prompt:'과거와 현재를 오갈 때 쓴 이 물건의 이름은 무엇일까요?',hints:['동그랗고 매끄러운 면에 내 얼굴이 비쳐요.','금속인 청동으로 만든 거울이에요.']},
  wuxia:{asset:'wuxia/fan.webp',answer:'부채',aliases:['접부채','접이식 부채','접이식부채','쥘부채','합죽선','붉은 부채','빨간 부채'],prompt:'조합한 그림 속 붉은 물건의 이름은 무엇일까요?',hints:['여러 개의 가느다란 살이 한곳에 모여 있어요.','손에 쥐고 흔들면 시원한 바람이 불어요.']},

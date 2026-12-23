@@ -56,7 +56,7 @@ export class ExpeditionScores{
  solve(place){return this.change(place,r=>({...r,solved:true}));}
  importJourneys(storage){
   // Migrate before a direct link or a new adventure resets its journey save.
-  const prefixes=['',...PLACES.map(p=>(p.id==='art'?'museum':p.id)+'_trial_')];
+  const prefixes=['',...PLACES.filter(p=>p.id!=='police').map(p=>(p.id==='art'?'museum':p.id)+'_trial_')];
   for(const prefix of prefixes){
    let data;try{data=JSON.parse(storage.getItem(prefix+'ptb_journey_v1')||'null');}catch{continue;}if(!data||typeof data!=='object')continue;
    for(const p of PLACES){const old=p.id==='aquarium'?data:data[p.record||p.id];if(!old||typeof old!=='object')continue;

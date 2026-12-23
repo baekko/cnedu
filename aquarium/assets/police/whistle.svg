@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600" stroke-linejoin="round" stroke-linecap="round">
+ <title>파란 끈을 매단 은빛 호루라기</title>
+ <defs>
+  <linearGradient id="cloth" x2=".75" y2="1">
+   <stop stop-color="#315697"/><stop offset="1" stop-color="#14294d"/>
+  </linearGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2=".35" y2="1">
+   <stop stop-color="#fff"/><stop offset=".21" stop-color="#b6d3eb"/><stop offset=".35" stop-color="#7398ba"/>
+   <stop offset=".46" stop-color="#e7faff"/><stop offset=".69" stop-color="#91b0d0"/><stop offset=".76" stop-color="#fff"/><stop offset="1" stop-color="#88a1b7"/>
+  </linearGradient>
+  <linearGradient id="plate" x1="0" y1=".08" x2=".58" y2=".83">
+   <stop stop-color="#8cabcc"/><stop offset=".28" stop-color="#effbff"/><stop offset=".55" stop-color="#b1ceee"/>
+   <stop offset=".6" stop-color="#94b7d6"/><stop offset="1" stop-color="#e9faff"/>
+  </linearGradient>
+  <linearGradient id="edge" x2="0" y2="1">
+   <stop stop-color="#e3f6ff"/><stop offset=".37" stop-color="#b4cce6"/><stop offset=".8" stop-color="#7499be"/><stop offset="1" stop-color="#cae5fa"/>
+  </linearGradient>
+  <pattern id="threads" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 6 0" stroke="#94c6ff" opacity=".09"/></pattern>
+  <path id="rope" d="M-19 74C63 38 99 92 78 176S15 327 66 400Q82 426 127 417"/>
+  <path id="face" d="M414 205q13 0 13 13v50q0 12-13 12H283c-39 0-32 58-72 103A111 111 0 1 1 130 197Z"/>
+  <path id="star" d="m0-28 8 17 20 3-14 14 4 19L0 16l-18 9 4-19-14-14 20-3Z"/>
+  <path id="glint" d="M0-26Q2 0 20 0Q2 2 0 26Q-2 2-20 0Q-2-2 0-26Z" fill="#fff"/>
+ </defs>
+ <rect width="600" height="600" fill="url(#cloth)"/>
+ <path d="M-30 147 620 40V600H-30" fill="#284876" stroke="#102541" stroke-width="12"/>
+ <path d="M-25 172 619 66V135L-25 242Z" fill="#3964a4"/>
+ <path d="M-20 157 615 54M-20 252 615 148M28 627 7 259M561 624 541 160" fill="none" stroke="#678dc2" stroke-dasharray="8 9" stroke-width="3.5"/>
+ <rect width="600" height="600" fill="url(#threads)"/>
+ <g fill="none">
+  <use href="#rope" stroke="#0f2342" stroke-width="32"/>
+  <use href="#rope" stroke="#2672e8" stroke-width="23"/>
+  <use href="#rope" stroke="#71d4ff" stroke-width="18" stroke-dasharray="3 6"/>
+  <use href="#rope" stroke="#235fbc" stroke-width="10"/>
+  <path d="M101 415C104 385 137 380 151 398S161 441 141 449C125 455 109 444 106 430" stroke="#0e2344" stroke-width="23"/>
+  <path d="M101 415C104 385 137 380 151 398S161 441 141 449C125 455 109 444 106 430" stroke="url(#rim)" stroke-width="13"/>
+ </g>
+ <g transform="translate(14 194) rotate(-22)" stroke="#183353" stroke-width="7">
+  <use href="#face" transform="translate(55 26)" fill="#0f2140" opacity=".6" stroke-width="19"/>
+  <path d="m92 202 55-26c32-15 74-20 112-16l200 8q14 0 14 16v46q0 16-12 22l-47 28-134-2c-34 31-51 109-116 127L67 337Z" fill="url(#rim)"/>
+  <path d="m418 206 44-34q11-3 11 12v46q0 16-12 22l-45 26Z" fill="url(#edge)"/>
+  <path d="m435 215 25-19v32l-25 19Z" fill="#102946" stroke="#617fa2" stroke-width="4"/>
+  <path d="M205 196l25-27 71 3-31 27Z" fill="#122e4c" stroke="#718ba5" stroke-width="5"/>
+  <path d="m211 190 52 1 16-16" fill="none" stroke="#395670" stroke-width="6"/>
+  <path d="m321 190 97 3 19-15M141 190q25-16 63-18" fill="none" stroke="#fff" stroke-width="8"/>
+  <use href="#face" fill="url(#edge)"/>
+  <path d="m150 210 259 7v10l-179-2 28 10-19 14Z" fill="#fff" stroke="none"/>
+  <path d="M409 264H280" stroke="#edfaff" stroke-width="5"/>
+  <circle cx="137" cy="306" r="101" fill="url(#rim)" stroke="#e4f4ff" stroke-width="5"/>
+  <circle cx="137" cy="306" r="82" fill="url(#plate)" stroke="#52799c" stroke-width="6"/>
+  <path d="M83 349A70 70 0 0 1 170 244" fill="none" stroke="#fff" stroke-width="8"/>
+  <path d="M187 260A69 69 0 0 1 113 371" fill="none" stroke="#6c95b7" stroke-width="5"/>
+  <use href="#star" transform="translate(137 305) scale(1.53)" stroke="#6b91b7" stroke-width="3.4" fill="#dff3ff"/>
+ </g>
+ <g>
+  <use href="#glint" x="163" y="284"/>
+  <use href="#glint" transform="translate(447 421) scale(.85)"/>
+  <use href="#glint" transform="translate(407 447) scale(.42)"/>
+  <use href="#glint" transform="translate(375 154) scale(.67)"/>
+ </g>
+</svg>

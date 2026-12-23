@@ -8,8 +8,8 @@ import {arcadeCopy} from '../js/arcade-copy.js';
 
 test('every How To page has a caption and one continuous playable sequence',()=>{
   const expected=PLACES.filter(p=>p.playable).map(p=>p.id==='art'?'museum':p.id).sort();
-  assert.equal(expected.length,31);
-  assert.equal(PLACES.at(-1).id,'relay');
+  assert.equal(expected.length,32);
+  assert.equal(PLACES.at(-1).id,'police');
   assert.deepEqual([...TUTORIAL_PLACES].sort(),expected);
   assert.deepEqual(Object.keys(TUTORIAL_COPY).sort(),[...TUTORIAL_PLACES].sort());
   for(const place of TUTORIAL_PLACES){
