@@ -55,7 +55,8 @@ export class TutorialChrome{
    this.text('clue-value',g.banked.size);
    this.text('flash-value',g.flashes);
    this.find('flash-button').disabled=!g.canFlash;
-   this.find('police-boost').disabled=!g.canDash;
+   this.find('police-map').setAttribute('aria-pressed',String(g.mapOpen));
+   this.find('police-brake').setAttribute('aria-pressed',String(g.brake));
   }
   else if(place==='relay'){
    this.text('time-value',Math.ceil(g.stamina)+'%');

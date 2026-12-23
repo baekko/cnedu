@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {POLICE,PoliceGame} from '../js/police-core.js';
-import {vehicleContact,vehicleRadius} from '../js/police-physics.js';
+import {vehicleContact,vehicleRadius,blockContact} from '../js/police-physics.js';
 
 function random(seed=1){
  return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -39,169 +39,192 @@ test('collision hull accounts for turn angle and transparent corners',()=>{
  assert.ok(vehicleRadius(body(0,0,.22))>vehicleRadius(v));
 });
 
+import {CITY,zoneAt,blocksNear} from '../js/police-city.js';
+import {UNIT,putOnRoad,drivePatrol,driveAI} from '../js/police-driving.js';
+
+test('building contacts use rotated bodies and rounded kerbs, not sprite boxes',()=>{
+ const b={x:100,y:100,w:205,h:252};
+ assert.equal(blockContact(body(80,170),b),null);
+ assert.ok(blockContact(body(80,170,.1),b));
+ assert.equal(blockContact(body(82,67),b),null);
+ assert.ok(blockContact(body(87,76),b));
+ const h=blockContact(body(85,154),b);
+ assert.ok(Math.abs(h.depth-4.4)<1e-8);
+ assert.equal(h.nx,-1);
+});
 for(const fps of [20,60,144]){
- test('rear impact after overtaking the slower vehicle at '+fps+' fps',()=>{
-  const {g,events}=create();g.startDemo(0);
-  seconds(g,.35,{},fps);seconds(g,.36,{x:1},fps);
-  assert.ok(g.action(0));g.action(0,false);
-  seconds(g,2.2,{},fps);
-  assert.deepEqual(impacts(events),['rear']);
-  assert.equal(g.hp,8);assert.equal(cards(events).length,1);
-  assert.ok(cards(events)[0].y>=170&&cards(events)[0].y<=670);
+ test('map, rear pursuit and clean high speed contact at '+fps+'fps',()=>{
+  const {g,events}=create();
+  g.startDemo(0);g.action(0);seconds(g,.75,{},fps);g.action(0);
+  assert.ok(!g.mapOpen&&g.elapsed>.74);
+  seconds(g,2.1,{y:-1},fps);
+  assert.equal(g.hp,3);assert.equal(g.player.speed,528);
+  seconds(g,1.5,{y:-1},fps);
+  assert.equal(g.hp,2);assert.deepEqual(impacts(events),['rear']);
+  assert.equal(cards(events).length,0);
  });
- test('side impact against a barrier yields exactly two rewards at '+fps+' fps',()=>{
-  const {g,events}=create();g.startDemo(1);
-  seconds(g,.5,{},fps);seconds(g,.46,{x:1},fps);seconds(g,1.7,{},fps);
-  assert.deepEqual(impacts(events),['side','wall']);
-  assert.equal(g.hp,7);assert.equal(cards(events).length,2);
+ test('side capture produces two distinct rewards at '+fps+'fps',()=>{
+  const {g,events}=create();
+  g.startDemo(1);
+  seconds(g,.5,{y:-1},fps);seconds(g,.32,{x:1,y:-1},fps);seconds(g,1,{},fps);
+  assert.deepEqual(impacts(events),['side']);
+  assert.equal(g.phase,'arrest');assert.equal(g.hp,0);assert.equal(g.captured,1);
+  assert.equal(cards(events).length,2);
   assert.equal(new Set(cards(events).map(e=>e.id)).size,2);
  });
- test('braking past a truck and calling support does not give free rewards at '+fps+' fps',()=>{
-  const {g,events}=create();g.startDemo(2);
-  seconds(g,.4,{},fps);g.action(1);seconds(g,.4,{x:-1},fps);g.action(1,false);
-  assert.ok(g.flash());assert.equal(g.flashes,1);
-  assert.ok(!g.flash());
-  seconds(g,2.4,{},fps);
-  assert.ok(g.support);assert.ok(!g.canFlash);
-  assert.deepEqual(impacts(events),[]);assert.equal(g.hp,9);
-  seconds(g,3.6,{},fps);
-  assert.ok(g.canFlash);assert.ok(g.flash());assert.equal(g.flashes,0);
-  seconds(g,6.1,{},fps);assert.ok(!g.flash());assert.equal(g.hp,9);
+ test('brake then turbo at '+fps+'fps',()=>{
+  const {g}=create();
+  g.startDemo(2);g.action(1);seconds(g,.38,{},fps);
+  assert.ok(g.player.speed<1);assert.ok(!g.flash());
+  g.action(1,false);assert.ok(g.flash());seconds(g,1.4,{y:-1},fps);
+  assert.ok(Math.abs(g.player.speed-660)<1e-5);
+  assert.equal(g.flashes,2);assert.ok(!g.flash());
+  seconds(g,1.6,{},fps);assert.equal(g.boost,0);
  });
 }
-test('inward force is required for side contact; a central sideswipe does not pay a wall bonus',()=>{
- const {g,events}=create();g.startDemo(1);
- g.target.lane=2;g.target.x=g.lane(2,g.target.y);g.player.x=g.lane(1,g.player.y);
- seconds(g,.36,{x:1});seconds(g,1.2,{});
- assert.equal(g.hp,8);assert.deepEqual(impacts(events),['side']);
- const other=create();other.g.startDemo(1);
- const {target,player}=other.g;
- target.x=player.x+37;target.vx=-110;target.lane=1;
- other.g.encounter();assert.equal(other.g.hp,9);
- other.g.target.x=380;other.g.wall(other.g.target);assert.equal(other.g.hp,9);
-});
-
-test('separation and expiry are required before the next valid collision',()=>{
- const {g,events}=create();
- function hit(){
-  Object.assign(g.player,{x:189,y:306,vy:-120,angle:0});
-  Object.assign(g.target,{x:189,y:245,vy:0,angle:0});
-  g.encounter();
- }
- hit();assert.equal(g.hp,8);
- g.stun=0;g.invincible=0;
- hit();assert.equal(g.hp,8,'still touching');
- g.player.y=420;g.encounter();assert.ok(!g.touchLock);
- g.invincible=.001;hit();assert.equal(g.hp,8,'still protected');
- g.invincible=0;g.player.y=420;g.encounter();hit();
- assert.equal(g.hp,7);assert.equal(cards(events).length,2);
-});
-
-test('speed input is edge-triggered, braking cuts a boost, and its cooldown is independent',()=>{
- const {g}=create();
- g.startDemo(1);g.target.lane=0;g.target.x=70;
- g.update(.5,{a:true});assert.ok(g.speed>600);
- assert.equal(g.canDash,false);assert.ok(Math.abs(g.boost-.4)<1e-6);
- g.action(1);assert.equal(g.boost,0);
- g.update(.5,{a:true});assert.ok(g.speed<210);assert.ok(g.brake);
- g.action(1,false);g.update(1.51,{a:true});assert.ok(g.canDash);
- g.update(.1,{a:true});assert.equal(g.boost,0);
- g.update(.01);g.update(.01,{a:true});assert.ok(g.boost>0);
-});
-test('all car models can be struck in the opening five seconds',()=>{
- for(let i=0;i<5;i++){
-  const {g,events}=create(19+i,i);
-  assert.ok(g.action(0));g.update(2);
-  assert.equal(g.hp,8);
-  assert.deepEqual(impacts(events),['rear']);
- }
-});
-test('last hit freezes the chase, shows one arrest, then emits one end',()=>{
- const {g,events}=create();
- g.startDemo(1);
- for(let i=0;i<8;i++)g.bankPoint(170,287);
- g.update(.5);g.update(.37,{x:1});
- assert.equal(g.hp,0);assert.equal(g.phase,'arrest');
- assert.ok(!g.canMove&&!g.canDash&&!g.canFlash);
- const before=g.elapsed;
- g.update(2.38);assert.ok(!g.ended);assert.equal(before,g.elapsed);
- g.update(3);g.update(80);
- assert.equal(g.ended,true);assert.equal(g.phase,'complete');
- assert.equal(events.filter(e=>e.type==='police-arrest').length,1);
- assert.equal(events.filter(e=>e.type==='end').length,1);
- assert.equal(cards(events).length,9);
- assert.equal(g.player.x,156);assert.equal(g.player.y,336);
- assert.equal(g.target.x,195);assert.equal(g.target.y,235);
-});
-
-test('time limit preserves earned rewards. Restore does not fire another event',()=>{
- const {g,events}=create();
- g.startDemo(0);g.update(.35);g.update(.36,{x:1});g.action(0);
- g.update(2.2);g.update(81);
- assert.equal(g.elapsed,80);assert.equal(g.hp,8);assert.ok(g.ended);
- const end=events.at(-1);
- assert.equal(end.type,'end');assert.equal(end.found.length,1);
- const old=create();old.g.restoreResult({elapsed:end.elapsed,clues:end.found,flashes:1});
- assert.equal(old.g.hp,8);assert.equal(old.g.flashes,1);
- assert.equal(old.g.canDash,false);assert.deepEqual(old.events,[]);
-});
-
-test('road sections cover all seven settings, have continuous joins and varied plans',()=>{
- const plans=new Set(),zones=new Set();
- for(let i=0;i<50;i++){
-  const {g}=create(7+i);
-  const first=g.sections.slice(0,7);assert.equal(new Set(first.map(s=>s.zone)).size,7);
-  for(const s of g.sections)zones.add(s.zone+s.variant);
-  plans.add(JSON.stringify(first));
-  const y=150;
-  g.distance=POLICE.sectionLength-350+y-.001;const left=g.road(y);
-  g.distance+=.002;const right=g.road(y);
-  assert.ok(Math.abs(left.center-right.center)<.01);assert.ok(Math.abs(left.width-right.width)<.01);
- }
- assert.ok(plans.size>40);assert.equal(zones.size,35);
-});
-
-test('correct fork choice gives the driver a short opportunity; missing it does not end play',()=>{
- for(const correct of [true,false]){
+test('all four road classes have a fixed 1.2 patrol multiplier and a 1.5 turbo multiplier',()=>{
+ for(const lanes of [1,2,4,6]){
   const {g}=create();
-  g.nextFork=5;g.fork={side:1,dist:5,good:null};g.cooldown=1.25;
-  g.player.x=correct?266:124;
-  g.update(.08);assert.equal(g.fork.good,correct);
-  assert.equal(g.canDash,correct);assert.ok(g.canMove);assert.equal(g.hp,9);
+  const e=CITY.edges.find(e=>e.lanes===lanes&&e.length>300);
+  const p=g.player,t=g.target;
+  putOnRoad(p,e,e.b,105);putOnRoad(t,e,e.b,105);
+  const roadMax=e.limit*UNIT;
+  p.speed=roadMax*1.2;t.speed=roadMax;
+  drivePatrol(g,1/120,{y:-1});driveAI(g,t,1/120);
+  assert.ok(Math.abs(p.speed/t.speed-1.2)<.0001);
+  p.speed=roadMax*1.5;
+  assert.ok(g.flash());drivePatrol(g,1/120,{y:-1});
+  assert.ok(Math.abs(p.speed/t.speed-1.5)<.0001);
  }
 });
-
-test('a hit at the clock boundary is not lost or finished twice',()=>{
+test('the same contact cannot be farmed after the shield expires',()=>{
  const {g,events}=create();
- for(let i=0;i<8;i++)g.bankPoint(160,250);
- g.elapsed=POLICE.duration-.005;
- Object.assign(g.player,{x:162,y:273.2,vy:-150});
- Object.assign(g.target,{x:162,y:211,vy:0});
- g.update(.02,{y:-1});
- assert.equal(g.phase,'arrest');assert.equal(g.hp,0);
- g.update(3.1);
- assert.equal(cards(events).length,9);
+ const p=g.player,t=g.target;
+ function ram(){
+  Object.assign(p,{x:1395,y:900,vx:0,vy:-352,slow:0});
+  Object.assign(t,{x:1395,y:846,vx:0,vy:-109});
+  for(const v of [p,t]){v.prevX=v.x;v.prevY=v.y;}
+  g.encounter(1/120);
+ }
+ ram();g.invincible=0;ram();assert.equal(g.hp,2);
+ t.prevY=t.y=732;g.encounter(1/120);ram();
+ assert.deepEqual(impacts(events),['rear','rear']);assert.equal(g.hp,1);
+});
+test('a side hit adds a second hit only with a matching physical wall contact',()=>{
+ const {g,events}=create();
+ g.startDemo(1);g.hp=3;
+ seconds(g,.5,{y:-1});seconds(g,.32,{x:1,y:-1});seconds(g,.5,{});
+ assert.deepEqual(impacts(events),['side','wall']);assert.equal(g.hp,1);
+ assert.equal(cards(events).length,0);
+});
+test('two second roadblock requires a real stop in front of the fugitive',()=>{
+ const {g}=create();
+ g.startDemo(0);const t=g.target,p=g.player;
+ Object.assign(p,{x:t.x,y:t.y-63});g.action(1);
+ seconds(g,1.94,{});assert.equal(g.captured,0);assert.ok(g.blockTime>1.8);
+ seconds(g,.1,{});assert.equal(g.captured,1);
+});
+test('radio calls preserve the patrol location, cover all districts, award 2/2/2/2/1 then stop once',()=>{
+ const {g,events}=create();
+ const zones=[],models=[];
+ for(let i=0;i<5;i++){
+  const {x,y}=g.player;
+  assert.equal(g.radioZone,zoneAt(g.target.x,g.target.y));
+  assert.equal(g.maxHp,[3,3,4,4,5][i]);
+  models.push(g.target.kind);zones.push(g.radioZone);
+  g.arrest();g.arrest();
+  assert.equal(g.captured,i+1);assert.equal(g.banked.size,Math.min(9,2*(i+1)));
+  g.update(i<4?2:2.8);
+  assert.ok(Math.abs(g.player.x-x)+Math.abs(g.player.y-y)<1e-5);
+ }
+ g.update(1);assert.ok(g.ended);
+ assert.equal(new Set(zones).size,5);assert.equal(new Set(models).size,5);
+ assert.equal(cards(events).length,9);assert.equal(new Set(cards(events).map(e=>e.id)).size,9);
+ assert.equal(events.filter(e=>e.type==='police-radio').length,4);
  assert.equal(events.filter(e=>e.type==='end').length,1);
 });
-test('traffic and patrol remain within guardrails while escort gives way',()=>{
- const {g}=create(174,3);g.flash();
- for(let i=0;i<360;i++){
-  g.update(1/60,{x:Math.sign(Math.sin(i*.056)),y:i%110>55?1:-1});
-  for(const v of [g.player,g.target,...g.traffic]){
-   const r=g.road(v.y),w=vehicleRadius(v);
-   assert.ok(v.x>=r.left+w-.0001&&v.x<=r.right-w+.0001);
+test('timeout preserves partial rewards, no duplicated events on restore',()=>{
+ const {g,events}=create();
+ g.arrest();g.update(2);g.elapsed=179.92;g.update(.1);
+ assert.equal(g.elapsed,180);assert.equal(g.banked.size,2);assert.ok(g.ended);
+ const restored=create();restored.g.restoreResult({clues:[...g.banked],elapsed:180,flashes:1});
+ assert.equal(restored.g.captured,1);assert.equal(restored.g.flashes,1);
+ assert.deepEqual(restored.events,[]);assert.equal(events.at(-1).type,'end');
+});
+test('a last-instant arrest is paid exactly once before results',()=>{
+ const {g,events}=create();g.startDemo(1);
+ seconds(g,.5,{y:-1});seconds(g,.15,{x:1,y:-1});
+ g.elapsed=179.99166666666667;
+ g.update(.02,{x:1,y:-1});g.update(3);
+ assert.ok(g.ended);assert.equal(g.captured,1);
+ assert.equal(events.filter(e=>e.type==='end').length,1);
+});
+test('reverse, single steering taps, and steering at a wall remain responsive',()=>{
+ const {g}=create();g.startDemo(0);
+ g.update(.35,{y:1});assert.ok(g.player.speed<0&&g.player.y>CITY.start.y);
+ g.queueMove({x:-1});g.update(.07);assert.ok(g.player.angle<0);
+ g.update(.75,{x:1});assert.ok(Math.abs(g.player.angle-Math.PI/2)<.04);
+ g.update(1.5,{y:-1});
+ for(const b of blocksNear(g.player.x,g.player.y))assert.equal(blockContact(g.player,b),null);
+});
+test('map is reversible, turbo is limited and cannot be silently consumed through the map',()=>{
+ const {g}=create();
+ g.action(0);g.update(.5);assert.ok(g.mapOpen);assert.ok(!g.flash());
+ g.action(0);assert.equal(g.flashes,3);assert.ok(g.elapsed>.4);
+ for(let i=0;i<3;i++){assert.ok(g.flash());g.update(3.1);}
+ assert.ok(!g.flash());assert.equal(g.flashes,0);
+});
+test('cross-district traffic and fleeing vehicles remain outside buildings and water',()=>{
+ let crossed=false;
+ for(let i=0;i<5;i++){
+  const {g}=create(i+11);
+  g.captured=i;g.dispatch();
+  for(let j=0;j<120;j++){
+   g.update(.15,{x:j%17<3?1:j%28<4?-1:0,y:-1});
+   for(const v of [g.target,g.player,...g.traffic]){
+    assert.ok(Number.isFinite(v.x)&&Number.isFinite(v.y));
+    for(const b of blocksNear(v.x,v.y,49))assert.ok((blockContact(v,b)?.depth??0)<.35);
+   }
+   if(zoneAt(g.target.x,g.target.y)!==g.radioZone)crossed=true;
   }
-  if(g.support)for(const v of [g.player,g.target])assert.ok((vehicleContact(v,g.support,false)?.depth??0)<1);
+ }
+ assert.ok(crossed);
+});
+
+test('street atlas has one connected city with continuous routes and no misplaced curbs',()=>{
+ const seen=new Set([CITY.start.node]);
+ for(const i of seen)for(const link of CITY.nodes[i].links)seen.add(link.to);
+ assert.equal(seen.size,CITY.nodes.length);
+ assert.equal(CITY.edges.filter(e=>e.kind==='bridge').length,5);
+ assert.ok(CITY.edges.some(e=>e.kind==='tunnel'));
+ assert.ok(CITY.nodes.some(n=>n.links.length===1));
+ assert.deepEqual(new Set(CITY.edges.map(e=>e.zone)),new Set('ABCDE'));
+ for(const e of CITY.edges){
+  for(const [a,b] of [[e.a,e.b],[e.b,e.a]])assert.ok(CITY.nodes[a].links.some(l=>l.to===b&&l.edge===e.id));
+  const roadEntersCircle=CITY.nodes[e.a].roundabout||CITY.nodes[e.b].roundabout;
+  for(let d=10;d<e.length;d+=18){
+   const x=e.x1+(e.x2-e.x1)*d/e.length,y=e.y1+(e.y2-e.y1)*d/e.length;
+   const v={x,y,w:35,h:57,angle:e.y1===e.y2?Math.PI/2:0};
+   for(const b of blocksNear(x,y,48)){
+    if(roadEntersCircle&&b.kind==='island')continue;
+    assert.ok(!blockContact(v,b),'edge '+e.id+' / block '+b.id);
+   }
+  }
  }
 });
-test('blind boost and weaving do not guarantee full rewards',()=>{
- for(const x of [false,true]){
-  const {g}=create(98523,3);
-  for(let i=0;i<80*30&&g.canMove;i++){
-   if(g.canDash)g.action(0);
-   g.update(1/30,x?{x:Math.sign(Math.sin(i/15)),y:-1}:{});
+test('traffic follows the riverside curve through each exit from all three incoming lanes',()=>{
+ const node=CITY.roundabout;
+ for(let lane=0;lane<3;lane++)for(const from of node.links)for(const to of node.links){
+  if(from===to)continue;
+  const {g}=create(),v=g.target,e=CITY.edges[from.edge];
+  putOnRoad(v,e,node.id,e.length-245,lane);v.speed=380;v.next=to;
+  for(let frame=0;frame<700;frame++){
+   driveAI(g,v,1/120);
+   const r=Math.hypot(v.x-node.x,v.y-node.y);
+   assert.ok(blocksNear(v.x,v.y,52).every(b=>!blockContact(v,b)));
+   if(v.edge===to.edge&&r>180)break;
   }
-  assert.ok(g.hp>0);
-  assert.equal(g.elapsed,80);
+  assert.equal(v.edge,to.edge);
+  assert.equal(v.to,to.to);
  }
 });

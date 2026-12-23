@@ -116,7 +116,7 @@ const wuxiaPad=createWuxiaPad();
 const relayDuckInputs=new Set();
 const relayJumpInputs=new Set();
 let relayPadUp=false;
-const policeControls=['police-boost','police-brake'];
+const policeControls=['police-map','police-brake'];
 const policeHolds=[new Set(),new Set()];
 const relayPointers=new Map();
 const wuxiaGuardInputs=new Set();
@@ -191,7 +191,7 @@ let policeImages=null,relayImages=null,wuxiaImages=null,airportImages=null,mathI
 let gymImages=null,photoImages=null,observatoryImages=null,dataCenterImages=null,cityHallImages=null,cityHallUI=null;
 const FIELD={police:{
  rules:POLICE,Game:PoliceGame,Renderer:PoliceRenderer,rooms:POLICE.rooms,name:'경찰서',
- item:'지원차',itemTip:'6초 동안 도주 차량의 진로를 막아요 · 2회 사용 가능',result:'범인을 검거했어요!'
+ item:'터보',itemTip:'3초 동안 최고 속도가 높아져요 · 3회 사용 가능',result:'도주 차량 5대를 모두 검거했어요!'
 },relay:{
  rules:RELAY,Game:RelayGame,Renderer:RelayRenderer,rooms:RELAY.rooms,name:'조선역참',
  item:'당근',itemTip:'말의 체력을 최대 35% 회복해요 · 2회 사용 가능',result:'한양에 도착했어요!'
@@ -766,6 +766,9 @@ function syncArcadeCoins(event){
  const count=Math.min(COINS_PER_GAME,game.banked?.size||0);
  if(count<=arcadeCoins)return;
  if(arcadeMode==='challenge')arcadeRuns.progress(arcadePlace,count);
+ if(isPolice()&&event?.type==='card'&&renderer?.rewardPoint){
+  event=renderer.rewardPoint(game.target,event.rewardSide);
+ }
  const position=arcadeCoinPosition({place:arcadePlace,game,event,layout,overlay:$('arcade-coin-effects')});
  popArcadeCoins(count-arcadeCoins,position);arcadeCoins=count;
  tone(784,.07,0,'sine',.027);tone(988,.1,.055,'sine',.023);
@@ -788,7 +791,7 @@ function relayResult(){
 }
 function showArcadeResult(result){
  const locker=isWuxia()&&result.survived&&game.room===WUXIA_CHAPTERS.length-1;
- const detail=locker?'수련과 대련으로 모은 금화예요.':endReason==='leave'?'게임을 중단했어요.':isPolice()?(game.hp?'추격 시간이 끝났어요.':FIELD.police.result):isRelay()?relayResult():isWuxia()?
+ const detail=locker?'수련과 대련으로 모은 금화예요.':endReason==='leave'?'게임을 중단했어요.':isPolice()?(game.captured===5?FIELD.police.result:'도주 차량 '+game.captured+'대를 검거했어요.'):isRelay()?relayResult():isWuxia()?
   `제${game.room+1}장 · ${game.currentChapter.name} · ${result.survived?'이야기를 마쳤어요.':'체력을 모두 썼어요.'}`:!result.survived?(isPursuit()?'범인을 놓쳤어요.':isExchange()?'투자 자본이 소진됐어요.':'도전이 끝났어요. · '+Math.floor(result.elapsed||0)+'초'):isExchange()?
   `최종 자본 ${(game.ledger.at(-1)?.after??game.cash).toLocaleString('ko-KR')}만원`:isAirport()?`크레딧을 모두 썼어요. 손님 ${game.handbacks}명에게 물건을 돌려줬어요.`:isMath()?
   `아홉 문제 중 ${game.banked.size}문제 정답`:isCityHall()?
@@ -1188,8 +1191,8 @@ function beginCountdown(target=isExchange()?'exchange':'playing') {
   countdownTarget=target;trackRunScore();
   unlockAudio();countdownLeft=3;lastCount=3;lastFrame=performance.now();
   $('count-number').textContent='3';$('count-number').classList.remove('pop');void $('count-number').offsetWidth;$('count-number').classList.add('pop');
-  $('countdown').querySelector('span').textContent=isPolice()?'경찰서 · 도심 추격전':isRelay()?'조선역참 · '+RELAY.rooms[game.room]:isWuxia()?`제${game.room+1}장`:isHospital()?`${game.room+1}차 동물 세기`:isPostal()?`${game.room+1}차 배달 시작`:'게임을 시작해요!';
-  $('countdown').querySelector('p').textContent=arcadeRewardText(isPolice()?'도주 차량을 들이받아 멈춰 세우세요':isRelay()?'점프와 숙이기로 장애물을 피하세요':isWuxia()?game.currentChapter.name:isAirport()?'첫 여행객을 맞을 준비를 해요':isMath()?'쌓기나무를 살펴볼 준비를 해요':isHospital()?'병원을 둘러볼 준비를 해요':isPursuit()?'그림 단서를 살펴볼 준비를 해요':isMemory()?'원본 그림을 볼 준비를 해요':isCinema()?'영화 장면을 살펴보세요':isObservatory()?'망원경으로 밤하늘을 관측해요':isMonastery()?'연등을 받아 걸이까지 운반해요':isCityHall()?'정책을 선택할 준비를 해요':'방향키에 손을 올려 주세요');
+  $('countdown').querySelector('span').textContent=isPolice()?'경찰서 · 긴급 출동':isRelay()?'조선역참 · '+RELAY.rooms[game.room]:isWuxia()?`제${game.room+1}장`:isHospital()?`${game.room+1}차 동물 세기`:isPostal()?`${game.room+1}차 배달 시작`:'게임을 시작해요!';
+  $('countdown').querySelector('p').textContent=arcadeRewardText(isPolice()?'↑를 눌러 출발하고 도주 차량 5대를 검거하세요':isRelay()?'점프와 숙이기로 장애물을 피하세요':isWuxia()?game.currentChapter.name:isAirport()?'첫 여행객을 맞을 준비를 해요':isMath()?'쌓기나무를 살펴볼 준비를 해요':isHospital()?'병원을 둘러볼 준비를 해요':isPursuit()?'그림 단서를 살펴볼 준비를 해요':isMemory()?'원본 그림을 볼 준비를 해요':isCinema()?'영화 장면을 살펴보세요':isObservatory()?'망원경으로 밤하늘을 관측해요':isMonastery()?'연등을 받아 걸이까지 운반해요':isCityHall()?'정책을 선택할 준비를 해요':'방향키에 손을 올려 주세요');
   setState('countdown');tone(480,.1);
 }
 function resetAdventure(keepBriefingPlan=false,savedPlan){
@@ -1391,7 +1394,7 @@ window.addEventListener('keydown',event=>{
   if(state==='playing'&&isPolice()){
     const focused=['Space','Enter'].includes(event.code)&&event.target.closest?.('button');
     if(focused&&!focused.matches('#police-actions button'))return;
-    const index=focused?policeControls.indexOf(focused.id):['Space','KeyJ','KeyE'].includes(event.code)?0:event.code==='KeyK'?1:-1;
+    const index=focused?policeControls.indexOf(focused.id):['KeyM','KeyJ','KeyE'].includes(event.code)?0:['Space','KeyK'].includes(event.code)?1:-1;
     if(index>=0||event.code==='KeyL'){
       event.preventDefault();
       if(!event.repeat){if(index<0)flash();else policeDown(index,event.code);}
@@ -1694,7 +1697,7 @@ function showResult(result) {
     const spec=FIELD[activePlace];
     Object.assign(journey[activePlace],{room:game.room,flashes:game.flashes});
     persistJourney();$('history-message').hidden=true;
-    $('result-title').textContent=isPolice()?(complete?spec.result:'추격 시간이 끝났어요'):isRelay()?relayResult():isWuxia()?(result.survived?spec.result:'대련을 마쳤어요'):isAirport()?spec.result:complete?(spec.result||'아홉 사진을 모두 찍었어요!'):spec.name+'에서 모은 단서예요';
+    $('result-title').textContent=isPolice()?(complete?spec.result:'도주 차량 '+game.captured+'대 검거'):isRelay()?relayResult():isWuxia()?(result.survived?spec.result:'대련을 마쳤어요'):isAirport()?spec.result:complete?(spec.result||'아홉 사진을 모두 찍었어요!'):spec.name+'에서 모은 단서예요';
     $('result-description').textContent=isPolice()?(progress.clues.length?'추격하며 모은 단서 '+progress.clues.length+'장으로 그림을 조합해 보세요.':'이번에는 단서를 모으지 못했어요.'):isRelay()?(progress.clues.length?`단서 ${progress.clues.length}장을 모았어요.`:'이번에는 단서를 모으지 못했어요.'):isWuxia()?`${runRecord()?.edition==='five-schools'?game.currentChapter.name:['비 내리는 객잔','갈림길','지붕 위의 결투'][game.room]}까지 도달했어요. 단서 ${progress.clues.length}장을 모았어요.`:isAirport()?`손님 ${game.handbacks}명에게 물건을 돌려줬어요. 모은 단서로 그림을 조합해 보세요.`:isMath()?`아홉 문제 중 ${progress.clues.length}문제를 맞혔어요. 모은 단서로 그림을 조합해 보세요.`:isObservatory()?`기록한 별자리 ${progress.clues.length}개의 단서를 조합해 보세요.`:isMemory()?'달라진 곳을 찾아 단서 '+progress.clues.length+'장을 모았어요.':isCinema()?'맞힌 영화 '+progress.clues.length+'편에서 얻은 단서를 조합해 보세요.':isGym()?'공을 피하며 모은 단서 '+progress.clues.length+'장으로 그림을 조합해 보세요.':isDataCenter()?spec.unit+' '+progress.clues.length+'개에 담긴 그림을 확인해요.':'성공한 사진 '+progress.clues.length+'장에 담긴 그림을 확인해요.';
   }
   if(isPursuit()){
@@ -2027,7 +2030,7 @@ function frame(timestamp) {
     if(isPostal()&&postalWrongNotice&&timestamp>=postalWrongNotice.until){postalWrongNotice=null;postalHud();}
     const count=Math.max(1,Math.ceil(countdownLeft));
     if(count!==lastCount){lastCount=count;$('count-number').textContent=String(count);$('count-number').classList.remove('pop');void $('count-number').offsetWidth;$('count-number').classList.add('pop');tone(480,.1);}
-    if(countdownLeft<=0){setState(countdownTarget);tone(850,.18);}
+    if(countdownLeft<=0){setState(countdownTarget);tone(850,.18);if(isPolice()&&game.elapsed===0&&progress.sound&&audioContext)playChaseSound(audioContext,{type:'police-radio'});}
   }else if(state==='playing'&&!homeConfirmOpen){
     updatePlay(dt);if(arcadeMode)syncArcadeCoins();hud();
   }
@@ -2885,9 +2888,9 @@ async function prepareField(place){
  if(place==='police'){
   $('health-value').hidden=true;
   $('history-message').hidden=true;
-  document.querySelector('.health-stat .hud-label').textContent='추격 상황';
+  document.querySelector('.health-stat .hud-label').textContent='현재 구역 · 검거';
   document.querySelector('.control-label span').textContent='방향키로 운전';
-  document.querySelector('.desktop-keys').textContent='방향키 / WASD 운전 · SPACE / J 가속 · K 제동 · L 지원차';
+  document.querySelector('.desktop-keys').textContent='방향키 / WASD 운전 · M 지도 · SPACE / K 제동 · L 터보';
   document.querySelector('#pause-overlay .modal-lead').textContent='추격과 시간이 잠시 멈췄어요.';
   $('brief-sub').setAttribute('aria-label',character.name+'의 경찰차 출동 준비');
  }
@@ -3147,15 +3150,17 @@ function policeHud(){
  setText('history-era',game.statusText);
  setText('clue-value',String(game.banked.size));
  setText('pilot-label',character.name);
- for(const button of $('dpad').querySelectorAll('.dir'))button.disabled=!playing;
- const boost=$('police-boost'),brake=$('police-brake');
- boost.disabled=!playing||(!policeHolds[0].size&&(!game.canDash||game.brake));
- brake.disabled=!playing;
+ for(const button of $('dpad').querySelectorAll('.dir'))button.disabled=!playing||game.mapOpen;
+ const map=$('police-map'),brake=$('police-brake');
+ map.disabled=!playing;
+ map.setAttribute('aria-pressed',String(game.mapOpen));
+ map.setAttribute('aria-label',game.mapOpen?'도시 지도 닫기':'도시 지도 열기');
+ brake.disabled=!playing||game.mapOpen;
  brake.setAttribute('aria-pressed',String(playing&&game.brake));
  brake.classList.toggle('action-ready',playing&&game.brake);
- boost.classList.toggle('action-ready',playing&&game.boost>0);
- syncFieldItem('policeBackup','지원차',game.canFlash);
- const status='경찰서 · 도주 차량 내구도 '+game.hp+'칸 · '+(arcadeMode?'금화 ':'단서 ')+game.banked.size+'/9';
+ map.classList.toggle('action-ready',playing&&game.mapOpen);
+ syncFieldItem('policeTurbo','터보',game.canFlash);
+ const status='경찰서 · '+game.statusText+' · 도주 차량 내구도 '+game.hp+'칸 · '+(arcadeMode?'금화 ':'단서 ')+game.banked.size+'/9';
  if($('ocean').getAttribute('aria-label')!==status)$('ocean').setAttribute('aria-label',status);
 }
 function policeDown(index,source){

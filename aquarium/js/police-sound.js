@@ -33,8 +33,9 @@ export function playChaseSound(ctx,event){
   case 'police-boost':
    sweep('sawtooth',71,240,.73,.022);sweep('triangle',95,314,.68,.03);
    crunch(.63,520,.033);break;
-  case 'police-support':
-   for(const delay of [0,.35]){
+  case 'police-radio':
+   crunch(.075,2950,.035);
+   for(const delay of [.04,.37]){
     sweep('sine',605,1000,.23,.056,delay);
     sweep('sine',1000,605,.23,.05,delay+.165);
    }

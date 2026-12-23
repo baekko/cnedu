@@ -521,24 +521,25 @@ function postal(characterId){
  return t;
 }
 function police(characterId){
- const g=new PoliceGame({characterId,random:()=>.41,variant:0});
- const t=new PlayTutorial(g,['추격','측면 공격','지원차']);
- t.cut(0,'도주 차량 뒤로 이동해요.',()=>g.startDemo(0))
-  .input(0,'도로를 살펴요.',.35,{},'')
-  .input(0,'오른쪽 차선으로 이동해요.',.36,{x:1},'→')
-  .act(0,'가속해서 뒤에서 들이받아요.',()=>{g.action(0);g.action(0,false);},'가속')
-  .hold(0,'내구도가 한 칸 줄었어요.',2.2)
-  .cut(1,'도주 차량 옆으로 접근해요.',()=>g.startDemo(1))
-  .input(1,'나란히 달려요.',.5,{},'')
-  .input(1,'오른쪽 방호벽으로 밀어요.',.46,{x:1},'→')
-  .hold(1,'내구도가 두 칸 줄었어요.',1.7)
-  .cut(2,'트럭이 앞을 막았어요.',()=>g.startDemo(2))
-  .input(2,'앞차를 살펴요.',.4,{},'')
-  .act(2,'속도를 줄여요.',()=>g.action(1),'제동')
-  .input(2,'왼쪽으로 피하세요.',.4,{x:-1},'←')
+ const g=new PoliceGame({characterId,random:()=>.41});
+ const t=new PlayTutorial(g,['지도와 운전','검거','제동과 터보']);
+ const map=()=>{g.action(0);g.action(0,false);};
+ t.cut(0,'지도를 열어 위치를 확인해요.',()=>g.startDemo(0))
+  .act(0,'빨간 점을 찾으세요.',map,'지도')
+  .still(0,'도주 차량은 빨간 점이에요.',1.3)
+  .hold(0,'도주 차량은 빨간 점이에요.',.75)
+  .act(0,'지도를 닫아요.',map,'지도')
+  .input(0,'위쪽 방향키로 출발해요.',2.1,{y:-1},'↑')
+  .cut(1,'도주 차량 뒤에 붙어요.',()=>g.startDemo(1))
+  .input(1,'가속해요.',.5,{y:-1},'↑')
+  .input(1,'오른쪽으로 꺾어서 들이받아요.',.32,{x:1,y:-1},'↗')
+  .hold(1,'도주 차량을 검거했어요!',1.3)
+  .cut(2,'제동과 터보를 사용해요.',()=>g.startDemo(2))
+  .act(2,'제동을 눌러 속도를 줄여요.',()=>g.action(1),'제동')
+  .hold(2,'차가 멈춰요.',.38)
   .act(2,'제동에서 손을 떼요.',()=>g.action(1,false),'')
-  .act(2,'지원차를 불러요.',()=>g.flash(),'지원차')
-  .hold(2,'도주 차량이 갈 길을 막아요.',2.4);
+  .act(2,'터보를 사용해요.',()=>g.flash(),'터보')
+  .input(2,'빠르게 따라잡아요.',1.4,{y:-1},'↑');
  return t;
 }
 function relay(characterId){
