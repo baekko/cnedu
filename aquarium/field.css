@@ -44,7 +44,7 @@
 
 #police-actions, .police-mode #field-actions {display:none}
 .police-mode #police-actions {display:block}
-#police-boost {right:calc(2 * (var(--dock-control-size) + var(--dock-control-gap)))}
+#police-map {right:calc(2 * (var(--dock-control-size) + var(--dock-control-gap)))}
 #police-brake {right:calc(var(--dock-control-size) + var(--dock-control-gap))}
 #police-actions button {touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap;padding:0}
 .police-mode :is(#history-era,[data-source-id="history-era"]) {display:block;white-space:nowrap;line-height:1.1}

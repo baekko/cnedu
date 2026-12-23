@@ -32,7 +32,7 @@ export const PLACES=Object.freeze([
  {id:'airport',name:'공항 분실물 센터',kdc:700,playable:true,icon:'airport',description:'여행객의 말을 읽고 잃어버린 물건을 찾아주세요.'},
  {id:'wuxia',name:'무협책방',kdc:800,playable:true,icon:'wuxia',description:'무협소설 속 마을을 탐험하고 고수와 대련해요.'},
  {id:'relay',name:'조선역참',kdc:900,playable:true,icon:'relay',description:'역참에서 말을 갈아타며 한양까지 달려요.'},
- {id:'police',name:'경찰서',kdc:300,playable:true,icon:'police',description:'경찰차를 몰고 은행에서 달아난 범인을 추격해요.'},
+ {id:'police',name:'경찰서',kdc:300,playable:true,icon:'police',description:'무전을 받고 도시 곳곳에서 도주 차량 5대를 추격해요.'},
 ].map(Object.freeze));
 export const placeId=id=>id==='museum'?'art':id;
 export const placeInfo=id=>PLACES.find(p=>p.id===placeId(id))||PLACES[0];

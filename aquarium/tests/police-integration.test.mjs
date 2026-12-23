@@ -27,7 +27,7 @@ test('station follows the relay with its own badge, art, collectible, and saved 
  assert.ok(!PLACES.slice(0,31).some(p=>placeIcon(p.id)===placeIcon('police')));
  assert.equal(replayPlaces(before).length,31);
  const after=visitPlace(before,'police');
- Object.assign(after.police,{phase:'result',clues:[1,3,7,9],survived:true,elapsed:80,flashes:1});
+ Object.assign(after.police,{phase:'result',clues:[1,3,7,9],survived:true,elapsed:180,flashes:1});
  assert.ok(saveJourney(db,after));
  const resumed=readJourney(db);
  assert.equal(replayPlaces(resumed).length,32);
@@ -60,20 +60,20 @@ test('a separate preview cannot unlock or award the station in the main adventur
  assert.equal(JSON.parse(db.getItem(key)),null);
 });
 
-test('each character demonstrates real rear, wall, and support inputs on the right page',()=>{
+test('each character demonstrates map, pursuit, capture, and turbo inputs on the right page',()=>{
  const {lead}=briefingCopy('police','백호',POLICE.duration);
- assert.match(lead,/80초.*단서 한 장/);
- assert.match(arcadeCopy(lead,'police'),/80초.*금화 한 개/);
+ assert.match(lead,/180초.*단서 두 장.*단서 한 장/);
+ assert.match(arcadeCopy(lead,'police'),/180초.*금화 두 개.*금화 한 개/);
  for(const {id} of CHARACTERS){
   for(let n=0;n<3;n++){
    const lesson=createTutorial('police',id),demo=new TutorialPlayback(lesson,n);
    for(let i=0;i<300&&!demo.done;i++)demo.update(.05);
    assert.ok(demo.done);
    assert.equal(lesson.game.characterId,id);
-   assert.equal(lesson.game.banked.size,[1,2,0][n]);
-   assert.equal(lesson.game.hp,[8,7,9][n]);
-   assert.equal(lesson.game.flashes,n===2?1:2);
-   assert.equal(!!lesson.game.support,n===2);
+   assert.equal(lesson.game.banked.size,[0,2,0][n]);
+   assert.equal(lesson.game.hp,[3,0,3][n]);
+   assert.equal(lesson.game.flashes,n===2?2:3);
+   assert.equal(lesson.game.boost>0,n===2);
    assert.equal(lesson.game.brake,false);
   }
  }

@@ -50,3 +50,38 @@ export function vehicleContact(a,b,sweep=true){
  if(depth<0)return null;
  return {nx,ny,depth,time:0};
 }
+
+// Rounded sidewalk kerbs share the same geometry as the buildings. Test the
+// car's bevelled hull against the inner rectangle plus the corner radius.
+// A worst-case turbo step spans 5.5 world pixels, less than any solid kerb.
+export function blockContact(v,b){
+ const x=v.x-b.x-b.w/2,y=v.y-b.y-b.h/2;
+ const radius=(v.w+v.h)*.5;
+ if(Math.abs(x)>b.w*.5+radius||Math.abs(y)>b.h*.5+radius)return null;
+ const h=hull(v),r=Math.min(b.radius??14,b.w/2,b.h/2),w=b.w/2-r,d=b.h/2-r;
+ let depth=Infinity,nx=0,ny=0;
+ function test(mx,my){
+  const pos=mx*x+my*y;
+  const gap=w*Math.abs(mx)+d*Math.abs(my)+r+extent(h,mx,my)-Math.abs(pos);
+  if(gap<=0)return false;
+  if(gap<depth){
+   const s=pos<0?-1:1;
+   depth=gap;nx=mx*s;ny=my*s;
+  }
+  return true;
+ }
+ const {c,s}=h,u=Math.SQRT1_2;
+ if(!test(1,0)||!test(0,1)||!test(c,s)||!test(-s,c)||
+  !test((c-s)*u,(s+c)*u)||!test((c+s)*u,(s-c)*u))return null;
+ if(r&&Math.abs(x)>w-radius&&Math.abs(y)>d-radius){
+  // The remaining possible separating axes run from the nearby round
+  // corner's centre to a vertex of the car.
+  const ax=x-(x<0?-w:w),ay=y-(y<0?-d:d);
+  for(let i=0;i<8;i++){
+   const a=(i&2?-1:1)*(h.w-(i&1?h.k:0)),b=(i&4?-1:1)*(h.h-(i&1?0:h.k));
+   const px=ax+c*a-s*b,py=ay+s*a+c*b,n=Math.hypot(px,py);
+   if(n>1e-8&&!test(px/n,py/n))return null;
+  }
+ }
+ return {nx,ny,depth};
+}
