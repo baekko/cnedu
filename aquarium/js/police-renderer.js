@@ -1,7 +1,7 @@
 import {beginScene} from './layout.js';
 import {clamp} from './field-base.js';
 import {drawClueCard} from './clue-card-art.js';
-import {drawDispatch} from './police-dispatch.js';
+import {drawDispatch,viewport} from './police-dispatch.js';
 import {drawStreets,underpass} from './police-streets.js';
 import {ink,box,dot,path,grad,glow,makeOfficer,officer,briefingArt,carSprite} from './police-art.js';
 
@@ -111,30 +111,32 @@ function tracks(c,g){
   }c.restore();
  }
 }
-// Map coordinates share a single camera with the in-world sprites, rewards
-// and target markers, including when the player makes a sharp turn.
-function viewport(v,cam){
- const x=v.x-cam.x,y=v.y-cam.y,c=Math.cos(cam.angle),s=Math.sin(cam.angle);
- return {x:195+cam.zoom*(c*x+s*y),y:250+cam.zoom*(c*y-s*x)};
-}
+// The city always points north. Look into a corner without turning the
+// streets or swinging the camera when the car leans into a lane change.
 function follow(g,previous){
- const p=g.player,clock=g.elapsed+g.arrestTime;
- const dt=previous?clock-previous.clock:0;
+ const p=g.player;
+ // The arrest animation has a separate clock which restarts on dispatch.
+ const dt=previous?g.elapsed-previous.elapsed+Math.max(0,g.arrestTime-previous.arrestTime):0;
  const jump=!previous||previous.player!==p||dt<0||dt>.5;
- const ease=rate=>jump?1:1-Math.exp(-rate*dt);
- const old=previous?.angle??p.angle;
- const delta=Math.atan2(Math.sin(p.angle-old),Math.cos(p.angle-old));
- const angle=old+delta*ease(11);
- const speed=clamp((p.speed||0)/530,-.3,1.17);
- const scale=g.arrestTime?.95:.94-.235*Math.max(0,speed);
- const target=g.arrestTime?0:85+speed*(speed<0?400:27);
- const zoom=(previous?.zoom??scale)+(scale-(previous?.zoom??scale))*ease(4.8);
- const prior=previous?.lead??target;
- const lead=prior+(target-prior)*ease(7);
- const focus=g.arrestTime?Math.min(g.arrestTime,1)*.45:0;
- const x=p.x+Math.sin(angle)*lead/zoom+(g.target.x-p.x)*focus;
- const y=p.y-Math.cos(angle)*lead/zoom+(g.target.y-p.y)*focus;
- return {player:p,clock,lead,angle,x,y,zoom};
+ const smooth=(old,goal,rate)=>jump?goal:goal+(old-goal)*Math.exp(-dt*rate);
+ const arrest=g.phase==='arrest',heading=p.bend?p.angle:p.heading??p.angle;
+ const dx=Math.sin(heading),dy=-Math.cos(heading);
+ // Filter speed changes as well as the lens to avoid zoom pulses on impact.
+ const speed=smooth(previous?.speed,clamp((p.speed||0)/530,-.3,1.25),6);
+ const scale=arrest?.93:.9-.185*Math.max(0,speed);
+ const zoom=smooth(previous?.zoom,scale,3.7);
+ const ahead=clamp(speed,0,1.16),back=clamp(-speed/.28,0,1);
+ const lookX=dx*(45+38*ahead-86*back);
+ const lookY=dy*(63+36*ahead-114*back);
+ const leadX=smooth(previous?.leadX,arrest?(g.target.x-p.x)*.45*zoom:lookX,5);
+ const leadY=smooth(previous?.leadY,arrest?(g.target.y-p.y)*.45*zoom:lookY,5);
+ // Let the car travel visibly across the lane before recentering. Follow
+ // longitudinal motion directly so the driver can see the upcoming junction.
+ const lag=(old,d,along)=>jump?0:clamp((old+d*(1-Math.abs(along)))*Math.exp(-dt*8),-35,35);
+ const lagX=lag(previous?.lagX,p.x-previous?.px,dx),lagY=lag(previous?.lagY,p.y-previous?.py,dy);
+ const x=p.x+leadX/zoom-lagX,y=p.y+leadY/zoom-lagY;
+ return {player:p,px:p.x,py:p.y,elapsed:g.elapsed,arrestTime:g.arrestTime,
+  speed,leadX,leadY,lagX,lagY,angle:0,x,y,zoom};
 }
 function rewards(c,g,cam){
  const cards=g.effects.filter(e=>e.type==='card'&&e.age<1);
@@ -150,11 +152,15 @@ function speedTrails(c,g){
  if(g.phase!=='chase')return;
  const f=clamp(((g.player.speed||0)-300)/220,0,1);
  if(f<.01)return;
+ const p=g.player,a=p.bend?p.angle:p.heading??p.angle;
+ const cos=Math.abs(Math.cos(a)),sin=Math.abs(Math.sin(a));
+ const halfWidth=195*cos+250*sin,halfHeight=250*cos+195*sin;
  c.save();c.globalAlpha=(g.boost?.91:.44)*f;
+ c.translate(195,250);c.rotate(a);
  for(let i=0;i<27;i++){
-  const x=(i%2?1:-1)*(152+i*37%44)+195;
-  const y=(i*97+g.elapsed*1220)%650;
-  c.beginPath();c.moveTo(195+(x-195)*.943,y-88*f);c.lineTo(x,y);
+  const x=(i%2?1:-1)*(halfWidth-43+i*37%44);
+  const y=((i*.155+g.elapsed*1.95)%1)*(2*halfHeight+126)-halfHeight;
+  c.beginPath();c.moveTo(x*.955,y-88*f);c.lineTo(x,y);
   c.lineWidth=i%3+1;c.strokeStyle='#e0faff89';c.stroke();
  }
  c.restore();
@@ -183,7 +189,7 @@ export class PoliceRenderer{
   const cam=this.camera=follow(g,this.camera);
   c.save();
   if(g.shake>.02)c.translate(Math.sin(t*132)*2.7*g.shake,Math.cos(t*143)*2.8*g.shake);
-  c.translate(195,250);c.scale(cam.zoom,cam.zoom);c.rotate(-cam.angle);c.translate(-cam.x,-cam.y);
+  c.translate(195,250);c.scale(cam.zoom,cam.zoom);c.translate(-cam.x,-cam.y);
   drawStreets(c,cam);tracks(c,g);
   const cars=[...g.traffic,g.target,g.player].filter(v=>v&&Math.abs(v.x-cam.x)<600&&Math.abs(v.y-cam.y)<600);
   for(const v of cars)headlights(c,v,g);
