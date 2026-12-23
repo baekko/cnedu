@@ -90,10 +90,11 @@ test('all four road classes have a fixed 1.2 patrol multiplier and a 1.5 turbo m
   putOnRoad(p,e,e.b,105);putOnRoad(t,e,e.b,105);
   const roadMax=e.limit*UNIT;
   p.speed=roadMax*1.2;t.speed=roadMax;
-  drivePatrol(g,1/120,{y:-1});driveAI(g,t,1/120);
+  const forward={x:Math.sign(e.x2-e.x1),y:Math.sign(e.y2-e.y1)};
+  drivePatrol(g,1/120,forward);driveAI(g,t,1/120);
   assert.ok(Math.abs(p.speed/t.speed-1.2)<.0001);
   p.speed=roadMax*1.5;
-  assert.ok(g.flash());drivePatrol(g,1/120,{y:-1});
+  assert.ok(g.flash());drivePatrol(g,1/120,forward);
   assert.ok(Math.abs(p.speed/t.speed-1.5)<.0001);
  }
 });
@@ -163,8 +164,12 @@ test('reverse, single steering taps, and steering at a wall remain responsive',(
  const {g}=create();g.startDemo(0);
  g.update(.35,{y:1});assert.ok(g.player.speed<0&&g.player.y>CITY.start.y);
  g.queueMove({x:-1});g.update(.07);assert.ok(g.player.angle<0);
- g.update(.75,{x:1});assert.ok(Math.abs(g.player.angle-Math.PI/2)<.04);
- g.update(1.5,{y:-1});
+ g.update(.75,{x:1});
+ // The police station wall is on the right. The first right exit is at 1360.
+ assert.equal(g.player.heading,0);
+ g.update(1.3,{x:1});assert.ok(Math.abs(g.player.angle-Math.PI/2)<.04);
+ assert.ok(g.player.x>1510&&Math.abs(g.player.y-1389)<1);
+ g.update(1.5,{x:1});
  for(const b of blocksNear(g.player.x,g.player.y))assert.equal(blockContact(g.player,b),null);
 });
 test('map is reversible, turbo is limited and cannot be silently consumed through the map',()=>{
@@ -227,4 +232,81 @@ test('traffic follows the riverside curve through each exit from all three incom
   assert.equal(v.edge,to.edge);
   assert.equal(v.to,to.to);
  }
+});
+
+for(const fps of [20,60,144]){
+ test('a short side press, a diagonal and a held direction have distinct effects at '+fps+'fps',()=>{
+  const {g}=create();g.startDemo(0);
+  seconds(g,.30,{y:-1},fps);
+  seconds(g,.07,{x:-1},fps);seconds(g,.41,{y:-1},fps);
+  assert.ok(Math.abs(g.player.x-1345)<1);
+  assert.ok(Math.abs(g.player.angle)<.06);
+  seconds(g,.55,{x:1,y:-1},fps);
+  assert.ok(Math.abs(g.player.x-1395)<1);
+  assert.ok(Math.abs(g.player.angle)<.06);
+  seconds(g,1.43,{x:1},fps);
+  assert.ok(Math.abs(g.player.angle-Math.PI/2)<.02);
+  assert.ok(g.player.x>1510&&Math.abs(g.player.y-1389)<1);
+ });
+}
+test('a side tap moves by exactly one stripe in screen coordinates on every heading',()=>{
+ for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  const {g}=create(),p=g.player;
+  const e=CITY.edges.find(e=>e.lanes===6&&(x?e.x1!==e.x2:e.y1!==e.y2)&&e.length>=390);
+  putOnRoad(p,e,x+y>0?e.b:e.a,38,1);
+  const cross=()=>x?p.y:p.x;
+  const initial=cross();
+  const shift=x?{y:-1}:{x:-1};
+  g.queueMove(shift);
+  for(let i=0;i<66;i++)drivePatrol(g,1/120,{x,y});
+  assert.ok(Math.abs(cross()-initial+50)<1);
+  assert.ok(Math.abs(Math.sin(p.angle)-x)<.01);
+  assert.ok(Math.abs(-Math.cos(p.angle)-y)<.01);
+ }
+});
+test('the outside lane stays on the road when the same side is tapped again',()=>{
+ const {g}=create();g.startDemo(0);
+ for(let i=0;i<3;i++){
+  g.update(.065,{x:1});g.update(.4,{y:-1});
+  assert.ok(Math.abs(g.player.x-1445)<1&&Math.abs(g.player.angle)<.05);
+  assert.equal(g.player.slow,0);
+ }
+});
+test('a held turn enters every connected side road without clipping the curb or fountain',()=>{
+ let completed=0;
+ for(const node of CITY.nodes)for(const from of node.links)for(const to of node.links){
+  const e=CITY.edges[from.edge],a=CITY.nodes[from.to],b=CITY.nodes[to.to],exit=CITY.edges[to.edge];
+  const x=Math.sign(b.x-node.x),y=Math.sign(b.y-node.y);
+  const dx=Math.sign(node.x-a.x),dy=Math.sign(node.y-a.y);
+  if(x*dx+y*dy)continue;
+  for(let lane=0;lane<Math.max(1,e.lanes/2);lane++){
+   const {g}=create(),p=g.player;
+   putOnRoad(p,e,node.id,e.length-180,lane);
+   p.speed=e.limit*UNIT*1.2;p.vx=dx*p.speed;p.vy=dy*p.speed;
+   let cleared=false;
+   for(let frame=0;frame<280;frame++){
+    drivePatrol(g,1/120,{x,y});
+    for(const wall of blocksNear(p.x,p.y,42)){
+     assert.ok((blockContact(p,wall)?.depth||0)<.09,'turn '+e.id+' to '+exit.id+' in lane '+lane);
+    }
+    const along=(p.x-node.x)*x+(p.y-node.y)*y,cross=(p.x-node.x)*y-(p.y-node.y)*x;
+    if(along>e.width/2+25&&Math.abs(cross)<exit.width/2-14&&!p.bend){
+     assert.ok(Math.sin(p.angle)*x-Math.cos(p.angle)*y>.98);
+     cleared=true;completed++;break;
+    }
+   }
+   assert.ok(cleared,'missed turn '+e.id+' to '+exit.id+' in lane '+lane);
+  }
+ }
+ assert.equal(completed,1398);
+});
+test('a quick reverse stays in reverse, a sustained opposite direction turns the patrol around',()=>{
+ const {g}=create();g.startDemo(0);
+ g.update(.35,{y:1});
+ assert.ok(g.player.speed<0&&Math.cos(g.player.angle)>.999);
+ g.update(.95,{y:1});
+ assert.ok(g.player.vy>100&&Math.cos(g.player.angle)<-.999);
+ g.action(1);g.update(.6);g.action(1,false);
+ const {x,y}=g.player;g.update(.4);
+ assert.ok(Math.hypot(g.player.x-x,g.player.y-y)<.1);
 });

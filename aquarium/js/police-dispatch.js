@@ -61,21 +61,18 @@ function chart(){
  c.stroke();c.restore();
  atlas=el;return atlas;
 }
-function localMap(c,g,cam){
+function localMap(c,g){
  const p=g.player,t=g.target;
  const x=339,y=51,r=40,k=clamp(42/Math.max(1,Math.hypot(t.x-p.x,t.y-p.y)),.034,.087);
  c.save();c.translate(x,y);
  dot(c,0,1,r+4,r+4,night);dot(c,0,0,r+1,r+1,'#70afc6',paper,2);
  c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.clip();
- c.save();c.rotate(-cam.angle);
  c.drawImage(chart(),-p.x*k,-p.y*k,CITY.w*k,CITY.h*k);
  const dx=(t.x-p.x)*k,dy=(t.y-p.y)*k,f=Math.min(1,27/Math.max(1,Math.hypot(dx,dy)));
  if(g.hp>0)fugitive(c,dx*f,dy*f,5.1,g.elapsed);
+ shield(c,0,0,p.angle,.73);
  c.restore();
- shield(c,0,0,p.angle-cam.angle,.73);
- c.restore();
- const northX=x-Math.sin(cam.angle)*40,northY=y-Math.cos(cam.angle)*40;
- dot(c,northX,northY,7,7,night);text(c,'N',northX,northY+.5,9);
+ dot(c,x,y-r,7,7,night);text(c,'N',x,y-r+.5,9);
 }
 const signage={
  station:'경찰서',bank:'은행',school:'학교',market:'시장',factory:'공장',yard:'부두',mall:'쇼핑몰',park:'공원'
@@ -143,12 +140,15 @@ function speedometer(c,g){
  }
  c.restore();
 }
+// The same north-up projection is used for clues, coins and the pursuit HUD.
+export function viewport(v,cam){
+ return {x:195+(v.x-cam.x)*cam.zoom,y:250+(v.y-cam.y)*cam.zoom};
+}
 function targetHud(c,g,cam){
- const t=g.target,p=g.player,a=cam.angle,cos=Math.cos(a),sin=Math.sin(a);
- const pt=v=>({x:195+((v.x-cam.x)*cos+(v.y-cam.y)*sin)*cam.zoom,y:250+((v.y-cam.y)*cos-(v.x-cam.x)*sin)*cam.zoom});
- const s=pt(t),origin=pt(p);
+ const t=g.target,s=viewport(t,cam),origin=viewport(g.player,cam);
  const low=s.x>276?106:s.x<143&&g.radioLeft<=0?54:18;
- const hidden=s.x<10||s.x>380||s.y<low-12||s.y>484||(s.x<106&&s.y>445)||(g.radioLeft>0&&s.y>414&&s.x>110);
+ const high=s.x<122?(g.boost||g.radioLeft>0&&s.x>90?412:436):g.radioLeft>0?412:483;
+ const hidden=s.x<10||s.x>380||s.y<low-12||s.y>high+8;
  if(hidden){
   const dx=s.x-origin.x,dy=s.y-origin.y,len=Math.max(1,Math.hypot(dx,dy));
   const top=26;
@@ -157,7 +157,7 @@ function targetHud(c,g,cam){
   if(x>274&&y<115)y=115;
   if(x<154&&y<60&&!g.radioLeft)y=60;
   if(g.radioLeft>0&&y>403&&x>104)y=403;
-  if(x<123&&y>427)y=427;
+  if(x<123)y=Math.min(y,g.boost?403:427);
   c.save();c.translate(x,y);c.rotate(Math.atan2(dx,-dy));
   const size=clamp(len/500,.87,1);
   c.scale(size,size);path(c,'M0 -17 14 10 0 5 -14 10Z',red,ink,5);path(c,'M0 -17 14 10 0 5 -14 10Z',red,paper,2.3);
@@ -165,8 +165,11 @@ function targetHud(c,g,cam){
   return;
  }
  const w=13*g.maxHp+6,x=clamp(s.x,w/2+3,387-w/2);
- const below=s.y-t.h*cam.zoom*.55-13<low;
- const y=clamp(s.y+(below?1:-1)*(t.h*cam.zoom*.55+13),low,480);
+ const space=(Math.abs(Math.cos(t.angle))*t.h+Math.abs(Math.sin(t.angle))*t.w)*cam.zoom*.5+14;
+ const extra=g.blockTime>.08?23:0;
+ const below=s.y-space-extra<low||
+  (s.y-origin.y>Math.max(15,Math.abs(s.x-origin.x)*.65)&&s.y+space+extra<=high);
+ const y=clamp(s.y+(below?space:-space),low,high);
  c.save();c.translate(x,y);
  box(c,-w/2,-8,w,16,5,ink,paper,1.25);
  for(let i=0;i<g.maxHp;i++){
@@ -176,9 +179,10 @@ function targetHud(c,g,cam){
  }
  path(c,below?'M-6 -8 0 -15 6 -8Z':'M-6 8 0 15 6 8Z',red,ink,1.4);
  if(g.blockTime>.08){
-  box(c,-34,-30,68,18,4,night);
-  text(c,'차단 '+Math.min(2,g.blockTime).toFixed(1)+'초',0,-21,11);
-  box(c,-31,-15,62*Math.min(1,g.blockTime/2),2,1,mint);
+  const label=below?21:-21;
+  box(c,-34,label-9,68,18,4,night);
+  text(c,'차단 '+Math.min(2,g.blockTime).toFixed(1)+'초',0,label,11);
+  box(c,-31,label+6,62*Math.min(1,g.blockTime/2),2,1,mint);
  }
  c.restore();
 }
@@ -190,7 +194,7 @@ export function drawDispatch(c,g,cam){
   box(c,82,35,226,47,13,night,'#bad8ea',1.6);
   text(c,n===5?'도주 차량 5대 검거 완료':n+'번째 차량 검거 성공',195,59,17,paper);
  }else{
-  localMap(c,g,cam);
+  localMap(c,g);
   speedometer(c,g);
   if(g.radioLeft>0)dispatch(c,g);
   else{

@@ -1,5 +1,5 @@
 // The road graph is shared by the map, steering assists and traffic.
-import {CITY,nearestRoad} from './police-city.js';
+import {CITY} from './police-city.js';
 import {clamp} from './field-base.js';
 export const UNIT=4.4;
 export const approach=(a,b,rate)=>a+clamp(b-a,-rate,rate);
@@ -123,56 +123,209 @@ export function driveAI(g,v,dt){
  v.vx=Math.sin(v.angle)*v.speed;v.vy=-Math.cos(v.angle)*v.speed;
  roll(v,dt);
 }
+// Keep the selected roadway through intersections. A query for the nearest
+// centre line switches axes halfway across a junction, even while going straight.
+const corridors=[[],[]],roadForEdge=[];
+const flat=e=>e.y1===e.y2;
+for(const e of CITY.edges.slice().sort((a,b)=>a.x1-b.x1||a.y1-b.y1)){
+ const horizontal=flat(e),list=corridors[+horizontal];
+ const mid=horizontal?e.y1:e.x1;
+ let r=list.find(r=>r.end===e.a&&r.width===e.width&&r.mid===mid);
+ if(!r){
+  r={horizontal,mid,start:e.a,min:horizontal?e.x1:e.y1,width:e.width,lanes:e.lanes,
+   pitch:e.width/e.lanes,limit:e.limit,nodes:[e.a],exits:[]};
+  list.push(r);
+ }
+ r.end=e.b;r.max=horizontal?e.x2:e.y2;r.nodes.push(e.b);
+ roadForEdge[e.id]=r;
+}
+for(const list of corridors)for(const r of list)for(const id of r.nodes){
+ const node=CITY.nodes[id];
+ if(node.roundabout)r.circle=r.horizontal?node.x:node.y;
+ for(const link of node.links){
+  const out=roadForEdge[link.edge];
+  if(out.horizontal===r.horizontal)continue;
+  const dest=CITY.nodes[link.to];
+  const side=Math.sign(r.horizontal?dest.y-node.y:dest.x-node.x);
+  r.exits.push({side,out,node});
+ }
+}
+function roadAt(p,horizontal,along,cross){
+ const fits=r=>r.horizontal===horizontal&&cross>=r.mid-r.width/2-12&&cross<=r.mid+r.width/2+12
+  &&along>=r.min-160&&along<=r.max+160;
+ if(p.road&&fits(p.road))return p.road;
+ let best,score=Infinity;
+ for(const road of corridors[+horizontal]){
+  const d=Math.abs(cross-road.mid)+Math.max(0,road.min-along,along-road.max);
+  if(d<score){best=road;score=d;}
+ }
+ p.line=null;
+ return p.road=best;
+}
+const laneIndex=(r,cross)=>clamp(Math.floor((cross-r.mid)/r.pitch+r.lanes/2),0,r.lanes-1);
+const centre=(r,i)=>r.mid+(clamp(i,0,r.lanes-1)+.5-r.lanes/2)*r.pitch;
+function nextExit(road,along,sign,side){
+ let best=null,dist=235;
+ for(const exit of road.exits){
+  if(exit.side!==side)continue;
+  const d=(exit.out.mid-along)*sign;
+  const endOfRoad=sign>0?exit.node.id===road.end:exit.node.id===road.start;
+  // Leave a little room for a late press without pulling a car back
+  // towards a junction it has already driven through.
+  const behind=endOfRoad?exit.out.width/2:Math.min(24,exit.out.width/2-16);
+  if(d<dist&&d>=-behind){best=exit;dist=d;}
+ }
+ return best;
+}
+function requestLane(p,r,cross,side){
+ if(!side||r.lanes===1)return;
+ const at=laneIndex(r,p.line??cross);
+ p.line=centre(r,at+side);
+ p.shift=Math.abs(p.line-cross)>1;
+}
+const HOLD=.16;
+function steer(p,dt,r,along,cross,sign,side,forward,tap){
+ // A diagonal is an explicit lane change, never an unwanted turn. A single
+ // thumb may tap the side alone or keep pressing it to take a side road.
+ if(p.steering!==side){
+  if(p.pending)requestLane(p,r,cross,p.steering);
+  p.pending=false;p.steering=side;p.held=0;p.wantTurn=false;
+  if(side){
+   const near=nextExit(r,along,sign,side);
+   p.pending=!tap&&!forward&&!!near;
+   if(!p.pending)requestLane(p,r,cross,side);
+  }
+ }
+ if(!side)return null;
+ if(forward){
+  if(p.pending)requestLane(p,r,cross,side);
+  p.pending=p.wantTurn=false;p.held=0;return null;
+ }
+ p.held+=dt;
+ if(p.held>=HOLD){
+  p.pending=false;p.wantTurn=true;
+ }
+ const choice=nextExit(r,along,sign,side);
+ if(!choice)return null;
+ const {out,node}=choice;
+ if(node.roundabout){
+  // On the near side, take the first exit. On the far side, trace a
+  // quarter circle round the island to the opposite side of the avenue.
+  const near=side*(cross-r.mid)>0;
+  const radial=near?-sign:sign;
+  return {exit:out,sign:side,line:out.mid+radial*75,
+   gap:(out.mid+radial*94-along)*sign,radius:near?36:94};
+ }
+ // Enter the correct half of the new street. On a late turn, another
+ // open lane is preferable to jumping or reversing back to a missed corner.
+ const line=out.mid+(out.lanes===1?0:(out.horizontal?1:-1)*side*out.pitch/2);
+ const late=(line-along)*sign<22;
+ const apex=late?centre(out,laneIndex(out,along+sign*24)):line;
+ const gap=(apex-along)*sign;
+ const inside=r.width/2-side*(cross-r.mid);
+ const after=out.width/2+sign*(apex-out.mid);
+ const radius=clamp((inside+after)*.58,32,69);
+ return {exit:out,sign:side,line,gap,radius};
+}
+function beginBend(p,to){
+ const dest=to.exit.horizontal?to.sign*quarter:to.sign>0?Math.PI:0;
+ const arc=delta(p.heading,dest);
+ const radius=clamp(to.gap,1,to.radius);
+ p.bend={from:p.heading,arc,radius,progress:0,exit:to.exit,line:to.line};
+ p.pending=p.wantTurn=p.shift=false;p.steering=p.held=0;
+ p.line=null;
+}
+function bendStep(p,dt){
+ const b=p.bend;
+ const cap=Math.min(b.radius*5.2,300,b.exit.limit*UNIT*1.2);
+ p.speed=approach(p.speed,p.brake?0:p.slow?Math.min(80,cap):cap,dt*(p.brake||p.speed>cap?1950:660));
+ // Integrate the arc rather than setting the car's position. Collision
+ // separation from the previous substep must remain in effect.
+ const yawRate=p.brake?clamp(p.speed/b.radius,0,7.8):b.reverse?9:clamp(p.speed/b.radius,2.9,7.8);
+ const next=Math.min(1,b.progress+dt*yawRate/Math.abs(b.arc));
+ const mid=b.from+b.arc*(b.progress+next)*.5;
+ const vel=(next-b.progress)*Math.abs(b.arc)*b.radius/dt;
+ p.vx=Math.sin(mid)*vel;p.vy=-Math.cos(mid)*vel;
+ b.progress=next;p.angle=b.from+next*b.arc;
+ roll(p,dt);
+ if(next>=1){
+  p.heading=p.angle=cardinal(p.angle);
+  p.road=b.exit;p.line=b.line;p.bend=null;p.signal=0;
+  p.speed=Math.min(p.speed,cap);
+ }
+}
+function laneVelocity(diff,prev,dt){
+ // Fast initial response, then ease into the lane centre; stop cleanly
+ // even if an input arrives between two animation frames.
+ const max=Math.min(267,Math.sqrt(2*2700*Math.abs(diff)),Math.abs(diff)*20);
+ const speed=approach(prev,Math.sign(diff)*max,dt*3400);
+ return Math.sign(diff)===Math.sign(speed)&&Math.abs(speed*dt)>Math.abs(diff)?diff/dt:speed;
+}
 export function drivePatrol(g,dt,input){
  const p=g.player,q=g.queuedMove;
  const x=Math.sign(input.x||q?.x||0),y=Math.sign(input.y||q?.y||0);
  if(q&&(q.left-=dt)<=0)g.queuedMove=null;
  p.brake=g.brake||!!input.b;
- // Ignore a minor cross street while passing it, especially on the six-lane boulevard.
- const horizontal=Math.abs(Math.sin(p.angle))>.707;
- let e=nearestRoad(p.x,p.y);
- if((e.y1===e.y2)!==horizontal){
-  const n=CITY.nodes[(Math.abs(p.x-e.x1)+Math.abs(p.y-e.y1))<(Math.abs(p.x-e.x2)+Math.abs(p.y-e.y2))?e.a:e.b];
-  const forward=n.links.find(l=>{
-   const out=CITY.edges[l.edge],m=CITY.nodes[l.to];
-   return (out.y1===out.y2)===horizontal&&(m.x-n.x)*Math.sin(p.angle)-(m.y-n.y)*Math.cos(p.angle)>0;
-  });
-  if(forward)e=CITY.edges[forward.edge];
+ p.heading??=cardinal(p.angle);
+ const horizontal=Math.abs(Math.sin(p.heading))>.5;
+ const sign=Math.sign(horizontal?Math.sin(p.heading):-Math.cos(p.heading));
+ const along=horizontal?p.x:p.y,cross=horizontal?p.y:p.x;
+ const fwd=sign*(horizontal?x:y),side=horizontal?y:x;
+ const r=roadAt(p,horizontal,along,cross);
+ if(p.brake&&p.steering){
+  p.steering=p.held=0;p.pending=p.wantTurn=false;
  }
- const max=e.limit*UNIT*(g.boost>0?1.5:1.2);
- const reversing=y>0&&!p.brake;
- // One sustained push of a steering button completes a quarter turn.
- // Shorter taps make lane changes. Releasing completes the nearer heading.
- if(x!==p.steering){
-  p.steering=x;
-  p.turnStop=cardinal(p.angle)+x*quarter;
- }
- const drive=p.brake?0:reversing?-155:y<0||g.boost>0?max:x?Math.min(max,218):0;
- p.speed=approach(p.speed,drive,dt*(p.brake?1240:reversing&&p.speed>0?960:p.slow?130:drive===0?156:drive<p.speed?825:630));
- if(p.slow)p.speed=clamp(p.speed,-145,115);
- const rate=clamp(5.65-Math.abs(p.speed)*.007,2.5,5.65);
- if(x){
-  p.angle=approach(p.angle,p.turnStop,rate*dt);
+ const turn=p.bend||p.brake?null:steer(p,dt,r,along,cross,sign,side,fwd,!!q);
+ const request=turn&&p.wantTurn;
+ if(request&&turn.gap<=turn.radius)beginBend(p,turn);
+ if(p.bend){
+  bendStep(p,dt);
  }else{
-  const heading=cardinal(p.angle);
-  p.angle=approach(p.angle,heading,dt*4.7);
- }
- const yawing=Math.abs(cardinal(p.angle)-p.angle)>.24;
- if(x&&yawing)p.speed=approach(p.speed,Math.min(p.speed,230),dt*1080);
- const acc=p.brake?21:yawing?12:19;
- const drift=1-Math.exp(-acc*dt);
- p.vx+=(Math.sin(p.angle)*p.speed-p.vx)*drift;
- p.vy+=(-Math.cos(p.angle)*p.speed-p.vy)*drift;
- if(!x&&!yawing&&Math.abs(p.speed)>10){
-  // Centre narrow alleys without moving a parked vehicle.
-  if(e.lanes===1){
-   if(e.x1===e.x2&&Math.abs(Math.sin(p.angle))<.1)p.vx+=clamp((e.x1-p.x)*3,-56,56)*drift;
-   if(e.y1===e.y2&&Math.abs(Math.cos(p.angle))<.1)p.vy+=clamp((e.y1-p.y)*3,-56,56)*drift;
+  p.line??=centre(r,laneIndex(r,cross));
+  const max=r.limit*UNIT*(g.boost>0?1.5:1.2);
+  const circle=r.circle===undefined?Infinity:(r.circle-along)*sign;
+  if(circle<249&&circle>-80&&Math.abs(p.line-r.mid)<75){
+   p.line=r.mid+75*(Math.sign(cross-r.mid)||sign*(horizontal?1:-1));
   }
+  const reverse=fwd<0&&!p.brake;
+  p.reverseTime=reverse?(p.reverseTime||0)+dt:0;
+  if(p.reverseTime>.52&&Math.abs(p.speed)<165){
+   // Hold the opposite direction to turn back, including in a dead end.
+   p.bend={from:p.heading,arc:Math.PI,reverse:true,progress:0,radius:1,exit:r,line:p.line};
+   p.reverseTime=0;p.speed=0;
+  }
+  let drive=p.brake?0:reverse?-155:fwd>0||side||g.boost?max:p.shift?clamp(p.speed,135,max):0;
+  let decel=drive===0?245:1040;
+  if(turn&&drive>0){
+   if(request){
+    const cornerSpeed=Math.min(295,turn.radius*5.2,turn.exit.limit*UNIT*1.2);
+    drive=Math.min(drive,Math.sqrt(cornerSpeed**2+2*1900*Math.max(0,turn.gap-turn.radius)));
+    decel=2050;
+   }else if(turn.gap<p.speed*(HOLD-p.held)+34){
+    drive=Math.min(drive,Math.max(60,(turn.gap-20)/Math.max(HOLD-p.held,.01)));
+    decel=3900;
+   }
+  }
+  p.speed=approach(p.speed,drive,dt*(p.brake?1500:p.slow?225:drive<p.speed?decel:660));
+  if(p.slow)p.speed=clamp(p.speed,-145,115);
+  if(p.brake&&p.speed===0)p.shift=false;
+  const straight=horizontal?p.vx:p.vy,transverse=horizontal?p.vy:p.vx;
+  let forward=straight+(p.speed*sign-straight)*(1-Math.exp(-dt*(p.brake?34:27)));
+  if(!request&&turn&&turn.gap<Math.max(24,sign*forward*(HOLD-p.held)+26)){
+   const pace=Math.max(0,turn.gap-7)/Math.max(.014,HOLD-p.held);
+   forward=sign*Math.min(sign*forward,pace);
+  }
+  const diff=p.line-cross;
+  const lateralSpeed=p.brake||p.slow||(!p.shift&&Math.abs(p.speed)<10)?approach(transverse,0,dt*2800):laneVelocity(diff,transverse,dt);
+  if(Math.abs(diff)<.15&&Math.abs(lateralSpeed)<5)p.shift=false;
+  const yaw=clamp(Math.atan2(lateralSpeed*sign*(horizontal?1:-1),Math.max(220,Math.abs(p.speed))),-.39,.39);
+  p.angle=approach(p.angle,p.heading+yaw,dt*5.8);
+  p.signal=side&&p.wantTurn?side*sign*(horizontal?1:-1):0;
+  p.vx=horizontal?forward:lateralSpeed;p.vy=horizontal?lateralSpeed:forward;
+  roll(p,dt);
  }
- roll(p,dt);
  g.speed=Math.abs(p.speed);
- if((p.brake||yawing&&g.speed>180)&&g.speed>45&&!g.skid){
+ if((p.brake||p.bend&&g.speed>180)&&g.speed>45&&!g.skid){
   g.effect('skid',p.x,p.y,p.angle);g.skid=.055;
  }
 }

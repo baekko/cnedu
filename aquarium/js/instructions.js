@@ -6,7 +6,7 @@ import {arcadeCopy} from './arcade-copy.js?v315';
 // Button-first help shared by the opening explanation and in-game help.
 export const BUTTON_INSTRUCTIONS=Object.freeze({
  police:[
-  ['move','경찰차 운전하기','↑로 가속하고 ↓로 감속하거나 후진해요. ←와 →로 방향을 바꾸세요.'],
+  ['move','경찰차 운전하기','옆 방향을 짧게 누르면 차선을 바꾸고, 길게 누르면 교차로에서 돌아요. 반대 방향을 길게 누르면 유턴해요.'],
   ['@지도','도주 차량 찾기','파란 화살표가 경찰차, 빨간 점이 도주 차량이에요. 지도를 보는 동안에도 시간은 흘러요.'],
   ['@제동','들이받거나 길을 막기','들이받아 내구도를 모두 줄이세요. 앞에서 제동을 눌러 2초간 가로막아도 잡을 수 있어요.'],
   ['policeTurbo','터보 · 3회 사용 가능','3초 동안 더 빠르게 달려요. 직선 도로에서 사용해 보세요.'],

@@ -60,7 +60,10 @@ export class PoliceGame extends FieldGame{
   }
   return false;
  }
- cancelAction(){this.brake=false;this.queuedMove=null;}
+ cancelAction(){
+  this.brake=false;this.queuedMove=null;
+  Object.assign(this.player,{steering:0,held:0,reverseTime:0,pending:false,wantTurn:false,signal:0});
+ }
  flash(){
   if(!this.canFlash)return false;
   this.flashes--;this.boost=POLICE.turbo;
@@ -306,7 +309,7 @@ export class PoliceGame extends FieldGame{
   this.demo=page;this.traffic=[];this.radioLeft=0;
   const p=this.player,t=this.target;
   if(page===1){
-   north(p,1395,1670);north(t,1445,1615);
+   north(p,1395,1810);north(t,1445,1755);
    p.speed=t.speed=350;p.vy=t.vy=-350;this.hp=1;
   }
   if(page===2){p.speed=332;p.vy=-332;t.speed=305;t.vy=-305;}
